@@ -12,6 +12,7 @@
  *   #join/<token>     accept an invite; #signin
  *   #creators …       the Creator Club tool (creators.js registers its screens)
  *   #events …         Ground Floor Sports · Pylon events (gfs.js registers its screens)
+ *   #queue …          Kyron's Action Queue, owner only (queue.js registers its screens)
  *
  * Photos and video stills go to the Brief Writer for one run and are never
  * stored. File names never leave the phone.
@@ -290,7 +291,7 @@
     show("today", '<div class="screen"><div class="head"><div><p class="kicker">' + h(date) + '</p><h1 class="title">Today</h1></div><a class="avatar" href="#team" aria-label="Your team">' + h(initials({ name: me.team.name, email: me.email })) + '</a></div><div class="spin" aria-label="Loading"></div></div>');
     var studioTool = hasTool("studio");
     var none = function (k) { var o = {}; o[k] = []; return Promise.resolve(o); };
-    var res = await settled([studioTool ? api("/api/studio-agents/kits") : none("kits"), studioTool ? api("/api/studio-agents/runs?limit=20") : none("runs"), api("/api/team/activity?limit=8"), hasTool("os") && atLeast("approver") ? api("/api/os") : Promise.resolve({ builds: [] }), hasTool("gfs") && window.TOJGfs ? window.TOJGfs.todayParts() : Promise.resolve(null), studioTool && atLeast("member") && window.TOJFilms ? window.TOJFilms.todayParts() : Promise.resolve(null), studioTool && atLeast("member") ? api("/api/studio-agents/briefs/unstarted") : none("briefs"), studioTool && atLeast("member") && window.TOJLearn ? window.TOJLearn.todayParts() : Promise.resolve(null)]);
+    var res = await settled([studioTool ? api("/api/studio-agents/kits") : none("kits"), studioTool ? api("/api/studio-agents/runs?limit=20") : none("runs"), api("/api/team/activity?limit=8"), hasTool("os") && atLeast("approver") ? api("/api/os") : Promise.resolve({ builds: [] }), hasTool("gfs") && window.TOJGfs ? window.TOJGfs.todayParts() : Promise.resolve(null), studioTool && atLeast("member") && window.TOJFilms ? window.TOJFilms.todayParts() : Promise.resolve(null), studioTool && atLeast("member") ? api("/api/studio-agents/briefs/unstarted") : none("briefs"), studioTool && atLeast("member") && window.TOJLearn ? window.TOJLearn.todayParts() : Promise.resolve(null), isOwner() && window.TOJQueue ? window.TOJQueue.todayParts() : Promise.resolve(null)]);
     var kits = res[0].status === "fulfilled" ? res[0].value.kits || [] : [];
     var runs = res[1].status === "fulfilled" ? res[1].value.runs || [] : [];
     var acts = res[2].status === "fulfilled" ? res[2].value.activity || [] : [];
@@ -301,6 +302,8 @@
     var unstarted = res[6] && res[6].status === "fulfilled" ? res[6].value.briefs || [] : [];
     // The month's kit refresh (approvers) and the gear re-check, when due.
     var learnParts = res[7] && res[7].status === "fulfilled" ? res[7].value : null;
+    // Kyron's Action Queue: fires and the top decisions (owner only, queue.js).
+    var queueParts = res[8] && res[8].status === "fulfilled" ? res[8].value : null;
     state.kits = kits;
 
     var drafts = kits.filter(function (k) { return k.status === "draft"; });
@@ -308,12 +311,12 @@
     var running = runs.filter(function (r) { return r.status === "running"; });
     var approved = kits.find(function (k) { return k.status === "approved"; });
     try {
-      var waiting = (atLeast("approver") ? drafts.length + osWaiting.length : 0) + (gfsParts ? gfsParts.count : 0) + (filmParts ? filmParts.count : 0) + (learnParts ? learnParts.count : 0);
+      var waiting = (atLeast("approver") ? drafts.length + osWaiting.length : 0) + (gfsParts ? gfsParts.count : 0) + (filmParts ? filmParts.count : 0) + (learnParts ? learnParts.count : 0) + (queueParts ? queueParts.count : 0);
       if (navigator.setAppBadge) { if (waiting) navigator.setAppBadge(waiting); else navigator.clearAppBadge(); }
     } catch (e) {}
 
-    var needs = (gfsParts ? gfsParts.needs : "") + (filmParts ? filmParts.needs : "") + (learnParts ? learnParts.needs : "");
-    var needCount = drafts.length + unstarted.length + osWaiting.length + (gfsParts ? gfsParts.count : 0) + (filmParts ? filmParts.count : 0) + (learnParts ? learnParts.count : 0);
+    var needs = (queueParts ? queueParts.needs : "") + (gfsParts ? gfsParts.needs : "") + (filmParts ? filmParts.needs : "") + (learnParts ? learnParts.needs : "");
+    var needCount = drafts.length + unstarted.length + osWaiting.length + (gfsParts ? gfsParts.count : 0) + (filmParts ? filmParts.count : 0) + (learnParts ? learnParts.count : 0) + (queueParts ? queueParts.count : 0);
     drafts.forEach(function (d) {
       var canApprove = atLeast("approver");
       needs += '<article class="card"><div class="row"><div class="ico">' + I.layers + '</div><div class="grow"><div class="name">' + h(d.title) + " · draft v" + d.version + '</div><div class="sub">' + h(roleLabel(d.role)) + " · " + h(evalLabel(d.eval_status)) + "</div></div>" +
@@ -336,6 +339,7 @@
     }).join("");
 
     var tiles =
+      (isOwner() ? '<a class="tile" href="#queue">' + I.check.replace(' width="14" height="14"', "") + "Action Queue</a>" : "") +
       (isOwner() ? '<a class="tile" href="#bookings">' + I.cal + "Bookings</a>" : "") +
       (isOwner() ? '<a class="tile" href="#pylon">' + I.layers + "Pylon</a>" : "") +
       (isOwner() ? '<a class="tile" href="#applications">' + I.camera + "Fellowship</a>" : "") +
