@@ -69,7 +69,11 @@ on conflict (ask) do update set
 - `rank` is the night shift's ranking from `brief/night` (1 first), or null.
 - `source_url` only when it's an `https://` link with no sign-in details in it; otherwise null.
 - `alerted_at`: now, when this run's own message to Kyron named the item (the night shift's overnight alert, the fire check, the brief's Needs you). The app then won't notify about it again.
-- Batch many items into one statement where the run can.
+- `area` is one of the app's seven: TOJ Campaign, Subject Medias, Pylon / GFS, Digital Scouts, Creator Club, GoHighLevel, Company. An item filed under another area goes in as the nearest: "Pylon" or anything Pylon-related → `Pylon / GFS`, anything else → `Company`.
+- Fit the app's limits: `title` at most 160 characters, `detail`, `action` and `note` at most 800, `kind` at most 40, `money` at most 40. Cut longer text at a word and end it with "…"; the full text stays in the Action Queue.
+- Batch many items into one statement where the run can. One bad row fails the whole statement, so if a batch fails, copy those items one at a time and skip only the ones that still fail, naming them in the log.
+
+The night shift (3:13 AM, every day) carries answers over and copies the queue too, so the copy stays fresh on weekends, when the morning brief and evening run don't run.
 
 The fire check (6:07 AM) only reads `brief/night`; it doesn't touch these tables.
 
