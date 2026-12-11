@@ -219,6 +219,9 @@ app.get(["/studio", "/studio/"], (_req, res) => res.redirect(302, "/app/#studio"
 // Campaign deal graph + campaign agents — staff only; membership checked per
 // campaign inside the route. Needs CAMPAIGN_DATABASE_URL (503 until set).
 app.use("/api/campaign", require("./utils/staff").requireStaff, require("./routes/campaign"));
+// The Action Queue: what needs Kyron, the brief, the log and the autonomy
+// switches — staff only (routes/action-queue.js, migration 047).
+app.use("/api/action-queue", require("./routes/action-queue"));
 // The public Pylon pages: their requests, checkouts and newsletter, and the
 // staff view of them (routes/pylon.js, migration 036).
 app.use("/api/pylon", require("./routes/pylon"));
