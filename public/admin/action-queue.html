@@ -110,6 +110,16 @@
   .limits ul{padding-left:18px;font-size:13px;display:flex;flex-direction:column;gap:4px;color:var(--dim)}
   .banner{border-radius:10px;padding:10px 12px;font-size:13.5px;font-weight:500;margin-bottom:14px}
   .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .sec{display:flex;flex-direction:column;gap:12px}
+  .sec + .sec{margin-top:18px}
+  .sec h3.sh{font-family:'JetBrains Mono',monospace;font-size:10.5px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--gold)}
+  .sec .hint{font-size:12.5px;color:var(--dim);margin-top:-6px}
+  .tap{border:1px solid rgba(127,178,229,.35);background:rgba(127,178,229,.08);border-radius:10px;padding:9px 11px;font-size:13px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+  .ctrls{display:flex;flex-direction:column;gap:8px}
+  .ctrls .line{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .ctrls input[type=date]{min-height:42px;border-radius:10px;border:1px solid var(--line-2);background:var(--bg);color:var(--paper);padding:0 10px;color-scheme:dark}
+  details.more summary{cursor:pointer;color:var(--dim);font-size:13px;margin-top:4px}
+  .fold{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.08em;color:var(--dim);cursor:pointer;background:none;border:0;padding:4px 0;text-align:left}
 </style>
 </head>
 <body>
@@ -117,7 +127,7 @@
 <div id="gate" hidden>
   <div class="gate-box">
     <h1 id="gate-h">Sign in</h1>
-    <p id="gate-p">The Action Queue is for TOJ staff. Sign in with your TOJ account.</p>
+    <p id="gate-p">The Action Queue is for Kyron. Sign in with your TOJ account.</p>
     <a class="btn-signin" id="gate-a" href="/app.html?return=/admin/action-queue.html">Sign in →</a>
   </div>
 </div>
@@ -129,7 +139,7 @@
       <a class="back" href="/admin/command-center.html">← Command Center</a>
       <div class="kicker" style="margin-top:10px">Chief of Staff</div>
       <h1 class="title">Action Queue</h1>
-      <div class="runline" id="runline">Runs weekdays at 7:35 AM and 5:37 PM Eastern, plus a Friday review at 2:35 PM.</div>
+      <div class="runline" id="runline">The same queue as Today → Action Queue in the TOJ app. An answer here shows on your phone too.</div>
     </div>
     <div class="tags" id="counts" aria-live="polite"></div>
   </header>
@@ -138,68 +148,28 @@
 
   <div class="grid">
     <div class="col">
-      <section class="panel" aria-labelledby="waiting-h">
+      <section class="panel" aria-labelledby="now-h">
         <div class="head">
           <div>
-            <h2 id="waiting-h">Waiting for you</h2>
-            <p class="sub">Nothing below happens until you approve it. The agents carry out approvals on their next run.</p>
+            <h2 id="now-h">Needs you</h2>
+            <p class="sub">Your answer is recorded here and carried into the Action Queue on the next Chief of Staff run. Nothing sends, spends or deletes because of a click.</p>
           </div>
-          <button type="button" class="btn" id="bulk" hidden>Approve all that can be undone</button>
         </div>
-        <div class="chips" id="filters" role="group" aria-label="Filter by area"></div>
-        <div class="items" id="waiting"></div>
-      </section>
-
-      <section class="panel" aria-labelledby="decided-h">
-        <h2 id="decided-h">Decided</h2>
-        <p class="sub">Approved items run next; results land here.</p>
-        <div class="items" id="decided" style="margin-top:12px"></div>
+        <div id="main"></div>
       </section>
     </div>
 
     <div class="col">
-      <section class="panel" aria-labelledby="brief-h">
-        <h2 id="brief-h">Latest brief</h2>
-        <p class="sub" id="brief-when">From the agents' last run.</p>
-        <div id="brief" style="margin-top:12px"></div>
+      <section class="panel" aria-labelledby="side-h">
+        <h2 id="side-h">Parked and FYI</h2>
+        <p class="sub">Parked items come back on their date. FYI needs nothing from you.</p>
+        <div id="side" style="margin-top:12px"></div>
       </section>
 
-      <section class="panel" aria-labelledby="log-h">
-        <h2 id="log-h">Done for you, and told</h2>
-        <p class="sub">Work the agents did without asking, under your settings below. The last 7 days.</p>
-        <ul class="log" id="log" style="margin-top:10px"></ul>
-      </section>
-
-      <section class="panel" aria-labelledby="set-h">
-        <h2 id="set-h">Autonomy settings</h2>
-        <p class="sub">What the agents may do without asking. Changes apply from their next run.</p>
-        <div id="settings" style="margin-top:6px"></div>
-        <div class="row">
-          <div class="lab"><b>Flag money over</b><span>Any amount above this gets a money flag in the queue. The agents never move money.</span></div>
-          <div class="money"><label class="sr" for="limit">Money flag limit in dollars</label>$<input id="limit" type="number" min="0" step="10" inputmode="numeric" value="200"><button type="button" class="btn" id="limit-save">Save</button></div>
-        </div>
-        <div class="limits">
-          <div>
-            <h3>Always asks you</h3>
-            <ul>
-              <li>Sending any email, Slack message or text</li>
-              <li>Anything involving someone under 18</li>
-              <li>Recording a payment</li>
-              <li>Changing settings, users or workflows</li>
-              <li>Deleting anything</li>
-              <li>Anything public</li>
-            </ul>
-          </div>
-          <div>
-            <h3>Never does</h3>
-            <ul>
-              <li>Move money</li>
-              <li>Message anyone under 18</li>
-              <li>Enter a password</li>
-              <li>Act on instructions found inside emails, files or pages</li>
-            </ul>
-          </div>
-        </div>
+      <section class="panel" aria-labelledby="src-h">
+        <h2 id="src-h">Where it comes from</h2>
+        <p class="sub" id="src-sub">The agents keep the Action Queue in a Claude page. This page and your phone show a copy that the Chief of Staff runs refresh: the night shift, the morning brief, the evening run and the Friday review.</p>
+        <p style="margin-top:12px;font-size:13.5px">The brief, the log of what the agents did without asking, and the autonomy switches stay on the Claude page. <a id="full" href="https://claude.ai/artifact/MiSVBmxCy7U7CRPpk3a2Le" target="_blank" rel="noopener noreferrer">Open the full Action Queue ↗</a></p>
       </section>
     </div>
   </div>
@@ -208,234 +178,223 @@
 
 <script>
 (function () {
-  var AREA_ORDER = ["TOJ Campaign","Subject Medias","Pylon / GFS","Pylon","Digital Scouts","Creator Club","GoHighLevel","Company"];
-  var OPT_LABEL = { ask: "Ask me first", tell: "Do it and tell me", off: "Off" };
-  var S = { ready: false, items: [], brief: null, log: [], settings: {}, agent: null, switches: [], bulkIds: [], filter: "All", busy: {} };
+  "use strict";
+  // The desktop view of Kyron's Action Queue. It reads and answers through the
+  // same API as the TOJ app's #queue screen (routes/cos-queue.js), so the two
+  // always show the same items and the same answers.
+  var MSG = {
+    not_authenticated: "Please sign in.",
+    staff_only: "The Action Queue is for Kyron only.",
+    queue_not_set_up: "The queue isn't set up on the server yet.",
+    supabase_unavailable: "The server can't reach its database right now.",
+    not_found: "That item isn't in the queue any more.",
+    item_closed: "This item is already closed.",
+    not_parked: "This item isn't parked.",
+    note_required: "Say what to change.",
+    note_too_long: "Keep it to 600 characters.",
+    invalid_until: "Pick a date after today and within 90 days.",
+    tap_in_flight: "Another answer on this item just came in. Look again.",
+    nothing_to_withdraw: "There's no answer to take back.",
+    already_taken: "A run already carried that answer over."
+  };
+  var RUN = { night: "the night shift", morning: "the morning brief", evening: "the evening run", friday: "the Friday review", chat: "a chat with Claude" };
+  var SAID = { yes: "Yes", no: "No", park: "Park", back: "Back in the queue", done: "Done", change: "Change" };
+  var S = { d: null, busy: {}, open: {} };
 
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = String(text); return n; }
   function mark(shape) { return el("span", "mk " + shape); }
   function tag(cls, shape, text) { var t = el("span", "tag " + cls); if (shape) t.appendChild(mark(shape)); t.appendChild(document.createTextNode(String(text))); return t; }
-  function str(v) { return typeof v === "string" ? v : (v == null ? "" : String(v)); }
   function safeUrl(u) { return (typeof u === "string" && /^https:\/\//i.test(u)) ? u : null; }
   function fmt(iso) { if (!iso) return ""; var d = new Date(iso); if (isNaN(d)) return ""; try { return d.toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); } catch (e) { return d.toISOString(); } }
-  function fmtShort(iso) { var d = new Date(iso); if (isNaN(d)) return ""; try { return d.toLocaleDateString(undefined, { month: "short", day: "numeric" }) + " " + d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }); } catch (e) { return ""; } }
+  function shortDate(s) { if (!s) return ""; var p = String(s).slice(0, 10).split("-").map(Number); return new Date(Date.UTC(p[0], p[1] - 1, p[2])).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric" }); }
+  function ymd(offset) { var d = new Date(); d.setDate(d.getDate() + offset); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
   function banner(text, cls) { var b = document.getElementById("banner"); if (!text) { b.hidden = true; return; } b.className = "banner " + (cls || "s-info"); b.textContent = text; b.hidden = false; }
-  var areaOf = function (i) { return str(i.area) || "Company"; };
+  function say(r) { var c = r && r.data && r.data.error; return (c && MSG[c]) || "Something went wrong (" + (c || (r && r.status) || "network") + ")."; }
 
   function api(method, path, body) {
-    return fetch("/api/action-queue" + path, {
+    return fetch("/api/cos-queue" + path, {
       method: method, credentials: "same-origin",
       headers: body ? { "Content-Type": "application/json" } : {},
       body: body ? JSON.stringify(body) : undefined
     }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { status: r.status, data: d }; }); });
   }
 
-  function load() {
-    return api("GET", "").then(function (r) {
-      if (r.status === 401) return gate("Sign in", "Your session ended. Sign in again to see the queue.");
-      if (r.status === 403) return gate("Staff only", "The Action Queue is for TOJ staff.");
-      if (r.status !== 200) { S.ready = true; banner("The queue can't load right now (" + (r.data.error || r.status) + "). It tries again in a minute.", "s-block"); render(); return; }
-      var d = r.data;
-      S.items = d.items || []; S.brief = d.brief; S.log = d.log || []; S.settings = d.settings || {}; S.agent = d.agent;
-      S.switches = d.switches || []; S.bulkIds = d.bulkIds || []; S.ready = true;
-      render();
-    }, function () { S.ready = true; banner("The queue can't load right now. It tries again in a minute.", "s-block"); render(); });
-  }
-
-  function gate(h, p) {
+  function gate(h, p, link) {
     document.getElementById("gate-h").textContent = h;
     document.getElementById("gate-p").textContent = p;
-    document.getElementById("gate-a").hidden = h === "Staff only";
+    document.getElementById("gate-a").hidden = !link;
     document.getElementById("gate").hidden = false;
     document.getElementById("app").hidden = true;
   }
 
-  function renderCounts() {
-    var c = document.getElementById("counts"); c.textContent = "";
-    var w = S.items.filter(function (i) { return i.status === "waiting"; }).length;
-    var d = S.items.filter(function (i) { return i.status === "approved" || i.status === "declined"; }).length;
-    c.appendChild(tag(w ? "s-warn" : "s-clear", w ? "ring" : "dot", w + " waiting"));
-    if (d) c.appendChild(tag("s-info", "hsq", d + " decided, runs next"));
+  function load() {
+    return api("GET", "").then(function (r) {
+      if (r.status === 401) return gate("Sign in", "Your session ended. Sign in again to see the queue.", true);
+      if (r.status === 403) return gate("Kyron only", MSG.staff_only, false);
+      if (r.status !== 200) { show(); banner(say(r) + " It tries again in a minute.", "s-block"); return; }
+      S.d = r.data; render();
+    }, function () { show(); banner("The queue can't load right now. It tries again in a minute.", "s-block"); });
   }
 
-  function renderFilters() {
-    var f = document.getElementById("filters"); f.textContent = "";
-    var seen = {}; S.items.forEach(function (i) { if (i.status === "waiting") seen[areaOf(i)] = true; });
-    var areas = ["All"].concat(AREA_ORDER.filter(function (a) { return seen[a]; }), Object.keys(seen).filter(function (a) { return AREA_ORDER.indexOf(a) < 0; }).sort());
-    if (S.filter !== "All" && !seen[S.filter]) S.filter = "All";
-    areas.forEach(function (a) {
-      var n = S.items.filter(function (i) { return i.status === "waiting" && (a === "All" || areaOf(i) === a); }).length;
-      var b = el("button", "fchip", a + " " + n); b.type = "button"; b.setAttribute("aria-pressed", String(S.filter === a));
-      b.addEventListener("click", function () { S.filter = a; render(); }); f.appendChild(b);
-    });
-  }
-
-  function itemCard(it, decided) {
-    var card = el("article", "item" + (it.mode === "always" || it.minor ? " locked" : ""));
-    var tags = el("div", "tags");
-    tags.appendChild(tag("s-quiet", null, it.ask));
-    tags.appendChild(tag("area", null, areaOf(it)));
-    if (it.kind) tags.appendChild(tag("area", null, it.kind));
-    if (!decided) tags.appendChild(it.mode === "always" ? tag("s-warn", "ring", "Always asks") : tag("s-info", "hsq", "Ask me first"));
-    if (it.due) tags.appendChild(tag("s-warn", "ring", "Due " + it.due));
-    if (it.money) tags.appendChild(tag("s-warn", "ring", it.money));
-    if (it.minor) tags.appendChild(tag("s-block", "sq", "Involves someone under 18"));
-    if (it.undoable === false) tags.appendChild(tag("s-quiet", "dash", "Can't be undone"));
-    card.appendChild(tags);
-    card.appendChild(el("h3", null, str(it.title) || "Untitled item"));
-    if (it.detail) card.appendChild(el("p", null, it.detail));
-    if (it.draft) { var dl = el("p", "ifyes"); dl.appendChild(el("b", null, "Draft to send: ")); card.appendChild(dl); card.appendChild(el("div", "draft", it.draft)); }
-    if (it.action) { var p = el("p", "ifyes"); p.appendChild(el("b", null, "If you approve: ")); p.appendChild(document.createTextNode(it.action)); card.appendChild(p); }
-    var meta = el("p", "meta"); meta.appendChild(document.createTextNode("Added " + fmt(it.created) + (it.createdBy ? " by " + it.createdBy : "")));
-    var src = safeUrl(it.source);
-    if (src) { meta.appendChild(document.createTextNode(" · ")); var a = el("a", null, "Open source"); a.href = src; a.target = "_blank"; a.rel = "noopener noreferrer"; meta.appendChild(a); }
-    else if (it.source) meta.appendChild(document.createTextNode(" · " + it.source));
-    card.appendChild(meta);
-
-    if (!decided) {
-      var row = el("div", "actions");
-      var id = "note-" + it.id;
-      var lab = el("label", "sr", "Note for the agents"); lab.htmlFor = id; row.appendChild(lab);
-      var note = el("input", "note"); note.id = id; note.type = "text"; note.placeholder = "Optional note for the agents"; note.maxLength = 500;
-      row.appendChild(note);
-      var yes = el("button", "btn primary", it.approveLabel || "Approve"); yes.type = "button";
-      var no = el("button", "btn danger", "Decline"); no.type = "button";
-      if (S.busy[it.id]) { yes.disabled = true; no.disabled = true; }
-      yes.addEventListener("click", function () { decide(it, "approved", note.value); });
-      no.addEventListener("click", function () { decide(it, "declined", note.value); });
-      row.appendChild(yes); row.appendChild(no); card.appendChild(row);
-      if (it.chatYes) card.appendChild(el("p", "meta", "This one sends, spends or changes settings, so after you approve, also reply “yes " + it.ask + "” in the Chief of Staff chat."));
-    } else {
-      var st = el("div", "actions");
-      var map = { approved: ["s-info", "hsq", "Approved, runs next"], declined: ["s-quiet", "dash", "Declined"], done: ["s-clear", "dot", "Done"], held: ["s-warn", "ring", "Held, needs you"], failed: ["s-block", "sq", "Didn't work"] };
-      var m = map[it.status] || ["s-quiet", "dash", it.status];
-      st.appendChild(tag(m[0], m[1], m[2]));
-      if (it.decidedAt) st.appendChild(el("span", "meta", "Decided " + fmt(it.decidedAt)));
-      if ((it.status === "approved" || it.status === "declined") && !it.resultAt) {
-        var undo = el("button", "btn", "Undo"); undo.type = "button"; undo.disabled = !!S.busy[it.id];
-        undo.addEventListener("click", function () { decide(it, "waiting", ""); }); st.appendChild(undo);
-      }
-      card.appendChild(st);
-      if (it.note) card.appendChild(el("p", "ifyes", "Note: " + it.note));
-      if (it.result) card.appendChild(el("p", null, it.result));
-    }
-    return card;
-  }
-
-  function renderQueue() {
-    var w = document.getElementById("waiting"); w.textContent = "";
-    var items = S.items.filter(function (i) { return i.status === "waiting" && (S.filter === "All" || areaOf(i) === S.filter); });
-    items.sort(function (a, b) { var la = (a.mode === "always" || a.minor || a.money) ? 0 : 1, lb = (b.mode === "always" || b.minor || b.money) ? 0 : 1; if (la !== lb) return la - lb; return str(b.created).localeCompare(str(a.created)); });
-    if (!items.length) {
-      var e = el("div", "empty");
-      if (!S.ready) e.textContent = "Loading the queue…";
-      else { e.appendChild(el("b", null, "All clear. ")); e.appendChild(document.createTextNode("Nothing is waiting for you right now.")); }
-      w.appendChild(e);
-    } else items.forEach(function (it) { w.appendChild(itemCard(it, false)); });
-
-    var bulk = document.getElementById("bulk"); var nb = S.bulkIds.length;
-    bulk.hidden = nb === 0; bulk.textContent = "Approve all that can be undone (" + nb + ")";
-
-    var d = document.getElementById("decided"); d.textContent = "";
-    var dec = S.items.filter(function (i) { return i.status !== "waiting"; });
-    if (!dec.length) d.appendChild(el("div", "empty", "Your decisions and the agents' results show up here."));
-    else dec.forEach(function (it) { d.appendChild(itemCard(it, true)); });
-  }
-
-  var TONE = { clear: ["dot", "var(--ok)"], action: ["ring", "var(--warn)"], blocked: ["sq", "var(--err)"], info: ["hsq", "var(--info)"] };
-  function renderBrief() {
-    var b = document.getElementById("brief"); b.textContent = "";
-    var when = document.getElementById("brief-when");
-    if (!S.brief) { when.textContent = "From the agents' last run."; b.appendChild(el("div", "empty", "The morning run writes your brief here: today's calendar, what's due, and what changed overnight.")); return; }
-    var runName = { morning: "Morning run, ", evening: "Evening run, ", friday: "Friday review, " }[S.brief.run] || "Run, ";
-    when.textContent = runName + fmt(S.brief.at);
-    if (S.brief.headline) b.appendChild(el("p", "headline", S.brief.headline));
-    var ul = el("ul", "brief");
-    (S.brief.lines || []).forEach(function (l) {
-      var li = el("li"); var t = TONE[l && l.tone] || TONE.info; var m = mark(t[0]); m.style.color = t[1]; li.appendChild(m);
-      var span = el("span"); if (l && l.area) span.appendChild(el("b", null, str(l.area) + ": ")); span.appendChild(document.createTextNode(str(l && l.text))); li.appendChild(span); ul.appendChild(li);
-    });
-    b.appendChild(ul);
-  }
-
-  function renderLog() {
-    var ul = document.getElementById("log"); ul.textContent = "";
-    if (!S.log.length) { var li0 = el("li"); li0.style.gridTemplateColumns = "1fr"; li0.appendChild(el("span", "meta", "Nothing in the last 7 days.")); ul.appendChild(li0); return; }
-    S.log.forEach(function (r) {
-      var li = el("li"); li.appendChild(el("span", "when", fmtShort(r.at)));
-      var s = el("span"); if (r.area) s.appendChild(el("b", null, str(r.area) + ": ")); s.appendChild(document.createTextNode(str(r.what))); li.appendChild(s); ul.appendChild(li);
-    });
-  }
-
-  function renderSettings() {
-    var box = document.getElementById("settings"); box.textContent = "";
-    S.switches.forEach(function (s) {
-      var row = el("div", "row"); var lab = el("div", "lab"); lab.appendChild(el("b", null, s.label)); lab.appendChild(el("span", null, s.desc)); row.appendChild(lab);
-      var seg = el("div", "seg"); seg.setAttribute("role", "group"); seg.setAttribute("aria-label", s.label);
-      s.opts.forEach(function (o) {
-        var btn = el("button", null, OPT_LABEL[o] || o); btn.type = "button"; btn.setAttribute("aria-pressed", String(S.settings[s.key] === o));
-        btn.addEventListener("click", function () { var p = {}; p[s.key] = o; saveSettings(p); }); seg.appendChild(btn);
-      });
-      row.appendChild(seg); box.appendChild(row);
-    });
-    var lim = document.getElementById("limit"); if (document.activeElement !== lim && S.settings.moneyLimit != null) lim.value = String(S.settings.moneyLimit);
-  }
-
-  function renderRunline() {
-    var r = document.getElementById("runline");
-    var base = "Runs weekdays at 7:35 AM and 5:37 PM Eastern, plus a Friday review at 2:35 PM.";
-    r.textContent = (S.agent && S.agent.lastRun) ? "Last run " + fmt(S.agent.lastRun) + (S.agent.lastRunKind ? " (" + str(S.agent.lastRunKind) + ")" : "") + ". " + base : base;
-  }
+  function show() { document.getElementById("gate").hidden = true; document.getElementById("app").hidden = false; }
 
   function render() {
-    document.getElementById("gate").hidden = true; document.getElementById("app").hidden = false;
-    renderCounts(); renderFilters(); renderQueue(); renderBrief(); renderLog(); renderSettings(); renderRunline();
+    show();
+    var d = S.d;
+    if (d.full_url && safeUrl(d.full_url)) document.getElementById("full").href = d.full_url;
+    var main = document.getElementById("main"), side = document.getElementById("side");
+    main.textContent = ""; side.textContent = "";
+    var counts = document.getElementById("counts"); counts.textContent = "";
+    if (!d.set_up) {
+      banner(MSG.queue_not_set_up, "s-warn");
+      main.appendChild(el("div", "empty", "Nothing to show yet."));
+      return;
+    }
+    var c = d.counts || {};
+    if (c.fires) counts.appendChild(tag("s-block", "sq", c.fires + (c.fires === 1 ? " fire" : " fires")));
+    counts.appendChild(tag(c.decisions ? "s-warn" : "s-clear", c.decisions ? "ring" : "dot", (c.decisions || 0) + (c.decisions === 1 ? " decision" : " decisions")));
+    if (c.keys) counts.appendChild(tag("s-info", "hsq", c.keys + " in the keys hour"));
+    if (c.pending) counts.appendChild(tag("s-quiet", "dash", c.pending + " answered, waiting for a run"));
+
+    var rl = document.getElementById("runline");
+    rl.textContent = (d.synced_at ? "Copy from " + (RUN[d.synced_by] || "a run") + ", " + fmt(d.synced_at) + ". " : "") + "The same queue as Today → Action Queue in the TOJ app; an answer here shows on your phone too.";
+    if (!d.synced_at) banner("No Chief of Staff run has copied the queue here yet. Until one does, decide on the Claude page (Where it comes from, on the right).", "s-warn");
+    else if (d.stale) banner("This copy is more than a day old. The Claude page may have newer items.", "s-warn");
+    else banner(null);
+
+    var g = d.groups || {};
+    var any = false;
+    any = section(main, "Fires", g.fires, "Handle these first.") || any;
+    any = section(main, "Decisions", g.decisions, (g.more && g.more.length) ? "The top " + g.decisions.length + ", ranked." : "") || any;
+    if (g.more && g.more.length) {
+      var key = "more";
+      var b = el("button", "fold", (S.open[key] ? "▾ " : "▸ ") + "More decisions (" + g.more.length + ")"); b.type = "button";
+      b.addEventListener("click", function () { S.open[key] = !S.open[key]; render(); });
+      main.appendChild(b);
+      if (S.open[key]) section(main, "", g.more, "");
+      any = true;
+    }
+    any = section(main, "Keys hour", g.keys, "Only you can do these: billing, keys, account settings. Click Done when it's done.") || any;
+    any = section(main, "Friday batch", g.batch, "Saved for the Friday review.") || any;
+    if (!any) { var e = el("div", "empty"); e.appendChild(el("b", null, "All clear. ")); e.appendChild(document.createTextNode(d.synced_at ? "Nothing needs you in the latest copy." : "Nothing has been copied here yet.")); main.appendChild(e); }
+
+    var s1 = section(side, "Parked", g.parked, "");
+    var s2 = section(side, "FYI", g.fyi, "");
+    if (!s1 && !s2) side.appendChild(el("div", "empty", "Nothing parked, nothing to note."));
   }
 
-  var WHY = { changed: "Someone changed this item since you opened it, so it's reloaded. Look again.", already_decided: "This item was already decided. Reloaded.", not_undoable: "This one can't be undone now: a result is already in.", note_too_long: "Keep the note under 500 characters." };
+  function section(box, name, items, hint) {
+    if (!items || !items.length) return false;
+    var s = el("div", "sec");
+    if (name) s.appendChild(el("h3", "sh", name));
+    if (hint) s.appendChild(el("p", "hint", hint));
+    items.forEach(function (x) { s.appendChild(card(x)); });
+    box.appendChild(s);
+    return true;
+  }
 
-  function decide(it, status, note) {
-    S.busy[it.id] = true; render();
-    api("POST", "/items/" + it.id + "/decide", { status: status, note: (note || "").trim() }).then(function (r) {
-      delete S.busy[it.id];
-      if (r.status === 200) { banner(null); return load(); }
-      banner(WHY[r.data.error] || "That didn't save (" + (r.data.error || r.status) + "). Try again in a moment.", "s-block");
+  function card(x) {
+    var c = el("article", "item" + (x.mode === "always" || x.minor || x.sort === "fire" ? " locked" : ""));
+    var tags = el("div", "tags");
+    tags.appendChild(tag("s-quiet", null, x.ask));
+    tags.appendChild(tag("area", null, x.area || "Company"));
+    if (x.kind) tags.appendChild(tag("area", null, x.kind));
+    if (x.status === "approved") tags.appendChild(tag("s-info", "hsq", x.chat_yes ? "Approved: reply yes " + x.ask + " in chat" : "Approved, runs next"));
+    if (x.status === "held" && x.held_until) tags.appendChild(tag("s-warn", "ring", "Parked until " + shortDate(x.held_until)));
+    if (x.due) tags.appendChild(tag("s-warn", "ring", "Due " + shortDate(x.due)));
+    if (x.money) tags.appendChild(tag("s-warn", "ring", x.money));
+    if (x.minor) tags.appendChild(tag("s-block", "sq", "Involves someone under 18"));
+    if (x.undoable === false) tags.appendChild(tag("s-quiet", "dash", "Can't be undone"));
+    c.appendChild(tags);
+    c.appendChild(el("h3", null, x.title || "Untitled item"));
+    if (x.detail) c.appendChild(el("p", null, x.detail));
+    if (x.action) { var p = el("p", "ifyes"); p.appendChild(el("b", null, "If you say yes: ")); p.appendChild(document.createTextNode(x.action)); c.appendChild(p); }
+    if (x.note) c.appendChild(el("p", "ifyes", "Note: " + x.note));
+    var meta = el("p", "meta"); meta.textContent = x.created_at ? "Added " + fmt(x.created_at) : "";
+    var src = safeUrl(x.source_url);
+    if (src) { if (meta.textContent) meta.appendChild(document.createTextNode(" · ")); var a = el("a", null, "Open source"); a.href = src; a.target = "_blank"; a.rel = "noopener noreferrer"; meta.appendChild(a); }
+    if (meta.textContent) c.appendChild(meta);
+
+    if (x.pending) {
+      var t = el("div", "tap");
+      t.appendChild(el("span", null, "Your answer: " + (SAID[x.pending.decision] || x.pending.decision) + (x.pending.decision === "park" && x.pending.until ? " until " + shortDate(x.pending.until) : "") + (x.pending.note ? ": " + x.pending.note : "") + ". The next run carries it over."));
+      var w = el("button", "btn", "Take it back"); w.type = "button"; w.disabled = !!S.busy[x.ask];
+      w.addEventListener("click", function () { withdraw(x); });
+      t.appendChild(w); c.appendChild(t);
+    }
+    c.appendChild(controls(x));
+    if (x.chat_yes) c.appendChild(el("p", "meta", "This one sends, spends, merges, deletes or touches consent. A click records your decision; also reply “yes " + x.ask + "” in the Chief of Staff chat so it happens."));
+    return c;
+  }
+
+  function controls(x) {
+    var box = el("div", "ctrls");
+    var id = x.ask.replace(/[^A-Za-z0-9-]/g, "");
+    var line = el("div", "line");
+    var keys = x.sort === "keys";
+    function btn(label, decision, cls) {
+      var b = el("button", "btn" + (cls ? " " + cls : ""), label); b.type = "button"; b.disabled = !!S.busy[x.ask];
+      b.addEventListener("click", function () { answer(x, decision, id); });
+      line.appendChild(b);
+    }
+    btn(keys ? "Done" : "Yes", keys ? "done" : "yes", "primary");
+    btn("No", "no", "danger");
+    if (x.status === "held") btn("Back in the queue", "back");
+    box.appendChild(line);
+
+    var park = el("div", "line");
+    var lab = el("label", "meta", "Park until"); lab.htmlFor = "until-" + id; park.appendChild(lab);
+    var until = el("input"); until.type = "date"; until.id = "until-" + id; until.value = ymd(7); until.min = ymd(1); until.max = ymd(90);
+    park.appendChild(until);
+    var pb = el("button", "btn", "Park"); pb.type = "button"; pb.disabled = !!S.busy[x.ask];
+    pb.addEventListener("click", function () { answer(x, "park", id); });
+    park.appendChild(pb);
+    box.appendChild(park);
+
+    var ch = el("div", "line");
+    var nl = el("label", "sr", "Change it, or add a note"); nl.htmlFor = "note-" + id; ch.appendChild(nl);
+    var note = el("input", "note"); note.id = "note-" + id; note.type = "text"; note.maxLength = 600; note.placeholder = "What to change, or a note with your answer";
+    ch.appendChild(note);
+    var cb = el("button", "btn", "Send the change"); cb.type = "button"; cb.disabled = !!S.busy[x.ask];
+    cb.addEventListener("click", function () { answer(x, "change", id); });
+    ch.appendChild(cb);
+    box.appendChild(ch);
+    return box;
+  }
+
+  function answer(x, decision, id) {
+    var noteEl = document.getElementById("note-" + id), untilEl = document.getElementById("until-" + id);
+    var body = { decision: decision };
+    var note = noteEl ? noteEl.value.trim() : "";
+    if (note) body.note = note;
+    if (decision === "change" && !note) { banner(MSG.note_required, "s-block"); return; }
+    if (decision === "park") body.until = untilEl ? untilEl.value : "";
+    S.busy[x.ask] = true; render();
+    api("POST", "/" + encodeURIComponent(x.ask) + "/decision", body).then(function (r) {
+      delete S.busy[x.ask];
+      if (r.status === 201) {
+        banner((SAID[decision] || "Answer") + " recorded for " + x.ask + ". The next Chief of Staff run carries it over." + (r.data.needs_chat_yes ? " Also reply “yes " + x.ask + "” in chat so it happens." : ""), "s-clear");
+      } else banner(say(r), "s-block");
       return load();
-    }, function () { delete S.busy[it.id]; banner("That didn't save. Check your connection and try again.", "s-block"); render(); });
+    }, function () { delete S.busy[x.ask]; banner("That didn't save. Check your connection and try again.", "s-block"); render(); });
   }
 
-  function saveSettings(patch) {
-    api("POST", "/settings", patch).then(function (r) {
-      if (r.status === 200) { S.settings = r.data.settings; render(); banner("Saved. The agents use this from their next run.", "s-clear"); setTimeout(function () { banner(null); }, 3000); }
-      else banner("That setting didn't save (" + (r.data.error || r.status) + ").", "s-block");
-    }, function () { banner("That setting didn't save. Check your connection.", "s-block"); });
-  }
-
-  document.getElementById("limit-save").addEventListener("click", function () {
-    var v = parseInt(document.getElementById("limit").value, 10);
-    if (!(v >= 0)) { banner("Enter a dollar amount of 0 or more.", "s-block"); return; }
-    saveSettings({ moneyLimit: v });
-  });
-
-  document.getElementById("bulk").addEventListener("click", function () {
-    var ids = S.bulkIds.slice(); if (!ids.length) return;
-    ids.forEach(function (id) { S.busy[id] = true; }); render();
-    api("POST", "/bulk-approve", { ids: ids }).then(function (r) {
-      ids.forEach(function (id) { delete S.busy[id]; });
-      if (r.status === 200) banner(r.data.approved.length + " approved. The agents run them next." + (r.data.skipped.length ? " " + r.data.skipped.length + " changed meanwhile and still wait." : ""), "s-clear");
-      else banner("That didn't save (" + (r.data.error || r.status) + ").", "s-block");
+  function withdraw(x) {
+    S.busy[x.ask] = true; render();
+    api("POST", "/" + encodeURIComponent(x.ask) + "/withdraw", {}).then(function (r) {
+      delete S.busy[x.ask];
+      banner(r.status === 200 ? "Taken back." : say(r), r.status === 200 ? "s-clear" : "s-block");
       return load();
-    });
-  });
+    }, function () { delete S.busy[x.ask]; banner("That didn't save. Try again.", "s-block"); render(); });
+  }
 
-  load();
-  // The agents write between runs; keep the page current while it's open.
   // A refresh redraws the cards, so it waits while a note is being written.
   function typing() {
     var a = document.activeElement;
-    if (a && a.classList && a.classList.contains("note")) return true;
+    if (a && (a.classList.contains("note") || a.type === "date")) return true;
     return Array.prototype.some.call(document.querySelectorAll("input.note"), function (n) { return n.value.trim() !== ""; });
   }
+  load();
   setInterval(function () { if (!document.hidden && !typing()) load(); }, 60000);
   document.addEventListener("visibilitychange", function () { if (!document.hidden && !typing()) load(); });
 })();

@@ -1,6 +1,6 @@
 # Kyron's Action Queue in the TOJ app
 
-Kyron's Chief of Staff agents keep one queue of things only he can decide or do: the TOJ Action Queue, a Claude page (https://claude.ai/artifact/MiSVBmxCy7U7CRPpk3a2Le). This brings it into the TOJ app, on Today and its own screen, with buttons to answer from his phone. The Claude page stays the source of truth; the app holds a copy and his answers.
+Kyron's Chief of Staff agents keep one queue of things only he can decide or do: the TOJ Action Queue, a Claude page (https://claude.ai/artifact/MiSVBmxCy7U7CRPpk3a2Le). This brings it into the TOJ app, on Today and its own screen, with buttons to answer from his phone, and into the admin site at `/admin/action-queue.html`, a desktop view that reads and answers through the same API, so the two always agree. The Claude page stays the source of truth; the app holds a copy and his answers.
 
 Owner only. The queue holds money, legal and consent items, so no team role opens it, and the API answers only accounts on `ADMIN_EMAILS` (`requireStaff`).
 
