@@ -242,6 +242,9 @@ app.use("/api/studio-speaker", require("./routes/studio-speaker"));
 app.use("/api/studio-words", require("./routes/studio-words"));
 app.use("/api/studio-taste", require("./routes/studio-taste"));
 app.use("/api/studio-learn", require("./routes/studio-learn"));
+// Kyron's Action Queue: the copy the Chief of Staff runs keep, and his taps
+// for the next run to carry over. Owner only (routes/cos-queue.js, migration 047).
+app.use("/api/cos-queue", require("./routes/cos-queue"));
 
 // Public health signal — powers the live status dot on the Command Center.
 // Reports which storage/AI backends are actually wired (no secrets leaked).
@@ -412,4 +415,6 @@ app.listen(PORT, () => {
   require("./utils/sm-market-worker").start();
   // Studio review copies (STUDIO_REVIEW_WORKER=off to skip).
   require("./utils/studio-review-worker").start();
+  // Action Queue fires to the owner's phone, held in quiet hours (COS_QUEUE_WORKER=off to skip).
+  require("./utils/cos-queue-worker").start();
 });
