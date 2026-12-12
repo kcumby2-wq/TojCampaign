@@ -139,9 +139,10 @@ drop trigger if exists cos_queue_log on public.cos_queue;
 create trigger cos_queue_log after insert or update on public.cos_queue
   for each row execute function public.cos_queue_log();
 
--- The items already in the copy start their history when they were added.
+-- The items already in the copy start their history when they were added
+-- (which run added them isn't known, so by_run stays blank).
 insert into public.cos_queue_events (ask, at, by_run, what, to_value)
-select q.ask, coalesce(q.item_created_at, q.synced_at), q.synced_by, 'added', q.status
+select q.ask, coalesce(q.item_created_at, q.synced_at), null, 'added', q.status
 from public.cos_queue q
 where not exists (select 1 from public.cos_queue_events e where e.ask = q.ask and e.what = 'added');
 

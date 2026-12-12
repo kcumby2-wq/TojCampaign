@@ -74,7 +74,7 @@ test("rows copied before 049 start their history and keep when they were added",
   await q(`insert into cos_queue (ask, title, item_created_at) values ('ASK-6', 'New', '2026-12-01T15:00:00Z')`);
   assert.equal((await q(`select status_at from cos_queue where ask = 'ASK-6'`))[0].status_at, null);
   const ev = await q(`select what, to_value, by_run from cos_queue_events where ask = 'ASK-5'`);
-  assert.deepEqual(ev, [{ what: "added", to_value: "approved", by_run: "evening" }]);
+  assert.deepEqual(ev, [{ what: "added", to_value: "approved", by_run: null }]);
 });
 
 test("the new fields: Claude's pick needs words, an owner is short, Sky's the Limit and the answer run are allowed", async () => {
@@ -114,6 +114,36 @@ test("history and status time: each change is kept with the run that made it", a
     ["eta", null, "2026-12-14", "evening"],
     ["status", "approved", "done", "night"],
   ]);
+});
+
+test("the doc's upsert: a run without a pick or owner keeps the last; they go when the status moves on", async () => {
+  const doc = fs.readFileSync(path.join(__dirname, "..", "docs", "cos-queue.md"), "utf8");
+  const sql = doc.match(/```sql\n(insert into public\.cos_queue [\s\S]*?)```/)[1].replace(/public\./g, `${S}.`);
+  // The doc's example row, with the fields this test moves.
+  const copy = (over) => {
+    let q2 = sql;
+    for (const [from, to] of over) q2 = q2.replace(from, to);
+    return q(q2);
+  };
+  const PICK = "$$Yes: ask the two vetted crew from the Dallas stop first$$, 'yes', null, null, null";
+  await copy([]); // waiting, with a pick, by the morning brief
+  let [r] = await q(`select pick, pick_answer, owner, synced_by from cos_queue where ask = 'ASK-25'`);
+  assert.equal(r.pick_answer, "yes");
+  // The answer run copies with no pick: the pick stays.
+  await copy([[PICK, "null, null, null, null, null"], ["now(), 'morning'", "now(), 'answers'"]]);
+  [r] = await q(`select pick, pick_answer, synced_by from cos_queue where ask = 'ASK-25'`);
+  assert.equal(r.pick, "Yes: ask the two vetted crew from the Dallas stop first");
+  assert.equal(r.synced_by, "answers");
+  // Approved, with an owner: the pick goes, the owner comes.
+  await copy([["'fire', 1, 'waiting'", "'fire', 1, 'approved'"], [PICK, "null, null, 'night shift', '2026-12-14', null"]]);
+  [r] = await q(`select pick, pick_answer, owner, eta from cos_queue where ask = 'ASK-25'`);
+  assert.deepEqual([r.pick, r.pick_answer, r.owner, r.eta], [null, null, "night shift", "2026-12-14"]);
+  // A run with no owner keeps it; done clears it.
+  await copy([["'fire', 1, 'waiting'", "'fire', 1, 'approved'"], [PICK, "null, null, null, null, null"]]);
+  assert.equal((await q(`select owner from cos_queue where ask = 'ASK-25'`))[0].owner, "night shift");
+  await copy([["'fire', 1, 'waiting'", "'fire', 1, 'done'"], [PICK, "null, null, null, null, null"]]);
+  [r] = await q(`select owner, eta from cos_queue where ask = 'ASK-25'`);
+  assert.deepEqual([r.owner, r.eta], [null, null]);
 });
 
 test("a run's report: checked, and a missed run is noted once", async () => {
