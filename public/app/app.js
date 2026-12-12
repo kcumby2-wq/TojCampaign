@@ -13,6 +13,7 @@
  *   #creators …       the Creator Club tool (creators.js registers its screens)
  *   #events …         Ground Floor Sports · Pylon events (gfs.js registers its screens)
  *   #queue …          Kyron's Action Queue, owner only (queue.js registers its screens)
+ *   #rooms, #room/x   the seven rooms: every screen, grouped (rooms.js registers them)
  *
  * Photos and video stills go to the Brief Writer for one run and are never
  * stored. File names never leave the phone.
@@ -339,6 +340,7 @@
     }).join("");
 
     var tiles =
+      '<a class="tile" href="#rooms">' + I.grid + "Rooms</a>" +
       (isOwner() ? '<a class="tile" href="#queue">' + I.check.replace(' width="14" height="14"', "") + "Action Queue</a>" : "") +
       (isOwner() ? '<a class="tile" href="#bookings">' + I.cal + "Bookings</a>" : "") +
       (isOwner() ? '<a class="tile" href="#pylon">' + I.layers + "Pylon</a>" : "") +
