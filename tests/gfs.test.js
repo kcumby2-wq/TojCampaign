@@ -511,7 +511,13 @@ test("approvers load Pylon's calendar; a second load skips what's already in", a
   assert.equal(G.eventDays(nj), 4, "New Jersey runs four days");
   assert.equal(db.tables.gfs_deliverables.filter((d) => d.event_id === nj.id && d.kind === "cutdowns").length, 4);
   assert.equal(db.tables.gfs_events.find((e) => e.city === "Panama City").tz, "America/Chicago", "the panhandle is on Central time");
-  assert.equal(db.tables.gfs_events.filter((e) => e.city === "Chicago" && e.series === "Legacy Tour" && e.starts_on.startsWith("2027")).map((e) => e.code).sort().join(","), "Chicago2027,Chicago2027A");
+  // The calendar's two Chicago stops get codes of their own, whatever the
+  // Chicago stop made earlier in this file (40 days from today) is called.
+  const chicago = db.tables.gfs_events.filter((e) => e.city === "Chicago" && e.series === "Legacy Tour");
+  const fromCalendar = chicago.filter((e) => e.starts_on === "2027-01-02" || e.starts_on === "2027-03-20");
+  assert.equal(fromCalendar.length, 2);
+  assert.ok(fromCalendar.every((e) => /^Chicago2027[A-Z]?$/.test(e.code)), fromCalendar.map((e) => e.code).join(","));
+  assert.equal(new Set(chicago.map((e) => e.code)).size, chicago.length, "every Chicago stop has its own code");
   const again = await post(josh, "/api/gfs/events/import", { csv });
   assert.equal(again.json.created, 0);
   assert.equal(again.json.skipped.filter((x) => x.why === "already_in").length, 20);

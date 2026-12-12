@@ -105,7 +105,7 @@ test("the routes against the real tables: list, tap, replace, withdraw", async (
     if (sc) cookie = sc.split(";")[0];
     return { status: r.status, json: await r.json().catch(() => null) };
   };
-  await call("/test-login", { method: "POST", body: { email: "kyron@example.com", role: "staff" } });
+  await call("/test-login", { method: "POST", body: { email: "kyron@example.com", role: "admin" } });
   await q(`insert into cos_queue (ask, title, sort, status, chat_yes) values ('ASK-15', 'Merge PR #52?', 'batch', 'waiting', true), ('ASK-13', 'Closed', 'decision', 'done', false)`);
   const list = await call("/api/cos-queue");
   assert.equal(list.status, 200);

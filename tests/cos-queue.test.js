@@ -103,7 +103,8 @@ async function call(method, path, body, cookie) {
 const jar = {};
 async function as(email) {
   if (jar[email]) return jar[email];
-  const r = await call("POST", "/__test/session", { email, role: email === OWNER ? "staff" : "user" });
+  // Kyron's account is the owner account (role 'admin'): the one that decides.
+  const r = await call("POST", "/__test/session", { email, role: email === OWNER ? "admin" : "user" });
   return (jar[email] = r.cookie.split(";")[0]);
 }
 const recent = () => new Date(Date.now() - 2 * 3600 * 1000).toISOString();
