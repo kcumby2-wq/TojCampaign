@@ -23,6 +23,15 @@ const router = require("../routes/sm-bookings");
 
 const SECRET = process.env.SM_BOOKINGS_SECRET;
 const NOW = new Date("2026-10-28T15:00:00Z");
+// Game days for the calls that check the date against today (the booking
+// form and the event details form): the dates these tests were written with,
+// moved on by whole 52-week years so they stay ahead of today with the same
+// weekdays. These tests don't expire.
+const WEEKS52 = 364 * 24 * 3600 * 1000;
+const SHIFT = (() => { let k = 0; while (Date.parse("2026-11-21T12:00:00Z") + k * WEEKS52 < Date.now() + 30 * 24 * 3600 * 1000) k++; return k * WEEKS52; })();
+const ahead = (ymd) => new Date(Date.parse(ymd + "T12:00:00Z") + SHIFT).toISOString().slice(0, 10);
+const shown = (ymd, weekday) => new Date(ymd + "T12:00:00Z").toLocaleDateString("en-US", { timeZone: "UTC", ...(weekday ? { weekday: "short" } : {}), month: "short", day: "numeric", year: "numeric" });
+const DAY1 = ahead("2026-11-21"), DAY2 = ahead("2026-12-05"), GAME = ahead("2027-01-16");
 const good = (over = {}) => ({
   kind: "athlete",
   package: "video",
@@ -147,7 +156,10 @@ test("only a screened adult can be staffed on a booking", () => {
   assert.deepEqual(B.staffProblems(cleared, null), [], "no date: judged on today");
 });
 
-const ok = { contract_signed_on: "2026-06-01", background_check_on: "2026-06-01", safety_training_on: "2026-06-01", age_checked_on: "2026-06-01" };
+// The route-level creators' checks move with the game days above, so a check
+// stays within the year before each game.
+const CHECKED = ahead("2026-06-01");
+const ok = { contract_signed_on: CHECKED, background_check_on: CHECKED, safety_training_on: CHECKED, age_checked_on: CHECKED };
 const pool = [
   { id: "a", name: "Zed Far", home_city: "San Diego", region: "west", tier: "adult", status: "active", ...ok },
   { id: "b", name: "Amy Near", home_city: "Los Angeles", region: "west", tier: "adult", status: "active", ...ok },
@@ -286,7 +298,7 @@ beforeEach(() => {
 });
 
 test("the form saves a booking and alerts staff by push and email", async () => {
-  const r = await form(good({ event_date: "2027-01-16" }));
+  const r = await form(good({ event_date: GAME }));
   assert.equal(r.status, 200);
   assert.ok(r.data.id);
   const row = db.tables.sm_bookings[0];
@@ -309,7 +321,7 @@ test("the form saves a booking and alerts staff by push and email", async () => 
 });
 
 test("the form takes only the site's call: no secret, no booking (forged addresses don't help)", async () => {
-  const bare = await call("POST", "/api/sm/bookings", good({ event_date: "2027-01-16" }), { "X-Vercel-Forwarded-For": "198.51.100.9", "X-SM-Visitor": "198.51.100.9" });
+  const bare = await call("POST", "/api/sm/bookings", good({ event_date: GAME }), { "X-Vercel-Forwarded-For": "198.51.100.9", "X-SM-Visitor": "198.51.100.9" });
   assert.equal(bare.status, 401);
   assert.equal((db.tables.sm_bookings || []).length, 0);
 });
@@ -323,13 +335,13 @@ test("a secret with odd bytes is refused, and the server stays up", async () => 
     req.end(JSON.stringify({ stripe_session_id: "cs_live_abc12345" }));
   });
   assert.equal(status, 401);
-  assert.equal((await form(good({ event_date: "2027-01-16" }))).status, 200, "still serving");
+  assert.equal((await form(good({ event_date: GAME }))).status, 200, "still serving");
 });
 
 test("odd JSON gets a 400, not a crash", async () => {
   const r = await form({ kind: "athlete", sport: { toString: 1 }, package: ["video"], athletes: { valueOf: 1 } });
   assert.equal(r.status, 400);
-  assert.equal((await form(good({ event_date: "2027-01-16" }))).status, 200, "still serving");
+  assert.equal((await form(good({ event_date: GAME }))).status, 200, "still serving");
 });
 
 test("a bot that fills the hidden field gets a polite yes and nothing is stored", async () => {
@@ -346,9 +358,9 @@ test("a bad form names its fields; nothing is stored", async () => {
 });
 
 test("eight bookings per visitor per ten minutes, counted by the address Vercel saw", async () => {
-  for (let i = 0; i < 8; i++) assert.equal((await form(good({ event_date: "2027-01-16" }), "203.0.113.7")).status, 200);
-  assert.equal((await form(good({ event_date: "2027-01-16" }), "203.0.113.7")).status, 429);
-  assert.equal((await form(good({ event_date: "2027-01-16" }), "198.51.100.4")).status, 200, "someone else isn't blocked");
+  for (let i = 0; i < 8; i++) assert.equal((await form(good({ event_date: GAME }), "203.0.113.7")).status, 200);
+  assert.equal((await form(good({ event_date: GAME }), "203.0.113.7")).status, 429);
+  assert.equal((await form(good({ event_date: GAME }), "198.51.100.4")).status, 200, "someone else isn't blocked");
 });
 
 test("the visitor list stays bounded however many addresses come", () => {
@@ -362,7 +374,7 @@ test("the visitor list stays bounded however many addresses come", () => {
 test("120 form bookings an hour in all; at most 30 alert emails an hour, pushes still go", async () => {
   let okCount = 0;
   for (let i = 0; i < 121; i++) {
-    const r = await form(good({ event_date: "2027-01-16" }), "192.0.2." + i);
+    const r = await form(good({ event_date: GAME }), "192.0.2." + i);
     if (r.status === 200) okCount++;
     else assert.equal(r.status, 429);
   }
@@ -378,7 +390,7 @@ test("120 form bookings an hour in all; at most 30 alert emails an hour, pushes 
 
 test("database unreachable: the booking goes to staff by email whole, so it isn't lost", async () => {
   setSupabase(false);
-  const r = await form(good({ event_date: "2027-01-16" }));
+  const r = await form(good({ event_date: GAME }));
   assert.equal(r.status, 200);
   assert.equal(r.data.id, null);
   assert.equal(mails.length, 1);
@@ -393,14 +405,14 @@ const failingDb = (error) => ({
 
 test("a value the database refuses is the booker's to fix: a 400, no 'database down' email", async () => {
   setSupabase(failingDb({ code: "23514", message: "check constraint" }));
-  const r = await form(good({ event_date: "2027-01-16" }));
+  const r = await form(good({ event_date: GAME }));
   assert.equal(r.status, 400);
   assert.equal(mails.length, 0);
 });
 
 test("the table not there yet (or any other storage error): the email carries it", async () => {
   setSupabase(failingDb({ code: "PGRST205", message: "Could not find the table" }));
-  const r = await form(good({ event_date: "2027-01-16" }));
+  const r = await form(good({ event_date: GAME }));
   assert.equal(r.status, 200);
   assert.equal(mails.length, 1);
   assert.match(mails[0].subject, /not saved/);
@@ -409,7 +421,7 @@ test("the table not there yet (or any other storage error): the email carries it
 test("database down and no email: the site is told, so it can show the address", async () => {
   setSupabase(false);
   mailer.setSender(async () => ({ sent: false, reason: "email_not_configured" }));
-  const r = await form(good({ event_date: "2027-01-16" }));
+  const r = await form(good({ event_date: GAME }));
   mailer.setSender(async (m) => { mails.push(m); return { sent: true }; });
   assert.equal(r.status, 503);
 });
@@ -440,7 +452,7 @@ test("paid with no email on the checkout still lands", async () => {
 });
 
 test("paid from the success panel: the payment joins its request, once", async () => {
-  const made = await form(good({ event_date: "2027-01-16", package: "unsure", contact_phone: "" }));
+  const made = await form(good({ event_date: GAME, package: "unsure", contact_phone: "" }));
   const id = made.data.id;
   await wait();
   pushes = [];
@@ -475,7 +487,7 @@ test("paid for a request we don't have, or one already paid: a booking of its ow
   const stranger = await paidCall({ stripe_session_id: "cs_live_stranger12", booking_id: "8f14e45f-ceea-467e-a1d0-6f1d4c6b2a01", package: "photo", amount_cents: 4999, contact_email: "a@example.com" });
   assert.equal(stranger.status, 200);
   assert.equal(stranger.data.joined, undefined);
-  const made = await form(good({ event_date: "2027-01-16" }));
+  const made = await form(good({ event_date: GAME }));
   await paidCall({ stripe_session_id: "cs_live_firstpay1", booking_id: made.data.id, package: "video", amount_cents: 9999, contact_email: "jamie@example.com" });
   const second = await paidCall({ stripe_session_id: "cs_live_secondpay", booking_id: made.data.id, package: "photo", amount_cents: 4999, contact_email: "jamie@example.com" });
   assert.equal(second.status, 200);
@@ -495,7 +507,7 @@ test("paid, database down: the email carries the payment; with no email either, 
 });
 
 test("the list and a booking are staff only", async () => {
-  await form(good({ event_date: "2027-01-16" }));
+  await form(good({ event_date: GAME }));
   assert.equal((await call("GET", "/api/sm/bookings")).status, 401);
   const cookie = await staffCookie();
   const list = await call("GET", "/api/sm/bookings", undefined, {}, cookie);
@@ -510,7 +522,7 @@ test("the list and a booking are staff only", async () => {
 });
 
 test("staffing: a screened adult only; closed bookings keep who they had", async () => {
-  const made = await form(good({ event_date: "2027-01-16" }));
+  const made = await form(good({ event_date: GAME }));
   assert.ok(made.data.id);
   const real = "8f14e45f-ceea-467e-a1d0-6f1d4c6b2a01";
   db.tables.sm_bookings[0].id = real;
@@ -599,7 +611,7 @@ test("filling in: only what's missing; notes add on, saying where they came from
 });
 
 test("the booker hears once for a request, and not again when it's paid", async () => {
-  const made = await form(good({ event_date: "2027-01-16", offer: "first10" }));
+  const made = await form(good({ event_date: GAME, offer: "first10" }));
   await wait();
   const row = db.tables.sm_bookings[0];
   assert.equal(row.offer, "first10");
@@ -636,14 +648,14 @@ test("a direct Buy: thanks, with a link to tell us about the game; a retry sends
 test("the booker's note couldn't go: the row says so, and its place in the limits comes back", async () => {
   mailer.setSender(async (m) => { mails.push(m); return m.to.includes("kyron@toj.test") ? { sent: true } : { sent: false, reason: "send_failed" }; });
   try {
-    for (let i = 0; i < 3; i++) await form(good({ event_date: "2027-01-16" }), "198.51.100." + i);
+    for (let i = 0; i < 3; i++) await form(good({ event_date: GAME }), "198.51.100." + i);
     await wait();
     assert.equal(theirs("jamie@example.com").length, 3, "each one tried: a failed note doesn't use up the mailbox's two");
     assert.ok(db.tables.sm_bookings.every((b) => b.booker_emailed_at === null), "the app shows it didn't go");
   } finally {
     mailer.setSender(async (m) => { mails.push(m); return { sent: true }; });
   }
-  await form(good({ event_date: "2027-01-16" }), "198.51.100.9");
+  await form(good({ event_date: GAME }), "198.51.100.9");
   await wait();
   assert.equal(theirs("jamie@example.com").length, 4);
   assert.ok(db.tables.sm_bookings[3].booker_emailed_at);
@@ -651,14 +663,14 @@ test("the booker's note couldn't go: the row says so, and its place in the limit
 
 test("the booker's limits count the mailbox, not the spelling, and the visitor too", async () => {
   // Gmail ignores dots and +tags: one inbox, two notes a day.
-  for (const [i, e] of ["jamie.parent@gmail.com", "jamieparent+1@gmail.com", "J.a.m.i.e.parent+x@googlemail.com"].entries()) await form(good({ event_date: "2027-01-16", contact_email: e }), "203.0.113." + (10 + i));
+  for (const [i, e] of ["jamie.parent@gmail.com", "jamieparent+1@gmail.com", "J.a.m.i.e.parent+x@googlemail.com"].entries()) await form(good({ event_date: GAME, contact_email: e }), "203.0.113." + (10 + i));
   await wait();
   assert.equal(mails.filter((m) => !m.to.includes("kyron@toj.test")).length, 2);
   assert.equal(B.mailbox("J.a.m.i.e.parent+x@GoogleMail.com"), "jamieparent@gmail.com");
   assert.equal(B.mailbox("pat.smith+games@example.com"), "pat.smith@example.com", "dots count elsewhere");
   // One visitor, many inboxes: three notes a day.
   mails = [];
-  for (let i = 0; i < 5; i++) await form(good({ event_date: "2027-01-16", contact_email: `someone${i}@example.com` }), "198.51.100.200");
+  for (let i = 0; i < 5; i++) await form(good({ event_date: GAME, contact_email: `someone${i}@example.com` }), "198.51.100.200");
   await wait();
   assert.equal(mails.filter((m) => !m.to.includes("kyron@toj.test")).length, 3);
   assert.equal(db.tables.sm_bookings.length, 8, "every booking is still saved");
@@ -679,7 +691,7 @@ test("details after the webhook: filled in once, staff hear, nobody's emailed tw
   await wait();
   pushes = [];
   mails = [];
-  const r = await detailsCall({ stripe_session_id: sid, package: "elite", amount_cents: 13999, contact_email: "buyer@example.com", event_date: "2026-11-21", event_city: "Dallas", event_state: "TX", sport: "7v7 Football", team_jersey: "Elite 7v7 #4", notes: "Field 3" });
+  const r = await detailsCall({ stripe_session_id: sid, package: "elite", amount_cents: 13999, contact_email: "buyer@example.com", event_date: DAY1, event_city: "Dallas", event_state: "TX", sport: "7v7 Football", team_jersey: "Elite 7v7 #4", notes: "Field 3" });
   assert.equal(r.status, 200);
   assert.equal(db.tables.sm_bookings.length, 1);
   const row = db.tables.sm_bookings[0];
@@ -695,7 +707,7 @@ test("details after the webhook: filled in once, staff hear, nobody's emailed tw
   assert.match(staffMails()[0].subject, /^Event details in: Elite coverage, Dallas, TX/);
   assert.equal(theirs("buyer@example.com").length, 0);
   // A second answer changes nothing.
-  const again = await detailsCall({ stripe_session_id: sid, event_date: "2026-12-05", event_city: "Houston", event_state: "TX", notes: "Changed my mind" });
+  const again = await detailsCall({ stripe_session_id: sid, event_date: DAY2, event_city: "Houston", event_state: "TX", notes: "Changed my mind" });
   assert.equal(again.status, 200);
   assert.equal(again.data.already, true);
   assert.equal(db.tables.sm_bookings[0].event_city, "Dallas");
@@ -704,7 +716,7 @@ test("details after the webhook: filled in once, staff hear, nobody's emailed tw
 
 test("details before the webhook: one booking, their answers kept; the webhook fills only the gaps", async () => {
   const sid = "cs_live_detailsfirst1";
-  const r = await detailsCall({ stripe_session_id: sid, package: "video", amount_cents: 9999, contact_email: "buyer@example.com", contact_name: "Pat Buyer", event_date: "2026-11-21", event_city: "Dallas", event_state: "TX" });
+  const r = await detailsCall({ stripe_session_id: sid, package: "video", amount_cents: 9999, contact_email: "buyer@example.com", contact_name: "Pat Buyer", event_date: DAY1, event_city: "Dallas", event_state: "TX" });
   assert.equal(r.status, 200);
   await wait();
   assert.equal(pushes.length, 1);
@@ -731,7 +743,7 @@ test("details: wrong answers name their fields; the hidden field and the form's 
   const bad = await detailsCall({ stripe_session_id: sid, event_date: "someday", adult_confirmed: false });
   assert.equal(bad.status, 400);
   for (const f of ["event_date", "event_city", "event_state", "adult_confirmed"]) assert.ok(bad.data.fields.includes(f), f);
-  const bot = await detailsCall({ stripe_session_id: sid, event_date: "2026-11-21", event_city: "Dallas", event_state: "TX", company: "Acme" });
+  const bot = await detailsCall({ stripe_session_id: sid, event_date: DAY1, event_city: "Dallas", event_state: "TX", company: "Acme" });
   assert.equal(bot.status, 200);
   assert.equal((db.tables.sm_bookings || []).length, 0);
   for (let i = 0; i < 8; i++) await detailsCall({ stripe_session_id: sid, event_date: "x" }, "198.51.100.77");
@@ -739,9 +751,9 @@ test("details: wrong answers name their fields; the hidden field and the form's 
 });
 
 test("a details answer never joins a request: the request keeps its own details", async () => {
-  const made = await form(good({ event_date: "2027-01-16" }));
+  const made = await form(good({ event_date: GAME }));
   await wait();
-  const r = await detailsCall({ stripe_session_id: "cs_live_neverjoins1", booking_id: made.data.id, event_date: "2026-11-21", event_city: "Dallas", event_state: "TX" });
+  const r = await detailsCall({ stripe_session_id: "cs_live_neverjoins1", booking_id: made.data.id, event_date: DAY1, event_city: "Dallas", event_state: "TX" });
   assert.equal(r.status, 200);
   const request = db.tables.sm_bookings.find((b) => b.id === made.data.id);
   assert.equal(request.stripe_session_id || null, null);
@@ -750,24 +762,24 @@ test("a details answer never joins a request: the request keeps its own details"
 
 test("webhook first, then the buyer's answers: their answers win over the checkout's fields", async () => {
   const sid = "cs_live_answerswin123";
-  await paidCall({ stripe_session_id: sid, package: "video", amount_cents: 9999, contact_email: "buyer@example.com", event_date: "2026-11-21", event_city: "Austin", event_state: "TX", notes: "Shirt size: M" });
+  await paidCall({ stripe_session_id: sid, package: "video", amount_cents: 9999, contact_email: "buyer@example.com", event_date: DAY1, event_city: "Austin", event_state: "TX", notes: "Shirt size: M" });
   await wait();
   pushes = [];
   mails = [];
-  const r = await detailsCall({ stripe_session_id: sid, package: "video", amount_cents: 9999, contact_email: "buyer@example.com", event_date: "2026-12-05", event_city: "Dallas", event_state: "TX", notes: "Field 3", checkout_notes: "Shirt size: M" });
+  const r = await detailsCall({ stripe_session_id: sid, package: "video", amount_cents: 9999, contact_email: "buyer@example.com", event_date: DAY2, event_city: "Dallas", event_state: "TX", notes: "Field 3", checkout_notes: "Shirt size: M" });
   assert.equal(r.status, 200);
   const row = db.tables.sm_bookings[0];
-  assert.equal(row.event_date, "2026-12-05");
+  assert.equal(row.event_date, DAY2);
   assert.equal(row.event_city, "Dallas");
   assert.equal(row.notes, "Shirt size: M\n\nFrom the event details form: Field 3", "the checkout's own notes once");
   await wait();
-  assert.match(staffMails()[0].subject, /^Event details in: Video coverage, Dallas, TX, Dec 5, 2026/);
+  assert.match(staffMails()[0].subject, new RegExp("^Event details in: Video coverage, Dallas, TX, " + shown(DAY2)));
   assert.equal(pushes[0].payload.tag, `sm-booking-${row.id}-details`, "its own notification, not a quiet replacement");
 });
 
 test("details first, with the checkout's notes: they come once, whichever order", async () => {
   const sid = "cs_live_notesonce1234";
-  await detailsCall({ stripe_session_id: sid, package: "video", amount_cents: 9999, contact_email: "buyer@example.com", event_date: "2026-12-05", event_city: "Dallas", event_state: "TX", notes: "Field 3", checkout_notes: "Shirt size: M" });
+  await detailsCall({ stripe_session_id: sid, package: "video", amount_cents: 9999, contact_email: "buyer@example.com", event_date: DAY2, event_city: "Dallas", event_state: "TX", notes: "Field 3", checkout_notes: "Shirt size: M" });
   await paidCall({ stripe_session_id: sid, package: "video", amount_cents: 9999, contact_email: "buyer@example.com", notes: "Shirt size: M" });
   assert.equal(db.tables.sm_bookings[0].notes, "Field 3\n\nFrom the checkout: Shirt size: M");
 });
@@ -786,7 +798,7 @@ test("the answers couldn't be added: staff get them by email, and the page hears
     return q;
   };
   try {
-    const r = await detailsCall({ stripe_session_id: sid, event_date: "2026-12-05", event_city: "Dallas", event_state: "TX", team_jersey: "Elite #4" });
+    const r = await detailsCall({ stripe_session_id: sid, event_date: DAY2, event_city: "Dallas", event_state: "TX", team_jersey: "Elite #4" });
     assert.equal(r.status, 200);
     const staff = staffMails();
     assert.equal(staff.length, 1);
@@ -794,7 +806,7 @@ test("the answers couldn't be added: staff get them by email, and the page hears
     assert.match(staff[0].text, /Team and jersey: Elite #4/);
     assert.equal(staff[0].critical, true);
     mailer.setSender(async (m) => { mails.push(m); return { sent: false, reason: "send_failed" }; });
-    const again = await detailsCall({ stripe_session_id: sid, event_date: "2026-12-05", event_city: "Dallas", event_state: "TX" });
+    const again = await detailsCall({ stripe_session_id: sid, event_date: DAY2, event_city: "Dallas", event_state: "TX" });
     assert.equal(again.status, 503, "not stored and not emailed: the page shows the email address");
   } finally {
     db.from = real;
@@ -803,7 +815,7 @@ test("the answers couldn't be added: staff get them by email, and the page hears
 });
 
 test("a checkout that names a request already paid: a booking of its own, flagged, with no details link", async () => {
-  const made = await form(good({ event_date: "2027-01-16" }));
+  const made = await form(good({ event_date: GAME }));
   await paidCall({ stripe_session_id: "cs_live_firstpay1234", booking_id: made.data.id, package: "video", amount_cents: 9999, contact_email: "jamie@example.com" });
   await wait();
   mails = [];
@@ -824,20 +836,20 @@ test("every column the routes write is one the migrations make", async () => {
   const table = /create table if not exists public\.sm_bookings \(([\s\S]*?)\n\);/.exec(sql)[1];
   const cols = new Set([...table.matchAll(/^\s{2}([a-z_]+) [a-z]/gm)].map((m) => m[1]).filter((c) => c !== "constraint"));
   for (const m of sql.matchAll(/add column if not exists ([a-z_]+)/g)) cols.add(m[1]);
-  await form(good({ event_date: "2027-01-16", offer: "first10" }));
-  await form(good({ event_date: "2027-01-16" }), "198.51.100.40");
-  const payNow = await form(good({ event_date: "2027-01-16", package: "photo", pay_now: true, contact_email: "c@example.com" }), "198.51.100.42");
+  await form(good({ event_date: GAME, offer: "first10" }));
+  await form(good({ event_date: GAME }), "198.51.100.40");
+  const payNow = await form(good({ event_date: GAME, package: "photo", pay_now: true, contact_email: "c@example.com" }), "198.51.100.42");
   await paidCall({ stripe_session_id: "cs_live_columnsjoin1", booking_id: payNow.data.id, package: "photo", amount_cents: 4999, contact_email: "c@example.com" });
-  const unpaid = await form(good({ event_date: "2027-01-16", package: "video", pay_now: true, contact_email: "d@example.com" }), "198.51.100.43");
+  const unpaid = await form(good({ event_date: GAME, package: "video", pay_now: true, contact_email: "d@example.com" }), "198.51.100.43");
   db.tables.sm_bookings.find((b) => b.id === unpaid.data.id).created_at = new Date(Date.now() - 2 * 3600e3).toISOString();
   process.env.EMAIL_USER = "subjectmedias@gmail.com";
   process.env.EMAIL_PASS = "app-password";
   process.env.SM_STRIPE_READ_KEY = "rk_live_" + "a".repeat(24);
   router._setStripe(() => ({ checkout: { sessions: { list: async () => ({ data: [], has_more: false }), retrieve: async (id) => ({ id }) } } }));
   try { assert.deepEqual(await router._remind(db), { sent: 1 }); } finally { delete process.env.EMAIL_USER; delete process.env.EMAIL_PASS; delete process.env.SM_STRIPE_READ_KEY; router._setStripe(null); }
-  await paidCall({ stripe_session_id: "cs_live_columns12345", package: "video", amount_cents: 9999, contact_email: "a@example.com", contact_phone: "555-010-0000", event_date: "2026-11-21", event_city: "Dallas", event_state: "TX", team_jersey: "x", notes: "n" });
-  await detailsCall({ stripe_session_id: "cs_live_columns67890", package: "video", amount_cents: 9999, contact_email: "b@example.com", event_date: "2026-12-05", event_city: "Dallas", event_state: "TX", athletes: "2", checkout_notes: "c" });
-  await detailsCall({ stripe_session_id: "cs_live_columns12345", event_date: "2026-12-05", event_city: "Dallas", event_state: "TX" }, "198.51.100.41");
+  await paidCall({ stripe_session_id: "cs_live_columns12345", package: "video", amount_cents: 9999, contact_email: "a@example.com", contact_phone: "555-010-0000", event_date: DAY1, event_city: "Dallas", event_state: "TX", team_jersey: "x", notes: "n" });
+  await detailsCall({ stripe_session_id: "cs_live_columns67890", package: "video", amount_cents: 9999, contact_email: "b@example.com", event_date: DAY2, event_city: "Dallas", event_state: "TX", athletes: "2", checkout_notes: "c" });
+  await detailsCall({ stripe_session_id: "cs_live_columns12345", event_date: DAY2, event_city: "Dallas", event_state: "TX" }, "198.51.100.41");
   await wait();
   for (const row of db.tables.sm_bookings) for (const k of Object.keys(row)) assert.ok(cols.has(k) || ["id", "created_at", "updated_at"].includes(k), `sm_bookings has no column ${k}`);
 });
@@ -864,14 +876,14 @@ test("an IPv6 visitor's /64 is the same however the address is written", () => {
 });
 
 test("one visitor on IPv6 is their /64 for the booker's limits", async () => {
-  for (let i = 0; i < 5; i++) await form(good({ event_date: "2027-01-16", contact_email: `v6person${i}@example.com` }), `2001:db8:1:2:${i}::${i + 1}`);
+  for (let i = 0; i < 5; i++) await form(good({ event_date: GAME, contact_email: `v6person${i}@example.com` }), `2001:db8:1:2:${i}::${i + 1}`);
   await wait();
   assert.equal(mails.filter((m) => !m.to.includes("kyron@toj.test")).length, 3);
 });
 
 // ── Pay now: a package's Buy button takes the request on to Stripe ───────
 test("pay now: the request lands quietly for the booker; the thanks note goes when the payment joins", async () => {
-  const made = await form(good({ event_date: "2027-01-16", package: "video", pay_now: true }));
+  const made = await form(good({ event_date: GAME, package: "video", pay_now: true }));
   assert.equal(made.status, 200);
   await wait();
   assert.equal(theirs("jamie@example.com").length, 0, "no \"nothing is charged until then\" to someone paying now");
@@ -887,7 +899,7 @@ test("pay now: the request lands quietly for the booker; the thanks note goes wh
   assert.equal(note[0].subject, "Subject Medias: thanks for booking");
   assert.match(note[0].text, /Your payment came through/);
   assert.match(note[0].text, /Paid: \$99\.99/);
-  assert.match(note[0].text, /Game day: Sat, Jan 16, 2027/);
+  assert.match(note[0].text, new RegExp("Game day: " + shown(GAME, true)));
   assert.ok(!note[0].text.includes("?paid="), "we know the game already");
   assert.equal(pushes[0].payload.title, "Paid booking");
   // A retry of the webhook sends nothing more.
@@ -905,7 +917,7 @@ test("pay now only for the three priced packages, and never with the 10% claim (
 });
 
 test("pay now, never paid: no note, and staff know to follow up", async () => {
-  await form(good({ event_date: "2027-01-16", package: "elite", pay_now: true }));
+  await form(good({ event_date: GAME, package: "elite", pay_now: true }));
   await wait();
   assert.equal(theirs("jamie@example.com").length, 0);
   assert.equal(db.tables.sm_bookings[0].booker_emailed_at || null, null);
@@ -973,14 +985,14 @@ const reminders = () => mails.filter((m) => m.subject === "Subject Medias: finis
 let nextVisitor = 10;
 // A pay-now request, sent an hour and a minute ago, from its own visitor.
 async function due(over = {}, visitor = `198.51.100.${nextVisitor++ % 250}`) {
-  const r = await form(good({ event_date: "2027-01-16", package: "video", pay_now: true, ...over }), visitor);
+  const r = await form(good({ event_date: GAME, package: "video", pay_now: true, ...over }), visitor);
   assert.equal(r.status, 200);
   age(r.data.id, HOUR_MS + 60000);
   return r.data.id;
 }
 
 test("no payment an hour on: one reminder with the request's checkout, in fixed words", () => withReminders(async () => {
-  const r = await form(good({ event_date: "2027-01-16", package: "video", pay_now: true }));
+  const r = await form(good({ event_date: GAME, package: "video", pay_now: true }));
   await wait();
   mails = [];
   assert.deepEqual(await router._remind(db), { sent: 0 }, "not inside the hour");
@@ -993,7 +1005,7 @@ test("no payment an hour on: one reminder with the request's checkout, in fixed 
   assert.match(m[0].text, /^Your Subject Medias booking details are saved\. We haven't received a payment for it yet\.$/m);
   assert.ok(m[0].text.includes(`https://buy.stripe.com/eVqfZidmP5TY70seoFebu05?client_reference_id=${r.data.id}\n`), "the package's checkout, joined to the request, nothing else in the link");
   assert.match(m[0].text, /^What: Video coverage, \$99\.99$/m);
-  assert.match(m[0].text, /^Game day: Sat, Jan 16, 2027$/m);
+  assert.match(m[0].text, new RegExp("^Game day: " + shown(GAME, true) + "$", "m"));
   assert.match(m[0].text, /^State: CA$/m);
   assert.match(m[0].text, /Already paid\? Then you're all set\. A payment can take a little while to reach us/);
   assert.match(m[0].text, /Didn't start this booking\? You can ignore this email\./);
@@ -1077,7 +1089,7 @@ test("Stripe looks back a week: a bank payment from days ago, or a checkout open
 }));
 
 test("one visitor's three a day are shared with their notes: a visitor whose requests sent three notes sends no reminder", () => withReminders(async () => {
-  for (let i = 0; i < 3; i++) await form(good({ event_date: "2027-01-16", contact_email: `asked${i}@example.com` }), "203.0.113.150");
+  for (let i = 0; i < 3; i++) await form(good({ event_date: GAME, contact_email: `asked${i}@example.com` }), "203.0.113.150");
   const id = await due({ contact_email: "asked3@example.com" }, "203.0.113.150");
   await wait();
   assert.equal(mails.filter((m) => /we got your booking request/.test(m.subject)).length, 3);
@@ -1115,7 +1127,7 @@ test("no reminder once it's paid, taken on, two days old, for a game today or pa
   // They came back: a newer request from the same inbox (Gmail ignores dots
   // and +tags).
   const came = await due({ contact_email: "Came.Back+gameday@gmail.com" });
-  await form(good({ package: "video", event_date: "2027-01-16", contact_email: "cameback@gmail.com" }), "198.51.100.251");
+  await form(good({ package: "video", event_date: GAME, contact_email: "cameback@gmail.com" }), "198.51.100.251");
   // Two pay-now requests from one inbox (two tabs, or sent again): the older
   // one was paid, so the newer one isn't reminded either.
   const first = await due({ contact_email: "twotabs@example.com" });
@@ -1163,7 +1175,7 @@ test("reminders keep their own limits: three a day from one visitor, one a day t
 test("a reminder never takes the booker's own notes: the thanks note still goes", () => withReminders(async () => {
   // A request this morning (its note is the inbox's first of the day), then
   // a pay-now request later.
-  const plain = await form(good({ event_date: "2027-01-16" }), "198.51.100.200");
+  const plain = await form(good({ event_date: GAME }), "198.51.100.200");
   age(plain.data.id, 3 * HOUR_MS);
   const id = await due({}, "198.51.100.201");
   await wait();
@@ -1210,7 +1222,7 @@ test("a send that throws is tried three times, the others still go", () => withR
 }));
 
 test("the app says no payment yet and when the reminder went; paying finishes it", () => withReminders(async () => {
-  const r = await form(good({ event_date: "2027-01-16", package: "photo", pay_now: true }));
+  const r = await form(good({ event_date: GAME, package: "photo", pay_now: true }));
   await wait();
   const cookie = await staffCookie();
   const mine = async () => (await call("GET", "/api/sm/bookings", undefined, {}, cookie)).data.bookings.find((b) => b.id === r.data.id);
@@ -1266,10 +1278,10 @@ test("a database that returns fewer rows than asked still has every booking read
   // on by a fixed page would never see that last booking.
   const id = await due({ contact_email: "capped@example.com" }, "198.51.100.230");
   for (let i = 0; i < 3; i++) {
-    const other = await form(good({ event_date: "2027-01-16", contact_email: `between${i}@example.com` }), `198.51.100.${231 + i}`);
+    const other = await form(good({ event_date: GAME, contact_email: `between${i}@example.com` }), `198.51.100.${231 + i}`);
     age(other.data.id, 50 * 60 * 1000 - i * 1000);
   }
-  await form(good({ event_date: "2027-01-16", contact_email: "capped@example.com" }), "198.51.100.240");
+  await form(good({ event_date: GAME, contact_email: "capped@example.com" }), "198.51.100.240");
   await wait();
   const from = db.from.bind(db);
   db.from = (name) => {

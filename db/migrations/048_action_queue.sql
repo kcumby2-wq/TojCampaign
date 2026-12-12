@@ -1,9 +1,10 @@
--- 047: The Action Queue, inside the TOJ admin site.
+-- 048 (first numbered 047, beside 047_cos_queue): The Action Queue, inside
+-- the TOJ admin site.
 --
 -- NOT USED since Dec 11, 2026: the admin page (public/admin/action-queue.html)
 -- became a desktop view of 047_cos_queue, the copy the TOJ app shows, so both
--- screens show one queue. These four tables ran in production and hold only a
--- setup notice; drop them in a later migration once Kyron says so.
+-- screens show one queue. These four tables ran in production holding only a
+-- setup notice; 050_drop_action_queue.sql drops them, as Kyron asked.
 --
 -- What follows is the original note. It replaces the queue Kyron's agents kept
 -- in a Claude artifact: the same items, brief, log and autonomy settings,

@@ -120,6 +120,38 @@
   .ctrls input[type=date]{min-height:42px;border-radius:10px;border:1px solid var(--line-2);background:var(--bg);color:var(--paper);padding:0 10px;color-scheme:dark}
   details.more summary{cursor:pointer;color:var(--dim);font-size:13px;margin-top:4px}
   .fold{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.08em;color:var(--dim);cursor:pointer;background:none;border:0;padding:4px 0;text-align:left}
+
+  /* The health strip: each run due in the last day. */
+  .health{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .run{display:inline-flex;align-items:center;gap:7px;padding:6px 10px;border-radius:10px;border:1px solid var(--line-2);font-size:12.5px;background:var(--bg-2)}
+  .run b{font-weight:600}
+  .run .when{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--dimmer)}
+  .run.ok,.run.copied{border-color:rgba(123,160,123,.4)}
+  .run.failed,.run.missed,.run.late{border-color:rgba(230,112,82,.55);background:rgba(230,112,82,.08)}
+  .run.running{border-color:rgba(127,178,229,.45)}
+  .hnote{font-size:12.5px;color:var(--dim);margin-top:10px}
+  details.runs summary{cursor:pointer;color:var(--dim);font-size:12.5px;margin-top:10px}
+  .runlog{list-style:none;margin-top:8px}
+  .runlog li{display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px;padding:6px 0;border-top:1px solid var(--line);font-size:12.5px}
+  .runlog li:first-child{border-top:0}
+
+  /* Claude's pick and the chat yes, on a card. */
+  .pick{border:1px solid rgba(200,152,72,.45);background:rgba(200,152,72,.08);border-radius:10px;padding:10px 12px;font-size:13.5px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+  .pick b{color:var(--gold-b);font-weight:700;margin-right:4px}
+  .chatyes{border:1px solid rgba(230,186,71,.4);background:rgba(230,186,71,.07);border-radius:10px;padding:10px 12px;font-size:13px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+  .hist{list-style:none;border-left:2px solid var(--line-2);margin:4px 0 0 4px;padding-left:12px;display:flex;flex-direction:column;gap:6px}
+  .hist li{font-size:12.5px;color:var(--dim)}
+  .hist li .when{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--dimmer);margin-right:8px}
+
+  /* Search and filters. */
+  .tabs{display:inline-flex;border:1px solid var(--line-2);border-radius:10px;overflow:hidden}
+  .tabs button{min-height:38px;padding:0 14px;border:0;border-left:1px solid var(--line-2);background:transparent;color:var(--paper);font:600 13px 'Inter',sans-serif;cursor:pointer}
+  .tabs button:first-child{border-left:0}
+  .tabs button[aria-selected="true"]{background:var(--gold);color:var(--bg)}
+  .finder{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+  .finder input[type=search],.finder select{min-height:40px;border-radius:10px;border:1px solid var(--line-2);background:var(--bg);color:var(--paper);padding:0 12px;font-size:13.5px;color-scheme:dark}
+  .finder input[type=search]{flex:1 1 220px;min-width:0}
+  .batchbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 </style>
 </head>
 <body>
@@ -146,14 +178,47 @@
 
   <div id="banner" class="banner s-info" role="status" hidden></div>
 
+  <section class="panel" aria-labelledby="health-h" style="margin-bottom:16px">
+    <div class="head" style="margin-bottom:10px">
+      <div>
+        <h2 id="health-h">The runs</h2>
+        <p class="sub">Each Chief of Staff run due in the last day, and how it went. A run that fails or doesn't run also goes to your phone.</p>
+      </div>
+    </div>
+    <div class="health" id="health" aria-live="polite"></div>
+    <p class="hnote" id="hnote"></p>
+    <details class="runs" id="runs-d"><summary>Last reports</summary><ul class="runlog" id="runlog"></ul></details>
+  </section>
+
   <div class="grid">
     <div class="col">
       <section class="panel" aria-labelledby="now-h">
         <div class="head">
           <div>
             <h2 id="now-h">Needs you</h2>
-            <p class="sub">Your answer is recorded here and carried into the Action Queue on the next Chief of Staff run. Nothing sends, spends or deletes because of a click.</p>
+            <p class="sub" id="now-sub">Your answer is recorded here and carried into the Action Queue on the next Chief of Staff run. Nothing sends, spends or deletes because of a click.</p>
           </div>
+          <div class="tabs" role="tablist" aria-label="View">
+            <button type="button" role="tab" id="tab-now" aria-selected="true">Needs you</button>
+            <button type="button" role="tab" id="tab-all" aria-selected="false">All items</button>
+          </div>
+        </div>
+        <div id="finder" class="finder" hidden>
+          <label class="sr" for="q">Search</label>
+          <input type="search" id="q" placeholder="Search titles, notes, ASK numbers" autocomplete="off" />
+          <label class="sr" for="f-area">Area</label>
+          <select id="f-area"><option value="">Every area</option></select>
+          <label class="sr" for="f-status">Status</label>
+          <select id="f-status">
+            <option value="open">Open</option>
+            <option value="waiting">Waiting</option>
+            <option value="approved">Approved, not done</option>
+            <option value="held">Parked</option>
+            <option value="done">Done</option>
+            <option value="declined">Declined</option>
+            <option value="">Every status</option>
+          </select>
+          <div class="chips" id="f-chips" style="margin:0"></div>
         </div>
         <div id="main"></div>
       </section>
@@ -168,7 +233,7 @@
 
       <section class="panel" aria-labelledby="src-h">
         <h2 id="src-h">Where it comes from</h2>
-        <p class="sub" id="src-sub">The agents keep the Action Queue in a Claude page. This page and your phone show a copy that the Chief of Staff runs refresh: the night shift, the morning brief, the evening run and the Friday review.</p>
+        <p class="sub" id="src-sub">The agents keep the Action Queue in a Claude page. This page and your phone show a copy that the Chief of Staff runs refresh: the night shift every day, and on weekdays the morning brief, the answer runs at 12:23 and 3:23, the evening run and the Friday review.</p>
         <p style="margin-top:12px;font-size:13.5px">The brief, the log of what the agents did without asking, and the autonomy switches stay on the Claude page. <a id="full" href="https://claude.ai/artifact/MiSVBmxCy7U7CRPpk3a2Le" target="_blank" rel="noopener noreferrer">Open the full Action Queue ↗</a></p>
       </section>
     </div>
@@ -181,10 +246,12 @@
   "use strict";
   // The desktop view of Kyron's Action Queue. It reads and answers through the
   // same API as the TOJ app's #queue screen (routes/cos-queue.js), so the two
-  // always show the same items and the same answers.
+  // always show the same items and the same answers. Above the queue, the
+  // runs: each Chief of Staff run due in the last day and how it went.
   var MSG = {
     not_authenticated: "Please sign in.",
     staff_only: "The Action Queue is for Kyron only.",
+    decider_only: "Only Kyron's answers count here.",
     queue_not_set_up: "The queue isn't set up on the server yet.",
     supabase_unavailable: "The server can't reach its database right now.",
     not_found: "That item isn't in the queue any more.",
@@ -195,21 +262,37 @@
     invalid_until: "Pick a date after today and within 90 days.",
     tap_in_flight: "Another answer on this item just came in. Look again.",
     nothing_to_withdraw: "There's no answer to take back.",
-    already_taken: "A run already carried that answer over."
+    already_taken: "A run already carried that answer over.",
+    no_pick: "Claude hasn't made a pick on this one."
   };
-  var RUN = { night: "the night shift", morning: "the morning brief", evening: "the evening run", friday: "the Friday review", chat: "a chat with Claude" };
+  var RUN = { night: "the night shift", morning: "the morning brief", answers: "the answer run", evening: "the evening run", friday: "the Friday review", chat: "a chat with Claude" };
+  var RUN_NAME = { night: "Night shift", morning: "Morning brief", answers: "Answer run", evening: "Evening run", friday: "Friday review", chat: "Chat" };
   var SAID = { yes: "Yes", no: "No", park: "Park", back: "Back in the queue", done: "Done", change: "Change" };
-  var S = { d: null, busy: {}, open: {} };
+  var STATUS = { waiting: "Waiting", approved: "Approved", held: "Parked", done: "Done", declined: "Declined", failed: "Failed" };
+  var SORT = { fire: "Fires", decision: "Decisions", batch: "Friday batch", keys: "Keys hour", fyi: "FYI" };
+  var STATE = {
+    ok: ["s-clear", "dot", "ran"], copied: ["s-clear", "dot", "copied the queue"], running: ["s-info", "ring", "due, running"],
+    failed: ["s-block", "sq", "reported a problem"], missed: ["s-block", "sq", "didn't run"], late: ["s-block", "sq", "no report yet"]
+  };
+  var FILTERS = [["money", "Money"], ["overdue", "Past due"], ["stuck", "Stuck"], ["needsme", "Needs me"], ["pick", "Claude's pick"], ["minor", "Under 18"]];
+  var S = { d: null, all: null, health: null, busy: {}, open: {}, hist: {}, view: "now", filters: {}, armed: null };
 
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = String(text); return n; }
   function mark(shape) { return el("span", "mk " + shape); }
   function tag(cls, shape, text) { var t = el("span", "tag " + cls); if (shape) t.appendChild(mark(shape)); t.appendChild(document.createTextNode(String(text))); return t; }
   function safeUrl(u) { return (typeof u === "string" && /^https:\/\//i.test(u)) ? u : null; }
   function fmt(iso) { if (!iso) return ""; var d = new Date(iso); if (isNaN(d)) return ""; try { return d.toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); } catch (e) { return d.toISOString(); } }
+  function clock(iso) { var d = new Date(iso); return d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }); }
   function shortDate(s) { if (!s) return ""; var p = String(s).slice(0, 10).split("-").map(Number); return new Date(Date.UTC(p[0], p[1] - 1, p[2])).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric" }); }
   function ymd(offset) { var d = new Date(); d.setDate(d.getDate() + offset); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
   function banner(text, cls) { var b = document.getElementById("banner"); if (!text) { b.hidden = true; return; } b.className = "banner " + (cls || "s-info"); b.textContent = text; b.hidden = false; }
   function say(r) { var c = r && r.data && r.data.error; return (c && MSG[c]) || "Something went wrong (" + (c || (r && r.status) || "network") + ")."; }
+  function runWords(n) {
+    if (!n) return "the next run";
+    var d = new Date(n.at), same = d.toDateString() === new Date().toDateString();
+    return (RUN[n.run] || "the next run") + (same ? " at " + clock(n.at) : " " + d.toLocaleDateString(undefined, { weekday: "short" }) + " " + clock(n.at));
+  }
+  function canDecide() { return !!((S.d && S.d.can_decide) || (S.all && S.all.can_decide)); }
 
   function api(method, path, body) {
     return fetch("/api/cos-queue" + path, {
@@ -228,23 +311,71 @@
   }
 
   function load() {
-    return api("GET", "").then(function (r) {
+    var calls = [api("GET", ""), api("GET", "/health")];
+    if (S.view === "all") calls.push(api("GET", "/items"));
+    return Promise.all(calls).then(function (rs) {
+      var r = rs[0];
       if (r.status === 401) return gate("Sign in", "Your session ended. Sign in again to see the queue.", true);
       if (r.status === 403) return gate("Kyron only", MSG.staff_only, false);
       if (r.status !== 200) { show(); banner(say(r) + " It tries again in a minute.", "s-block"); return; }
-      S.d = r.data; render();
+      S.d = r.data;
+      S.health = rs[1].status === 200 ? rs[1].data : null;
+      if (rs[2]) S.all = rs[2].status === 200 ? rs[2].data : S.all;
+      render();
     }, function () { show(); banner("The queue can't load right now. It tries again in a minute.", "s-block"); });
   }
 
   function show() { document.getElementById("gate").hidden = true; document.getElementById("app").hidden = false; }
 
+  // ── The runs ───────────────────────────────────────────────────────────
+  function renderHealth() {
+    var box = document.getElementById("health"), note = document.getElementById("hnote"), log = document.getElementById("runlog");
+    box.textContent = ""; log.textContent = ""; note.textContent = "";
+    var h = S.health;
+    if (!h || !h.set_up) { box.appendChild(el("span", "meta", "The runs show here once the queue is set up.")); document.getElementById("runs-d").hidden = true; return; }
+    (h.due || []).forEach(function (d) {
+      var st = STATE[d.state] || STATE.running;
+      var c = el("span", "run " + d.state);
+      c.appendChild(tag(st[0], st[1], ""));
+      c.lastChild.style.padding = "2px 4px";
+      c.appendChild(el("b", null, RUN_NAME[d.run] || d.run));
+      c.appendChild(el("span", "when", fmt(d.at)));
+      var words = st[2];
+      if (d.report) words += " · " + d.report.carried + " carried · " + d.report.copied + " copied" + (d.report.skipped ? " · " + d.report.skipped + " skipped" : "");
+      c.appendChild(el("span", null, words));
+      if (d.report && d.report.note) c.title = d.report.note;
+      box.appendChild(c);
+    });
+    if (!(h.due || []).length) box.appendChild(el("span", "meta", "No run was due in the last day."));
+    var bits = [];
+    if (h.next_run) bits.push("Next: " + runWords(h.next_run) + ".");
+    if (h.pending && h.pending.count) bits.push(h.pending.count + (h.pending.count === 1 ? " answer waits" : " answers wait") + ", the oldest from " + fmt(h.pending.oldest) + ".");
+    if (h.last_copy) bits.push("Last copy " + fmt(h.last_copy.at) + (RUN[h.last_copy.by] ? " by " + RUN[h.last_copy.by] : "") + ".");
+    if (!h.reporting) bits.push("The runs don't report yet (migration 049), so this goes by when the queue was copied.");
+    note.textContent = bits.join(" ");
+    var recent = h.recent || [];
+    document.getElementById("runs-d").hidden = !recent.length;
+    recent.forEach(function (r) {
+      var li = el("li");
+      li.appendChild(el("span", "when", fmt(r.started_at)));
+      li.appendChild(el("span", null, (RUN_NAME[r.run] || r.run) + ": " + (r.missed ? "didn't run" : (r.ok ? "fine" : "a problem")) + (r.missed ? "" : " · " + r.carried + " carried, " + r.copied + " copied" + (r.skipped ? ", " + r.skipped + " skipped" : "")) + (r.note ? " · " + r.note : "")));
+      log.appendChild(li);
+    });
+  }
+
+  // ── The queue ──────────────────────────────────────────────────────────
   function render() {
     show();
+    renderHealth();
     var d = S.d;
     if (d.full_url && safeUrl(d.full_url)) document.getElementById("full").href = d.full_url;
     var main = document.getElementById("main"), side = document.getElementById("side");
     main.textContent = ""; side.textContent = "";
     var counts = document.getElementById("counts"); counts.textContent = "";
+    document.getElementById("tab-now").setAttribute("aria-selected", S.view === "now" ? "true" : "false");
+    document.getElementById("tab-all").setAttribute("aria-selected", S.view === "all" ? "true" : "false");
+    document.getElementById("finder").hidden = S.view !== "all";
+    document.getElementById("now-h").textContent = S.view === "all" ? "All items" : "Needs you";
     if (!d.set_up) {
       banner(MSG.queue_not_set_up, "s-warn");
       main.appendChild(el("div", "empty", "Nothing to show yet."));
@@ -254,57 +385,145 @@
     if (c.fires) counts.appendChild(tag("s-block", "sq", c.fires + (c.fires === 1 ? " fire" : " fires")));
     counts.appendChild(tag(c.decisions ? "s-warn" : "s-clear", c.decisions ? "ring" : "dot", (c.decisions || 0) + (c.decisions === 1 ? " decision" : " decisions")));
     if (c.keys) counts.appendChild(tag("s-info", "hsq", c.keys + " in the keys hour"));
-    if (c.pending) counts.appendChild(tag("s-quiet", "dash", c.pending + " answered, waiting for a run"));
+    if (c.stuck) counts.appendChild(tag("s-block", "sq", c.stuck + " approved and stuck"));
+    if (c.pending) counts.appendChild(tag("s-quiet", "dash", c.pending + " answered, waiting for " + runWords(d.next_run)));
 
     var rl = document.getElementById("runline");
     rl.textContent = (d.synced_at ? "Copy from " + (RUN[d.synced_by] || "a run") + ", " + fmt(d.synced_at) + ". " : "") + "The same queue as Today → Action Queue in the TOJ app; an answer here shows on your phone too.";
     if (!d.synced_at) banner("No Chief of Staff run has copied the queue here yet. Until one does, decide on the Claude page (Where it comes from, on the right).", "s-warn");
     else if (d.stale) banner("This copy is more than a day old. The Claude page may have newer items.", "s-warn");
-    else banner(null);
+    else if (!d.can_decide) banner(MSG.decider_only + " You can read the queue; the buttons are Kyron's.", "s-info");
+    else if (!S.keepBanner) banner(null);
+    S.keepBanner = false;
 
     var g = d.groups || {};
-    var any = false;
-    any = section(main, "Fires", g.fires, "Handle these first.") || any;
-    any = section(main, "Decisions", g.decisions, (g.more && g.more.length) ? "The top " + g.decisions.length + ", ranked." : "") || any;
-    if (g.more && g.more.length) {
-      var key = "more";
-      var b = el("button", "fold", (S.open[key] ? "▾ " : "▸ ") + "More decisions (" + g.more.length + ")"); b.type = "button";
-      b.addEventListener("click", function () { S.open[key] = !S.open[key]; render(); });
-      main.appendChild(b);
-      if (S.open[key]) section(main, "", g.more, "");
-      any = true;
+    if (S.view === "all") renderAll(main);
+    else {
+      var any = false;
+      any = section(main, "Fires", g.fires, "Handle these first.") || any;
+      any = section(main, "Decisions", g.decisions, (g.more && g.more.length) ? "The top " + g.decisions.length + ", ranked." : "") || any;
+      if (g.more && g.more.length) {
+        var key = "more";
+        var b = el("button", "fold", (S.open[key] ? "▾ " : "▸ ") + "More decisions (" + g.more.length + ")"); b.type = "button";
+        b.addEventListener("click", function () { S.open[key] = !S.open[key]; render(); });
+        main.appendChild(b);
+        if (S.open[key]) section(main, "", g.more, "");
+        any = true;
+      }
+      any = section(main, "Keys hour", g.keys, "Only you can do these: billing, keys, account settings. Click Done when it's done.") || any;
+      any = section(main, "Friday batch", g.batch, "Saved for the Friday review.", batchBar(g.batch)) || any;
+      if (!any) { var e = el("div", "empty"); e.appendChild(el("b", null, "All clear. ")); e.appendChild(document.createTextNode(d.synced_at ? "Nothing needs you in the latest copy." : "Nothing has been copied here yet.")); main.appendChild(e); }
     }
-    any = section(main, "Keys hour", g.keys, "Only you can do these: billing, keys, account settings. Click Done when it's done.") || any;
-    any = section(main, "Friday batch", g.batch, "Saved for the Friday review.") || any;
-    if (!any) { var e = el("div", "empty"); e.appendChild(el("b", null, "All clear. ")); e.appendChild(document.createTextNode(d.synced_at ? "Nothing needs you in the latest copy." : "Nothing has been copied here yet.")); main.appendChild(e); }
 
     var s1 = section(side, "Parked", g.parked, "");
     var s2 = section(side, "FYI", g.fyi, "");
     if (!s1 && !s2) side.appendChild(el("div", "empty", "Nothing parked, nothing to note."));
   }
 
-  function section(box, name, items, hint) {
+  // The Friday batch in one click: two clicks, the first says what it does.
+  function batchBar(items) {
+    var open = (items || []).filter(function (x) { return !x.pending && x.status === "waiting"; });
+    if (!canDecide() || open.length < 2) return null;
+    var bar = el("div", "batchbar");
+    [["yes", "Approve all " + open.length, "primary"], ["park", "Park all a week", ""]].forEach(function (o) {
+      var armed = S.armed === o[0];
+      var b = el("button", "btn" + (o[2] ? " " + o[2] : ""), armed ? (o[0] === "yes" ? "Click again: approve " : "Click again: park ") + open.map(function (x) { return x.ask; }).join(", ") : o[1]);
+      b.type = "button"; b.disabled = !!S.busy.batch;
+      b.addEventListener("click", function () {
+        if (S.armed !== o[0]) { S.armed = o[0]; render(); return; }
+        S.armed = null; S.busy.batch = true; render();
+        var body = { asks: open.map(function (x) { return x.ask; }), decision: o[0] };
+        if (o[0] === "park") body.until = ymd(7);
+        api("POST", "/batch", body).then(function (r) {
+          delete S.busy.batch;
+          if (r.status === 201) {
+            var chat = (r.data.results || []).filter(function (x) { return x.needs_chat_yes; }).length;
+            banner(r.data.saved + (r.data.saved === 1 ? " answer" : " answers") + " recorded for " + runWords(r.data.next_run) + "." + (chat ? " " + chat + (chat === 1 ? " also needs" : " also need") + " your yes in chat: use Say yes in Claude on " + (chat === 1 ? "it." : "each.") : ""), "s-clear");
+            S.keepBanner = true;
+          } else { banner(say(r), "s-block"); S.keepBanner = true; }
+          return load();
+        }, function () { delete S.busy.batch; banner("That didn't save. Try again.", "s-block"); render(); });
+      });
+      bar.appendChild(b);
+    });
+    return bar;
+  }
+
+  // ── All items: search and filters ──────────────────────────────────────
+  function matches(x) {
+    var st = document.getElementById("f-status").value, area = document.getElementById("f-area").value;
+    var q = document.getElementById("q").value.trim().toLowerCase();
+    if (st === "open" && ["waiting", "approved", "held"].indexOf(x.status) < 0) return false;
+    if (st && st !== "open" && x.status !== st) return false;
+    if (area && x.area !== area) return false;
+    if (q && [x.ask, x.title, x.detail, x.action, x.note, x.kind, x.owner, x.pick].filter(Boolean).join(" ").toLowerCase().indexOf(q) < 0) return false;
+    var f = S.filters, fl = x.flags || [];
+    if (f.money && !x.money) return false;
+    if (f.overdue && fl.indexOf("overdue") < 0) return false;
+    if (f.stuck && fl.indexOf("approved_long") < 0 && fl.indexOf("late") < 0) return false;
+    if (f.needsme && !(x.status === "waiting" && (x.sort === "decision" || x.sort === "fire" || x.sort === "keys") || (x.status === "approved" && x.chat_yes))) return false;
+    if (f.pick && !x.pick) return false;
+    if (f.minor && !x.minor) return false;
+    return true;
+  }
+  function renderAll(main) {
+    var chips = document.getElementById("f-chips");
+    if (!chips.childNodes.length) {
+      FILTERS.forEach(function (f) {
+        var b = el("button", "fchip", f[1]); b.type = "button"; b.setAttribute("aria-pressed", "false");
+        b.addEventListener("click", function () { S.filters[f[0]] = !S.filters[f[0]]; b.setAttribute("aria-pressed", S.filters[f[0]] ? "true" : "false"); render(); });
+        chips.appendChild(b);
+      });
+    }
+    var sel = document.getElementById("f-area");
+    if (S.all && S.all.areas && sel.options.length <= 1) S.all.areas.forEach(function (a) { var o = el("option", null, a); o.value = a; sel.appendChild(o); });
+    if (!S.all) { main.appendChild(el("div", "empty", "Loading every item…")); return; }
+    if (!S.all.set_up) { main.appendChild(el("div", "empty", MSG.queue_not_set_up)); return; }
+    var list = (S.all.items || []).filter(matches);
+    main.appendChild(el("p", "meta", list.length + " of " + S.all.items.length + " items"));
+    if (!list.length) { main.appendChild(el("div", "empty", "Nothing matches. Clear a filter or the search.")); return; }
+    var s = el("div", "sec");
+    list.slice(0, 100).forEach(function (x) { s.appendChild(card(x)); });
+    if (list.length > 100) s.appendChild(el("p", "meta", "The first 100 shown. Narrow the search to see the rest."));
+    main.appendChild(s);
+  }
+
+  function section(box, name, items, hint, extra) {
     if (!items || !items.length) return false;
     var s = el("div", "sec");
     if (name) s.appendChild(el("h3", "sh", name));
     if (hint) s.appendChild(el("p", "hint", hint));
+    if (extra) s.appendChild(extra);
     items.forEach(function (x) { s.appendChild(card(x)); });
     box.appendChild(s);
     return true;
   }
 
+  function flagTags(x, tags) {
+    var f = x.flags || [];
+    if (f.indexOf("overdue") >= 0) tags.appendChild(tag("s-block", "sq", "Past due"));
+    if (f.indexOf("late") >= 0) tags.appendChild(tag("s-block", "sq", "Late"));
+    if (f.indexOf("approved_long") >= 0) tags.appendChild(tag("s-block", "sq", "Approved " + x.days + " days ago"));
+    if (f.indexOf("waiting_long") >= 0) tags.appendChild(tag("s-warn", "ring", "Waiting " + x.days + " days"));
+    if (f.indexOf("no_owner") >= 0) tags.appendChild(tag("s-warn", "ring", "Nobody on it"));
+    if (f.indexOf("no_date") >= 0) tags.appendChild(tag("s-quiet", "dash", "No date"));
+  }
+
   function card(x) {
+    var isOpen = ["waiting", "approved", "held"].indexOf(x.status) >= 0;
     var c = el("article", "item" + (x.mode === "always" || x.minor || x.sort === "fire" ? " locked" : ""));
     var tags = el("div", "tags");
     tags.appendChild(tag("s-quiet", null, x.ask));
     tags.appendChild(tag("area", null, x.area || "Company"));
     if (x.kind) tags.appendChild(tag("area", null, x.kind));
-    if (x.status === "approved") tags.appendChild(tag("s-info", "hsq", x.chat_yes ? "Approved: reply yes " + x.ask + " in chat" : "Approved, runs next"));
+    if (S.view === "all") tags.appendChild(tag("area", null, (STATUS[x.status] || x.status) + " · " + (SORT[x.sort] || x.sort)));
+    if (x.status === "approved") tags.appendChild(tag("s-info", "hsq", x.chat_yes ? "Approved: needs your yes in chat" : (x.owner ? "On it: " + x.owner + (x.eta ? ", by " + shortDate(x.eta) : "") : "Approved")));
     if (x.status === "held" && x.held_until) tags.appendChild(tag("s-warn", "ring", "Parked until " + shortDate(x.held_until)));
     if (x.due) tags.appendChild(tag("s-warn", "ring", "Due " + shortDate(x.due)));
     if (x.money) tags.appendChild(tag("s-warn", "ring", x.money));
     if (x.minor) tags.appendChild(tag("s-block", "sq", "Involves someone under 18"));
     if (x.undoable === false) tags.appendChild(tag("s-quiet", "dash", "Can't be undone"));
+    flagTags(x, tags);
     c.appendChild(tags);
     c.appendChild(el("h3", null, x.title || "Untitled item"));
     if (x.detail) c.appendChild(el("p", null, x.detail));
@@ -315,16 +534,93 @@
     if (src) { if (meta.textContent) meta.appendChild(document.createTextNode(" · ")); var a = el("a", null, "Open source"); a.href = src; a.target = "_blank"; a.rel = "noopener noreferrer"; meta.appendChild(a); }
     if (meta.textContent) c.appendChild(meta);
 
+    // Claude's pick on a waiting decision.
+    if (x.pick && x.status === "waiting") {
+      var pk = el("div", "pick");
+      var pt = el("span"); pt.appendChild(el("b", null, "Claude's pick:")); pt.appendChild(document.createTextNode(x.pick)); pk.appendChild(pt);
+      if (canDecide()) {
+        var gb = el("button", "btn primary", "Go with this"); gb.type = "button"; gb.disabled = !!S.busy[x.ask];
+        gb.addEventListener("click", function () { send(x, { pick: true }); });
+        pk.appendChild(gb);
+      }
+      c.appendChild(pk);
+    }
+    // The chat yes, once there's a yes on an item under the hard rules.
+    if (x.chat_yes && isOpen && canDecide() && (x.status === "approved" || (x.pending && x.pending.decision === "yes"))) {
+      var cy = el("div", "chatyes");
+      cy.appendChild(el("span", null, "This one happens only on your yes in chat. The button opens Claude with “yes " + x.ask + "” filled in; you press send."));
+      var yb = el("button", "btn primary", "Say yes in Claude ↗"); yb.type = "button";
+      yb.addEventListener("click", function () { sayYes(x); });
+      cy.appendChild(yb);
+      c.appendChild(cy);
+    }
+
     if (x.pending) {
       var t = el("div", "tap");
-      t.appendChild(el("span", null, "Your answer: " + (SAID[x.pending.decision] || x.pending.decision) + (x.pending.decision === "park" && x.pending.until ? " until " + shortDate(x.pending.until) : "") + (x.pending.note ? ": " + x.pending.note : "") + ". The next run carries it over."));
-      var w = el("button", "btn", "Take it back"); w.type = "button"; w.disabled = !!S.busy[x.ask];
-      w.addEventListener("click", function () { withdraw(x); });
-      t.appendChild(w); c.appendChild(t);
+      t.appendChild(el("span", null, "Your answer: " + (SAID[x.pending.decision] || x.pending.decision) + (x.pending.decision === "park" && x.pending.until ? " until " + shortDate(x.pending.until) : "") + (x.pending.note ? ": " + x.pending.note : "") + ". " + runWords(S.d && S.d.next_run).replace(/^./, function (m) { return m.toUpperCase(); }) + " carries it over."));
+      if (canDecide()) {
+        var w = el("button", "btn", "Take it back"); w.type = "button"; w.disabled = !!S.busy[x.ask];
+        w.addEventListener("click", function () { withdraw(x); });
+        t.appendChild(w);
+      }
+      c.appendChild(t);
     }
-    c.appendChild(controls(x));
-    if (x.chat_yes) c.appendChild(el("p", "meta", "This one sends, spends, merges, deletes or touches consent. A click records your decision; also reply “yes " + x.ask + "” in the Chief of Staff chat so it happens."));
+    if (isOpen && canDecide()) c.appendChild(controls(x));
+    if (x.chat_yes && isOpen && !(x.status === "approved" || (x.pending && x.pending.decision === "yes"))) c.appendChild(el("p", "meta", "This one sends, spends, merges, deletes or touches consent. A click records your decision; then a button opens Claude with “yes " + x.ask + "” to send."));
+    c.appendChild(historyBox(x));
     return c;
+  }
+
+  // Each item's history, loaded when opened.
+  function historyWords(e) {
+    var by = e.by && RUN[e.by] ? " (" + RUN[e.by] + ")" : "";
+    if (e.what === "added") return "Added to the queue" + by;
+    if (e.what === "status") return "Now " + (STATUS[e.to] || e.to).toLowerCase() + by;
+    if (e.what === "sort") return "Moved to " + (SORT[e.to] || e.to) + by;
+    if (e.what === "due") return (e.to ? "Due " + shortDate(e.to) : "No due date") + by;
+    if (e.what === "owner") return (e.to ? "On it: " + e.to : "Nobody on it") + by;
+    if (e.what === "eta") return (e.to ? "Expected by " + shortDate(e.to) : "No date set") + by;
+    if (e.what === "pick") return (e.to ? "Claude's pick: " + e.to : "Claude's pick cleared") + by;
+    return e.what + by;
+  }
+  function historyBox(x) {
+    var d = el("details", "more");
+    d.open = !!S.open["h-" + x.ask];
+    var sum = el("summary", null, "History");
+    d.appendChild(sum);
+    var list = el("ul", "hist");
+    d.appendChild(list);
+    function fill(data) {
+      list.textContent = "";
+      var rows = (data.history || []).map(function (e) { return { at: e.at, text: historyWords(e) }; });
+      (data.taps || []).forEach(function (r) {
+        rows.push({ at: r.decided_at, text: "You: " + (SAID[r.decision] || r.decision) + (r.note ? ": " + r.note : "") });
+        if (r.withdrawn) rows.push({ at: r.decided_at, text: "You took it back" });
+        else if (r.taken_at) rows.push({ at: r.taken_at, text: r.taken_result || "Carried into the Action Queue" });
+      });
+      rows.sort(function (a, b) { return String(a.at) < String(b.at) ? -1 : String(a.at) > String(b.at) ? 1 : 0; });
+      if (!rows.length) list.appendChild(el("li", null, "No history yet."));
+      rows.forEach(function (r) { var li = el("li"); li.appendChild(el("span", "when", fmt(r.at))); li.appendChild(document.createTextNode(r.text)); list.appendChild(li); });
+    }
+    if (S.hist[x.ask]) fill(S.hist[x.ask]);
+    d.addEventListener("toggle", function () {
+      S.open["h-" + x.ask] = d.open;
+      if (!d.open) return;
+      list.textContent = ""; list.appendChild(el("li", null, "Loading…"));
+      api("GET", "/" + encodeURIComponent(x.ask)).then(function (r) {
+        if (r.status !== 200) { list.textContent = ""; list.appendChild(el("li", null, say(r))); return; }
+        S.hist[x.ask] = r.data; fill(r.data);
+      });
+    });
+    return d;
+  }
+
+  function sayYes(x) {
+    var words = "yes " + x.ask;
+    try { if (navigator.clipboard) navigator.clipboard.writeText(words).catch(function () {}); } catch (e) { /* the link still fills it in */ }
+    window.open(x.chat_url || "https://claude.ai/new?q=" + encodeURIComponent(words), "_blank", "noopener");
+    banner("Copied “" + words + "”. Send it in Claude; paste it if it isn't filled in.", "s-info");
+    S.keepBanner = true;
   }
 
   function controls(x) {
@@ -337,7 +633,7 @@
       b.addEventListener("click", function () { answer(x, decision, id); });
       line.appendChild(b);
     }
-    btn(keys ? "Done" : "Yes", keys ? "done" : "yes", "primary");
+    btn(keys ? "Done" : "Yes", keys ? "done" : "yes", x.pick && x.status === "waiting" ? "" : "primary");
     btn("No", "no", "danger");
     if (x.status === "held") btn("Back in the queue", "back");
     box.appendChild(line);
@@ -369,12 +665,18 @@
     if (note) body.note = note;
     if (decision === "change" && !note) { banner(MSG.note_required, "s-block"); return; }
     if (decision === "park") body.until = untilEl ? untilEl.value : "";
+    send(x, body);
+  }
+  function send(x, body) {
     S.busy[x.ask] = true; render();
     api("POST", "/" + encodeURIComponent(x.ask) + "/decision", body).then(function (r) {
       delete S.busy[x.ask];
+      delete S.hist[x.ask];
       if (r.status === 201) {
-        banner((SAID[decision] || "Answer") + " recorded for " + x.ask + ". The next Chief of Staff run carries it over." + (r.data.needs_chat_yes ? " Also reply “yes " + x.ask + "” in chat so it happens." : ""), "s-clear");
+        var what = body.pick ? "Claude's pick" : (SAID[body.decision] || "Answer");
+        banner(what + " recorded for " + x.ask + ". " + runWords(r.data.next_run).replace(/^./, function (m) { return m.toUpperCase(); }) + " carries it over." + (r.data.needs_chat_yes ? " This one also needs your yes in chat: use Say yes in Claude on the item." : ""), "s-clear");
       } else banner(say(r), "s-block");
+      S.keepBanner = true;
       return load();
     }, function () { delete S.busy[x.ask]; banner("That didn't save. Check your connection and try again.", "s-block"); render(); });
   }
@@ -383,15 +685,23 @@
     S.busy[x.ask] = true; render();
     api("POST", "/" + encodeURIComponent(x.ask) + "/withdraw", {}).then(function (r) {
       delete S.busy[x.ask];
+      delete S.hist[x.ask];
       banner(r.status === 200 ? "Taken back." : say(r), r.status === 200 ? "s-clear" : "s-block");
+      S.keepBanner = true;
       return load();
     }, function () { delete S.busy[x.ask]; banner("That didn't save. Try again.", "s-block"); render(); });
   }
 
-  // A refresh redraws the cards, so it waits while a note is being written.
+  // Tabs and filters.
+  document.getElementById("tab-now").addEventListener("click", function () { S.view = "now"; render(); });
+  document.getElementById("tab-all").addEventListener("click", function () { S.view = "all"; render(); if (!S.all) load(); });
+  ["q", "f-area", "f-status"].forEach(function (id) { document.getElementById(id).addEventListener("input", function () { render(); }); });
+
+  // A refresh redraws the cards, so it waits while a note is being written,
+  // a search typed, or a history open.
   function typing() {
     var a = document.activeElement;
-    if (a && (a.classList.contains("note") || a.type === "date")) return true;
+    if (a && (a.classList.contains("note") || a.type === "date" || a.id === "q")) return true;
     return Array.prototype.some.call(document.querySelectorAll("input.note"), function (n) { return n.value.trim() !== ""; });
   }
   load();
