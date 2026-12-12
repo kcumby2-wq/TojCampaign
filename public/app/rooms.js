@@ -45,6 +45,7 @@
       ["Athlete intake", "/athlete-intake.html", "Consent first, with the guardian gate", "owner"]
     ] },
     { id: "agents", name: "Agents", line: "Your AI staff and their rules", rows: [
+      ["All agents", "#agents", "Every agent, its rules, its last run", "owner"],
       ["TOJ Agents", "/admin/agents.html", "Roles and client scope", "owner"],
       ["Hooks Agents", "/admin/hooks-agents.html", "Coached by Hooks", "owner"],
       ["Studio Kits agents", "/admin/studio-agents.html", "Build and refresh kits", "owner"]

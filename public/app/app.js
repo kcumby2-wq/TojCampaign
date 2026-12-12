@@ -14,6 +14,7 @@
  *   #events …         Ground Floor Sports · Pylon events (gfs.js registers its screens)
  *   #queue …          Kyron's Action Queue, owner only (queue.js registers its screens)
  *   #rooms, #room/x   the seven rooms: every screen, grouped (rooms.js registers them)
+ *   #agents, #agent/x every agent, its rules and last run (agents.js registers them)
  *
  * Photos and video stills go to the Brief Writer for one run and are never
  * stored. File names never leave the phone.

@@ -46,6 +46,7 @@
       ["Campaign Builder", "/app.html"]
     ] },
     { id: "agents", name: "Agents", pages: [
+      ["All agents", "/app/#agents"],
       ["TOJ Agents", "/admin/agents.html"],
       ["Hooks Agents", "/admin/hooks-agents.html"],
       ["Diagnostic Agents", "/admin/diagnostic-agents.html"],

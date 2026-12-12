@@ -242,6 +242,8 @@ app.use("/api/studio-learn", require("./routes/studio-learn"));
 // Kyron's Action Queue: the copy the Chief of Staff runs keep, and his taps
 // for the next run to carry over. Owner only (routes/cos-queue.js, migration 047).
 app.use("/api/cos-queue", require("./routes/cos-queue"));
+// The Agents room: every agent, its rules and its last run (migration 051).
+app.use("/api/cos-agents", require("./routes/cos-agents"));
 
 // Public health signal — powers the live status dot on the Command Center.
 // Reports which storage/AI backends are actually wired (no secrets leaked).
