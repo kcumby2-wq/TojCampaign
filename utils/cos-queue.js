@@ -161,7 +161,36 @@ function order(a, b) {
 // What the app shows of an item, and of a tap.
 function viewDecision(d) {
   if (!d) return null;
-  return { id: d.id, decision: d.decision, note: d.note || null, until: d.until || null, decided_at: d.decided_at, taken_at: d.taken_at || null, taken_result: d.taken_result || null, withdrawn: !!d.withdrawn_at };
+  return { id: d.id, decision: d.decision, note: d.note || null, until: d.until || null, decided_by: d.decided_by || null, decided_at: d.decided_at, taken_at: d.taken_at || null, taken_result: d.taken_result || null, withdrawn: !!d.withdrawn_at };
+}
+
+// ── Recording an answer (Kyron's screens and the workspaces) ─────────────
+const DEC_COLS = "id,ask,decision,note,until,decided_by,decided_at,withdrawn_at,taken_at,taken_by,taken_result";
+// The one answer on an item that no run has carried over yet.
+async function openTap(sb, ask) {
+  const { data, error } = await sb.from("cos_decisions").select(DEC_COLS).eq("ask", ask).is("taken_at", null).is("withdrawn_at", null).maybeSingle();
+  return { data, error };
+}
+// Record one answer: a new one replaces the open tap no run has taken yet.
+// Returns { decision }, { status, error } or { fail }.
+async function recordDecision(sb, ask, value, email) {
+  const row = { ...value, decided_by: email, decided_at: new Date().toISOString() };
+  const cur = await openTap(sb, ask);
+  if (cur.error) return { fail: cur.error };
+  let saved;
+  if (cur.data) {
+    const { data, error } = await sb.from("cos_decisions").update(row).eq("id", cur.data.id).is("taken_at", null).is("withdrawn_at", null).select(DEC_COLS);
+    if (error) return { fail: error };
+    saved = data && data[0];
+  }
+  if (!saved) {
+    const { data, error } = await sb.from("cos_decisions").insert({ ask, ...row }).select(DEC_COLS).single();
+    // The same tap from two phones at once: the first one stands.
+    if (error && error.code === "23505") return { status: 409, error: "tap_in_flight" };
+    if (error) return { fail: error };
+    saved = data;
+  }
+  return { decision: saved };
 }
 function viewItem(r, open, today = etDate()) {
   return {
@@ -191,6 +220,8 @@ function viewItem(r, open, today = etDate()) {
     owner: r.owner || null,
     eta: r.eta || null,
     status_at: r.status_at || null,
+    // An agent's suggestion of the workspace this item belongs to (052).
+    share_with: r.share_with || null,
     days: daysIn(r, today),
     flags: flags(r, today),
     // "yes ASK-n" ready to send in Claude, for an item that needs it.
@@ -340,6 +371,9 @@ function pushPayload(item) {
 
 module.exports = {
   ASK_RE,
+  DEC_COLS,
+  openTap,
+  recordDecision,
   AREAS,
   RUNS,
   RUN_KINDS,

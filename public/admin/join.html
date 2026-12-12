@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="robots" content="noindex, nofollow" />
+<meta name="toj-rooms" content="none" />
+<meta name="referrer" content="no-referrer" />
+<title>Join a campaign workspace — TOJ Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root{--bg:#0A1420;--bg-2:#141F30;--bg-3:#1E2B3D;--paper:#F5F1E8;--dim:rgba(245,241,232,.72);--line-2:rgba(245,241,232,.14);--gold:#C89848;--gold-b:#e0b452;--err:#E67052}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:linear-gradient(180deg,var(--bg),var(--bg-2));color:var(--paper);font-family:'Inter',-apple-system,sans-serif;font-size:14.5px;line-height:1.5;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:40px 20px}
+  [hidden]{display:none!important}
+  form,.box{width:100%;max-width:440px;background:var(--bg-3);border:1px solid var(--line-2);border-radius:16px;padding:30px 26px}
+  .kicker{font-family:'JetBrains Mono',monospace;font-size:10.5px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:var(--gold)}
+  h1{font-family:'Anton',sans-serif;font-size:28px;letter-spacing:.02em;text-transform:uppercase;line-height:1.05;margin:6px 0 10px}
+  p{color:var(--dim);font-size:13.5px;margin-bottom:12px}
+  label{display:block;font-size:13px;font-weight:600;margin:12px 0 4px}
+  input{width:100%;min-height:44px;border-radius:10px;border:1px solid var(--line-2);background:var(--bg);color:var(--paper);padding:9px 12px;font-size:15px;font-family:inherit}
+  button{margin-top:16px;width:100%;min-height:46px;border-radius:10px;border:0;background:var(--gold);color:var(--bg);font:700 15px 'Inter',sans-serif;cursor:pointer}
+  button:disabled{opacity:.5}
+  :focus-visible{outline:3px solid var(--gold-b);outline-offset:2px}
+  .err{color:var(--err);font-size:13px;margin-top:10px;min-height:1em}
+</style>
+</head>
+<body>
+<div class="box" id="wait"><p>Checking your invite…</p></div>
+<div class="box" id="bad" hidden>
+  <div class="kicker">TOJ Admin</div>
+  <h1>This link doesn't work</h1>
+  <p id="bad-p">It may have been used already, cancelled, or it's more than 7 days old. Ask Kyron for a new link.</p>
+</div>
+<form id="form" hidden>
+  <div class="kicker">TOJ Admin · Invite</div>
+  <h1 id="title">Join</h1>
+  <p id="lede"></p>
+  <label for="name" id="name-l">Your name</label>
+  <input id="name" type="text" maxlength="80" autocomplete="name" />
+  <label for="pw" id="pw-l">Choose a password</label>
+  <input id="pw" type="password" autocomplete="new-password" required />
+  <button type="submit" id="go">Join</button>
+  <p class="err" id="err" role="status"></p>
+</form>
+<script>
+(function () {
+  "use strict";
+  // An invite to one campaign workspace (routes/workspaces.js). The link's
+  // secret is after the #, so it never reaches a server log or a referrer.
+  var token = decodeURIComponent((location.hash || "").slice(1));
+  var info = null;
+  function show(id) { ["wait", "bad", "form"].forEach(function (x) { document.getElementById(x).hidden = x !== id; }); }
+  if (!token) return show("bad");
+  fetch("/api/workspaces/join/" + encodeURIComponent(token), { credentials: "same-origin" })
+    .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, status: r.status, d: d }; }); })
+    .then(function (r) {
+      if (!r.ok) { if (r.status === 429) document.getElementById("bad-p").textContent = "Too many tries. Wait 15 minutes and open the link again."; return show("bad"); }
+      info = r.d;
+      document.getElementById("title").textContent = "Join " + info.workspace;
+      document.getElementById("lede").textContent = "Kyron invited " + info.email + " to the " + info.workspace + " workspace as " + (info.role === "viewer" ? "a viewer" : info.role === "lead" ? "its lead" : "a member") + ". You'll see this campaign's workspace only." + (info.has_account ? " This email already has an account: sign in with its password to join." : "");
+      if (info.name) document.getElementById("name").value = info.name;
+      if (info.has_account) {
+        document.getElementById("pw-l").textContent = "Your password";
+        document.getElementById("pw").autocomplete = "current-password";
+        document.getElementById("name-l").hidden = true;
+        document.getElementById("name").hidden = true;
+      } else {
+        document.getElementById("pw-l").textContent = "Choose a password (" + info.password_min + " characters or more)";
+      }
+      show("form");
+    })
+    .catch(function () { show("bad"); });
+  document.getElementById("form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var err = document.getElementById("err"), go = document.getElementById("go");
+    err.textContent = ""; go.disabled = true;
+    fetch("/api/workspaces/join", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: token, password: document.getElementById("pw").value, name: document.getElementById("name").value }) })
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (r) {
+        go.disabled = false;
+        if (r.ok) { location.replace(r.d.url || "/admin/workspace.html"); return; }
+        var c = r.d && r.d.error;
+        err.textContent = c === "password_too_short" ? "Use " + (r.d.min || 10) + " characters or more." : c === "wrong_password" ? "That isn't this account's password. If you never made an account with this email, tell Kyron." : c === "invite_already_used" || c === "invite_not_valid" ? "This link has already been used or has run out. Ask Kyron for a new one." : "Couldn't join. Try again.";
+      })
+      .catch(function () { go.disabled = false; err.textContent = "Couldn't reach the server. Try again."; });
+  });
+})();
+</script>
+</body>
+</html>

@@ -44,7 +44,7 @@ before(async () => {
   pool = await makeSchema(URL_, S, ["047_cos_queue.sql", "048_action_queue.sql"]);
   // A row copied before 049, to see it start its history and status time.
   await q(`insert into cos_queue (ask, title, status, item_created_at, synced_by) values ('ASK-5', 'Copied before 049', 'approved', '2026-11-23T15:00:00Z', 'evening')`);
-  for (const f of ["049_cos_queue_more.sql", "049_cos_queue_more.sql", "050_drop_action_queue.sql", "050_drop_action_queue.sql"]) await pool.query(file(f)); // safe to run twice
+  for (const f of ["049_cos_queue_more.sql", "049_cos_queue_more.sql", "050_drop_action_queue.sql", "050_drop_action_queue.sql", "052_workspaces.sql"]) await pool.query(file(f)); // safe to run twice
   setSupabase(pgSupabase(pool, S));
   const app = express();
   app.use(express.json());
@@ -62,7 +62,8 @@ after(async () => {
 
 test("the old admin tables are gone; the queue's tables stay", async () => {
   const t = await q(`select tablename from pg_tables where schemaname = $1 and (tablename like 'cos%' or tablename like 'action%') order by 1`, [S]);
-  assert.deepEqual(t.map((r) => r.tablename), ["cos_decisions", "cos_queue", "cos_queue_events", "cos_runs"]);
+  // cos_shares is migration 052's (campaign workspaces), applied here too.
+  assert.deepEqual(t.map((r) => r.tablename), ["cos_decisions", "cos_queue", "cos_queue_events", "cos_runs", "cos_shares"]);
   const f = await q(`select proname from pg_proc where pronamespace = $1::regnamespace and (proname like 'cos%' or proname like 'action%') order by 1`, [S]);
   assert.deepEqual(f.map((r) => r.proname), ["cos_queue_log", "cos_queue_status_at"]);
 });
@@ -125,23 +126,23 @@ test("the doc's upsert: a run without a pick or owner keeps the last; they go wh
     for (const [from, to] of over) q2 = q2.replace(from, to);
     return q(q2);
   };
-  const PICK = "$$Yes: ask the two vetted crew from the Dallas stop first$$, 'yes', null, null, null";
+  const PICK = "$$Yes: ask the two vetted crew from the Dallas stop first$$, 'yes', null, null, null, null";
   await copy([]); // waiting, with a pick, by the morning brief
   let [r] = await q(`select pick, pick_answer, owner, synced_by from cos_queue where ask = 'ASK-25'`);
   assert.equal(r.pick_answer, "yes");
   // The answer run copies with no pick: the pick stays.
-  await copy([[PICK, "null, null, null, null, null"], ["now(), 'morning'", "now(), 'answers'"]]);
+  await copy([[PICK, "null, null, null, null, null, null"], ["now(), 'morning'", "now(), 'answers'"]]);
   [r] = await q(`select pick, pick_answer, synced_by from cos_queue where ask = 'ASK-25'`);
   assert.equal(r.pick, "Yes: ask the two vetted crew from the Dallas stop first");
   assert.equal(r.synced_by, "answers");
   // Approved, with an owner: the pick goes, the owner comes.
-  await copy([["'fire', 1, 'waiting'", "'fire', 1, 'approved'"], [PICK, "null, null, 'night shift', '2026-12-14', null"]]);
+  await copy([["'fire', 1, 'waiting'", "'fire', 1, 'approved'"], [PICK, "null, null, 'night shift', '2026-12-14', null, null"]]);
   [r] = await q(`select pick, pick_answer, owner, eta from cos_queue where ask = 'ASK-25'`);
   assert.deepEqual([r.pick, r.pick_answer, r.owner, r.eta], [null, null, "night shift", "2026-12-14"]);
   // A run with no owner keeps it; done clears it.
-  await copy([["'fire', 1, 'waiting'", "'fire', 1, 'approved'"], [PICK, "null, null, null, null, null"]]);
+  await copy([["'fire', 1, 'waiting'", "'fire', 1, 'approved'"], [PICK, "null, null, null, null, null, null"]]);
   assert.equal((await q(`select owner from cos_queue where ask = 'ASK-25'`))[0].owner, "night shift");
-  await copy([["'fire', 1, 'waiting'", "'fire', 1, 'done'"], [PICK, "null, null, null, null, null"]]);
+  await copy([["'fire', 1, 'waiting'", "'fire', 1, 'done'"], [PICK, "null, null, null, null, null, null"]]);
   [r] = await q(`select owner, eta from cos_queue where ask = 'ASK-25'`);
   assert.deepEqual([r.owner, r.eta], [null, null]);
 });
@@ -157,7 +158,7 @@ test("a run's report: checked, and a missed run is noted once", async () => {
 
 test("service role only, the new tables too", async () => {
   const pol = await q(`select tablename, roles::text from pg_policies where schemaname = $1 and tablename like 'cos%' order by tablename`, [S]);
-  assert.deepEqual(pol.map((p) => [p.tablename, p.roles]), [["cos_decisions", "{service_role}"], ["cos_queue", "{service_role}"], ["cos_queue_events", "{service_role}"], ["cos_runs", "{service_role}"]]);
+  assert.deepEqual(pol.map((p) => [p.tablename, p.roles]), [["cos_decisions", "{service_role}"], ["cos_queue", "{service_role}"], ["cos_queue_events", "{service_role}"], ["cos_runs", "{service_role}"], ["cos_shares", "{service_role}"]]);
   const rls = await q(`select relname, relrowsecurity from pg_class where relnamespace = $1::regnamespace and relkind = 'r' and relname like 'cos%'`, [S]);
   assert.ok(rls.every((r) => r.relrowsecurity));
 });
