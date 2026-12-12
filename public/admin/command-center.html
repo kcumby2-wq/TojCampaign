@@ -56,6 +56,27 @@
   .lede{color:var(--dim);font-size:14px;max-width:70ch;margin:14px 0 26px;border-left:2px solid var(--gold);padding-left:14px}
   .lede b{color:var(--gold-b)}
 
+  .aq{background:var(--bg-3);border:1px solid var(--gold);border-radius:16px;padding:22px 24px;display:flex;flex-direction:column;gap:16px}
+  .aq-head{display:flex;gap:18px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap}
+  .aq-head h2{margin:0 0 6px;font-family:'Anton',sans-serif;font-weight:400;font-size:26px;letter-spacing:.01em}
+  .aq-head p{margin:0;color:var(--dim);font-size:13.5px;max-width:62ch}
+  .aq-open{display:flex;flex-direction:column;align-items:flex-end;gap:4px;background:var(--gold);color:var(--bg);font-weight:700;text-decoration:none;border-radius:10px;padding:12px 16px}
+  .aq-open small{font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:400;opacity:.75}
+  .aq-open:hover{background:var(--gold-b)}
+  .aq-counts{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+  .aq-n{border:1px solid var(--line);border-radius:12px;padding:12px 14px;text-decoration:none;color:inherit}
+  .aq-n b{display:block;font-family:'Anton',sans-serif;font-weight:400;font-size:28px;line-height:1}
+  .aq-n span{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+  .aq-n.fire b{color:var(--err)}
+  .aq-list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+  .aq-list li{border-bottom:1px solid var(--line)}
+  .aq-list a{display:flex;gap:12px;align-items:baseline;padding:11px 2px;color:inherit;text-decoration:none}
+  .aq-list a:hover .t{color:var(--gold-b)}
+  .aq-list .k{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--gold);min-width:64px}
+  .aq-list .t{flex:1}
+  .aq-list .m{font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--dim);white-space:nowrap}
+  .aq-list .fire{color:var(--err)}
+  .aq-muted{color:var(--dim);font-size:13.5px;padding:12px 2px}
   .section-kicker{font-family:'JetBrains Mono',monospace;font-size:10.5px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:var(--gold);margin:34px 0 14px;display:flex;align-items:center;gap:10px}
   .section-kicker::before{content:'◆';font-size:10px}
   .section-kicker .count{color:var(--dimmer);letter-spacing:.14em}
@@ -151,14 +172,23 @@
       <span class="go">Open the app →<small>tojcampaign.com/app</small></span>
     </a>
 
+    <!-- ACTION QUEUE: its own section -->
+    <div class="section-kicker">Action Queue <span class="count" id="aqCount"></span></div>
+    <section class="aq" aria-labelledby="aqTitle">
+      <div class="aq-head">
+        <div>
+          <h2 id="aqTitle">What needs <span style="color:var(--gold)">you</span></h2>
+          <p id="aqLede">From every agent: fires, your top decisions, the keys hour and the Friday batch. The same queue and answers as Today → Action Queue on your phone.</p>
+        </div>
+        <a class="aq-open" href="/admin/action-queue.html">Open the queue →<small>/admin/action-queue</small></a>
+      </div>
+      <div class="aq-counts" id="aqCounts" aria-live="polite"></div>
+      <ol class="aq-list" id="aqList"><li class="aq-muted">Loading…</li></ol>
+    </section>
+
     <!-- CRMs & OPS -->
     <div class="section-kicker">CRMs &amp; Ops Dashboards <span class="count" id="crmCount"></span></div>
     <div class="grid">
-      <a class="card star" href="/admin/action-queue.html">
-        <div class="card-top"><h3>Action <span class="em">Queue</span></h3><span class="tag one">one login</span></div>
-        <p>What needs you, from every agent, on a big screen: the same queue and the same answers as Today → Action Queue on your phone.</p>
-        <div class="foot"><span class="path">/admin/action-queue</span><span class="open">Open →</span></div>
-      </a>
       <a class="card star" href="/admin/intake-crm.html">
         <div class="card-top"><h3>Intake <span class="em">CRM</span></h3><span class="tag one">one login</span></div>
         <p>The unified board. Every athlete, coach, and business intake lands here from all sites — consent-gated, filterable, exportable, with agent hand-off.</p>
@@ -332,6 +362,7 @@
       if (!me || !me.authenticated) { showGate(); return; }
       showApp();
       $("who").textContent = me.email || "";
+      loadQueue();
       loadIntakeStat();
       loadHealth();
     })
@@ -355,6 +386,36 @@
   }
 
   // Live signal on the Intake CRM card — total intakes + backend.
+  // The Action Queue section: counts and the top items from /api/cos-queue
+  // (owner only; the same copy as the TOJ app's Today → Action Queue).
+  function esc(v){ return String(v == null ? "" : v).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]; }); }
+  function loadQueue(){
+    var list = $("aqList"), counts = $("aqCounts");
+    function say(t){ list.innerHTML = '<li class="aq-muted">' + esc(t) + "</li>"; counts.innerHTML = ""; }
+    fetch("/api/cos-queue", { credentials: "same-origin" })
+      .then(function(r){ return r.json().then(function(d){ return { ok: r.ok, status: r.status, d: d }; }); })
+      .then(function(x){
+        if (x.status === 401 || x.status === 403) return say("The Action Queue is for Kyron's login only.");
+        if (!x.ok) return say("The queue couldn't load right now.");
+        var d = x.d;
+        if (!d.set_up) return say("The queue isn't set up on the server yet.");
+        var c = d.counts, g = d.groups;
+        var open = c.fires + c.decisions + c.keys + c.batch;
+        $("aqCount").textContent = open ? "· " + open + " open" : "";
+        var when = d.synced_at ? new Date(d.synced_at).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" }) : null;
+        $("aqLede").textContent = (when ? "Copied " + when + ". " : "Not copied yet. ") + (d.stale ? "This copy is more than a day old. " : "") + (c.pending ? c.pending + " of your answers wait for the next run." : "Fires, your top decisions, the keys hour and the Friday batch.");
+        var tiles = [["fire", c.fires, "Fires"], ["", c.decisions, "Decisions"], ["", c.keys, "Keys hour"], ["", c.batch, "Friday batch"], ["", c.parked, "Parked"]];
+        counts.innerHTML = tiles.map(function(t){ return '<a class="aq-n ' + t[0] + '" href="/admin/action-queue.html"><b>' + esc(t[1]) + "</b><span>" + esc(t[2]) + "</span></a>"; }).join("");
+        var top = g.fires.concat(g.decisions).concat(g.keys).slice(0, 7);
+        if (!top.length) { list.innerHTML = '<li class="aq-muted">Nothing waiting on you.</li>'; return; }
+        list.innerHTML = top.map(function(i){
+          var meta = [i.sort === "fire" ? "Fire" : i.sort === "keys" ? "Keys" : null, i.area, i.due ? "Due " + i.due : null, i.pending ? "You: " + i.pending.decision : null].filter(Boolean).join(" · ");
+          return '<li><a href="/admin/action-queue.html"><span class="k' + (i.sort === "fire" ? " fire" : "") + '">' + esc(i.ask) + '</span><span class="t">' + esc(i.title) + '</span><span class="m">' + esc(meta) + "</span></a></li>";
+        }).join("");
+      })
+      .catch(function(){ say("The queue couldn't load right now."); });
+  }
+
   function loadIntakeStat(){
     fetch("/api/onboarding/stats", { credentials: "same-origin" })
       .then(function(r){ return r.ok ? r.json() : null; })
