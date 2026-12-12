@@ -153,6 +153,11 @@
   .finder input[type=search],.finder select{min-height:40px;border-radius:10px;border:1px solid var(--line-2);background:var(--bg);color:var(--paper);padding:0 12px;font-size:13.5px;color-scheme:dark}
   .finder input[type=search]{flex:1 1 220px;min-width:0}
   .batchbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  /* Sharing an item with a campaign workspace. */
+  .share{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;font-size:12.5px;color:var(--dim)}
+  .share select{min-height:34px;border-radius:8px;border:1px solid var(--line-2);background:var(--bg);color:var(--paper);padding:0 8px;font-size:12.5px;color-scheme:dark}
+  .share .wsx{display:inline-flex;align-items:center;gap:4px;padding:2px 4px 2px 9px;border-radius:999px;border:1px solid rgba(127,178,229,.45);color:var(--paper)}
+  .share .wsx button{background:none;border:0;color:var(--dim);cursor:pointer;font-size:14px;min-width:24px;min-height:24px}
 </style>
 </head>
 <body>
@@ -311,7 +316,18 @@
     document.getElementById("app").hidden = true;
   }
 
+  // Which campaign workspaces see which items (routes/workspaces.js). Kyron
+  // only; if workspaces aren't set up, the cards simply show no sharing.
+  function loadShares() {
+    return fetch("/api/workspaces/shares", { credentials: "same-origin" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      if (!d) { S.shares = null; return; }
+      var by = {};
+      (d.shares || []).forEach(function (x) { (by[x.ask] = by[x.ask] || []).push(x.workspace); });
+      S.shares = { by: by, workspaces: d.workspaces || [] };
+    }, function () { S.shares = null; });
+  }
   function load() {
+    loadShares();
     var calls = [api("GET", ""), api("GET", "/health")];
     if (S.view === "all") calls.push(api("GET", "/items"));
     return Promise.all(calls).then(function (rs) {
@@ -320,6 +336,7 @@
       if (r.status === 403) return gate("Kyron only", MSG.staff_only, false);
       if (r.status !== 200) { show(); banner(say(r) + " It tries again in a minute.", "s-block"); return; }
       S.d = r.data;
+      S.me = r.data.me || null;
       S.health = rs[1].status === 200 ? rs[1].data : null;
       if (rs[2]) S.all = rs[2].status === 200 ? rs[2].data : S.all;
       render();
@@ -558,7 +575,8 @@
 
     if (x.pending) {
       var t = el("div", "tap");
-      t.appendChild(el("span", null, "Your answer: " + (SAID[x.pending.decision] || x.pending.decision) + (x.pending.decision === "park" && x.pending.until ? " until " + shortDate(x.pending.until) : "") + (x.pending.note ? ": " + x.pending.note : "") + ". " + runWords(S.d && S.d.next_run).replace(/^./, function (m) { return m.toUpperCase(); }) + " carries it over."));
+      var who = x.pending.decided_by && S.me && x.pending.decided_by !== S.me ? x.pending.decided_by + "'s answer (from a workspace): " : "Your answer: ";
+      t.appendChild(el("span", null, who + (SAID[x.pending.decision] || x.pending.decision) + (x.pending.decision === "park" && x.pending.until ? " until " + shortDate(x.pending.until) : "") + (x.pending.note ? ": " + x.pending.note : "") + ". " + runWords(S.d && S.d.next_run).replace(/^./, function (m) { return m.toUpperCase(); }) + " carries it over."));
       if (canDecide()) {
         var w = el("button", "btn", "Take it back"); w.type = "button"; w.disabled = !!S.busy[x.ask];
         w.addEventListener("click", function () { withdraw(x); });
@@ -568,8 +586,40 @@
     }
     if (isOpen && canDecide()) c.appendChild(controls(x));
     if (x.chat_yes && isOpen && !(x.status === "approved" || (x.pending && x.pending.decision === "yes"))) c.appendChild(el("p", "meta", "This one sends, spends, merges, deletes or touches consent. A click records your decision; then a button opens Claude with “yes " + x.ask + "” to send."));
+    var sh = shareRow(x);
+    if (sh) c.appendChild(sh);
     c.appendChild(historyBox(x));
     return c;
+  }
+
+  // Share with a campaign workspace: its people then see this item and can
+  // answer it. Nothing is shared until Kyron picks a workspace here.
+  function shareRow(x) {
+    if (!S.shares || !S.shares.workspaces.length || !canDecide()) return null;
+    var row = el("div", "share");
+    var on = S.shares.by[x.ask] || [];
+    var name = function (slug) { var w = S.shares.workspaces.find(function (w) { return w.slug === slug; }); return w ? w.name : slug; };
+    if (on.length) row.appendChild(document.createTextNode("Shared with"));
+    on.forEach(function (slug) {
+      var chip = el("span", "wsx", name(slug));
+      var b = el("button", null, "×"); b.type = "button"; b.setAttribute("aria-label", "Stop sharing " + x.ask + " with " + name(slug));
+      b.addEventListener("click", function () { fetch("/api/workspaces/" + encodeURIComponent(slug) + "/shares/" + encodeURIComponent(x.ask), { method: "DELETE", credentials: "same-origin" }).then(function () { return loadShares(); }).then(render); });
+      chip.appendChild(b); row.appendChild(chip);
+    });
+    var left = S.shares.workspaces.filter(function (w) { return on.indexOf(w.slug) < 0; });
+    if (left.length) {
+      var sel = el("select"); sel.setAttribute("aria-label", "Share " + x.ask + " with a workspace");
+      var first = el("option", null, x.share_with && left.some(function (w) { return w.slug === x.share_with; }) ? "Share with… (suggested: " + name(x.share_with) + ")" : "Share with…"); first.value = ""; sel.appendChild(first);
+      left.forEach(function (w) { var o = el("option", null, w.name + (w.slug === x.share_with ? " (suggested)" : "") + (w.status === "paused" ? " (paused)" : "")); o.value = w.slug; sel.appendChild(o); });
+      sel.addEventListener("change", function () {
+        if (!sel.value) return;
+        fetch("/api/workspaces/" + encodeURIComponent(sel.value) + "/shares", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ asks: [x.ask] }) })
+          .then(function (r) { banner(r.ok ? x.ask + " shared with " + name(sel.value) + ". Its people can see and answer it now." : "That didn't share. Try again.", r.ok ? "s-clear" : "s-block"); S.keepBanner = true; return loadShares(); })
+          .then(render);
+      });
+      row.appendChild(sel);
+    }
+    return row;
   }
 
   // Each item's history, loaded when opened.

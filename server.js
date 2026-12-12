@@ -242,6 +242,9 @@ app.use("/api/studio-learn", require("./routes/studio-learn"));
 // Kyron's Action Queue: the copy the Chief of Staff runs keep, and his taps
 // for the next run to carry over. Owner only (routes/cos-queue.js, migration 047).
 app.use("/api/cos-queue", require("./routes/cos-queue"));
+// Campaign workspaces: each person sees only their own campaign's workspace;
+// Kyron sees every one (routes/workspaces.js, migration 052).
+app.use("/api/workspaces", require("./routes/workspaces"));
 // The Agents room: every agent, its rules and its last run (migration 051).
 app.use("/api/cos-agents", require("./routes/cos-agents"));
 

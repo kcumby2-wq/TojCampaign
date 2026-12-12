@@ -35,9 +35,11 @@ Each run uses its own name in `synced_by`, `taken_by` and `run`: `night`, `morni
 **1. Carry answers over first** (every run):
 
 ```sql
-select id, ask, decision, note, until, decided_at from public.cos_decisions
+select id, ask, decision, note, until, decided_by, decided_at from public.cos_decisions
 where taken_at is null and withdrawn_at is null order by decided_at;
 ```
+
+`decided_by` says who answered. Kyron's sign-in emails are on the staff list; his answers are his decisions. **Any other address answered from a campaign workspace** (migration 052, `docs/workspaces.md`), on an item Kyron shared with it: carry it the same way, as that workspace's decision, with `decidedBy` "WORKSPACE NAME workspace (TOJ app)" and the workspace's name in the note, never the person's email. Find the workspace with `select w.name from public.cos_shares s join public.workspaces w on w.slug = s.workspace join public.workspace_members m on m.workspace = s.workspace where s.ask = 'ASK-N' and m.email = 'DECIDED_BY' and m.status = 'active';`. If that finds nothing (the item was unshared, or the person removed), don't apply it: mark it taken with "Not applied: no longer shared with them". A workspace's yes on anything under hard rules 1 to 6 is never enough: it waits for Kyron's own "yes ASK-n" in chat, as his app yes does.
 
 For each answer, in order, change the Action Queue item (`queue/ask-N`):
 
@@ -60,9 +62,9 @@ where id = 'ANSWER_ID' and taken_at is null and withdrawn_at is null;
 **2. Then copy the queue** (every item, open or closed, after the run's own changes):
 
 ```sql
-insert into public.cos_queue (ask, title, detail, action, area, kind, sort, rank, status, mode, chat_yes, undoable, money, minor, due, source_url, note, held_until, item_created_at, pick, pick_answer, owner, eta, status_at, synced_at, synced_by, alerted_at)
+insert into public.cos_queue (ask, title, detail, action, area, kind, sort, rank, status, mode, chat_yes, undoable, money, minor, due, source_url, note, held_until, item_created_at, pick, pick_answer, owner, eta, status_at, share_with, synced_at, synced_by, alerted_at)
 values ($$ASK-25$$, $$Tampa stop: 0 of 2 crew$$, $$…$$, $$…$$, 'Pylon / GFS', 'Decision', 'fire', 1, 'waiting', 'ask', false, true, null, false, '2026-12-19', null, $$Sort: Fire$$, null, '2026-12-03T14:00:00Z',
-        $$Yes: ask the two vetted crew from the Dallas stop first$$, 'yes', null, null, null, now(), 'morning', null)
+        $$Yes: ask the two vetted crew from the Dallas stop first$$, 'yes', null, null, null, null, now(), 'morning', null)
 on conflict (ask) do update set
   title = excluded.title, detail = excluded.detail, action = excluded.action, area = excluded.area, kind = excluded.kind,
   sort = excluded.sort, rank = excluded.rank, status = excluded.status, mode = excluded.mode, chat_yes = excluded.chat_yes,
@@ -75,11 +77,12 @@ on conflict (ask) do update set
   owner = case when excluded.status = 'approved' then coalesce(excluded.owner, public.cos_queue.owner) end,
   eta = case when excluded.status = 'approved' then (case when excluded.owner is not null then excluded.eta else coalesce(excluded.eta, public.cos_queue.eta) end) end,
   status_at = excluded.status_at,
+  share_with = coalesce(excluded.share_with, public.cos_queue.share_with),
   synced_at = now(), synced_by = excluded.synced_by,
   alerted_at = coalesce(public.cos_queue.alerted_at, excluded.alerted_at);
 ```
 
-Before migration 049 the last five columns don't exist yet: if the database says so, copy without `pick`, `pick_answer`, `owner`, `eta` and `status_at`.
+Before migration 052 there is no `share_with` column, and before migration 049 no `pick`, `pick_answer`, `owner`, `eta` or `status_at`: if the database says a column doesn't exist, copy without it.
 
 - `sort` comes from the item's "Sort: …" note (SOP v1.2): Fire → `fire`, Decision → `decision`, Friday batch → `batch`, Keys → `keys`, FYI → `fyi`. No sort yet: `decision`.
 - `rank` is the night shift's ranking from `brief/night` (1 first), or null.
@@ -90,6 +93,7 @@ Before migration 049 the last five columns don't exist yet: if the database says
 - `pick` and `pick_answer` (049): the morning brief, the night shift and the evening run make them; the answer runs and the Friday review may leave them null, and the upsert keeps the last pick. For each waiting decision or fire where you have a recommendation, one plain line that starts with the answer ("Yes: …", "No: …", or the change to make) and gives the reason, and `pick_answer` `yes`, `no` or `change`. Take it from the night shift's `brief/night` top list when it ranked the item; otherwise make your own. No recommendation, or the item isn't waiting: both null. A pick is a recommendation; **Go with this** records it as Kyron's answer, and the hard rules still hold for it.
 - `owner` and `eta` (049): for every approved item not yet done, who does the next step and the date it will be done: one of night shift, morning brief, answer run, evening run, Friday review, Pylon agent, another agent by its name, Kyron (for a keys item, or anything waiting on his chat yes), or a partner by role ("Pylon's CRM admin"), never a private person's name. Done, declined, waiting or parked: both null (the upsert clears them anyway). A run that doesn't know may leave them null, and the upsert keeps the last ones. An approved item no agent can move gets owner Kyron and a note saying what he has to do.
 - `status_at` (049): when the item reached its status, from the Action Queue's `decidedAt` (approved, declined, done, parked); null for a waiting item. Left null, the database keeps the last one and stamps a new status with the time of the copy.
+- `share_with` (052): when an item clearly belongs to one campaign workspace (`select slug, name from public.workspaces where status = 'active'`), its slug. It's only a suggestion on Kyron's Action Queue page; **nothing is shared until Kyron shares it**, and a run never writes `cos_shares`. Never suggest sharing an item about money owed to Kyron, his contracts or commission, another partner's business, or anything under 18.
 - Every open item should have a date: a waiting decision or keys item with no due date gets one in the Action Queue itself (7 days after it was added, or sooner if something real is due), so the app doesn't flag it "No date". FYI and parked items need none.
 - Batch many items into one statement where the run can. One bad row fails the whole statement, so if a batch fails, copy those items one at a time and skip only the ones that still fail, naming them in the log.
 

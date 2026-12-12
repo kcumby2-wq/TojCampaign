@@ -56,7 +56,9 @@ function fail(res, error) {
 
 const ITEM_COLS_047 = "ask,title,detail,action,area,kind,sort,rank,status,mode,chat_yes,undoable,money,minor,due,source_url,note,held_until,item_created_at,synced_at,synced_by";
 // Migration 049's columns: Claude's pick, owner and date, status time.
-const ITEM_COLS = ITEM_COLS_047 + ",pick,pick_answer,owner,eta,status_at";
+const ITEM_COLS_049 = ITEM_COLS_047 + ",pick,pick_answer,owner,eta,status_at";
+// Migration 052's: which workspace an agent suggests sharing an item with.
+const ITEM_COLS = ITEM_COLS_049 + ",share_with";
 const DEC_COLS = "id,ask,decision,note,until,decided_by,decided_at,withdrawn_at,taken_at,taken_by,taken_result";
 const RUN_COLS = "id,run,started_at,finished_at,ok,carried,copied,skipped,note,missed,alerted_at";
 const EVENT_COLS = "ask,at,by_run,what,from_value,to_value";
@@ -65,39 +67,15 @@ const EVENT_COLS = "ask,at,by_run,what,from_value,to_value";
 const missingColumn = (e) => !!e && (e.code === "42703" || e.code === "PGRST204" || /column .* does not exist|Could not find the '.*' column/i.test(String(e.message || "")));
 // Items, with 049's columns when the database has them.
 async function items(build) {
-  const r = await build(ITEM_COLS);
-  if (r.error && missingColumn(r.error)) return build(ITEM_COLS_047);
+  let r = await build(ITEM_COLS);
+  if (r.error && missingColumn(r.error)) r = await build(ITEM_COLS_049);
+  if (r.error && missingColumn(r.error)) r = await build(ITEM_COLS_047);
   return r;
 }
 
-async function openTap(sb, ask) {
-  const { data, error } = await sb.from("cos_decisions").select(DEC_COLS).eq("ask", ask).is("taken_at", null).is("withdrawn_at", null).maybeSingle();
-  return { data, error };
-}
-
+const openTap = Q.openTap;
 const decider = (req) => Q.canDecide(req.session && req.session.userEmail, req.session && req.session.userRole);
-
-// Record one answer: a new one replaces the open tap no run has taken yet.
-// Returns { decision } or { status, error }.
-async function record(sb, ask, value, email) {
-  const row = { ...value, decided_by: email, decided_at: new Date().toISOString() };
-  const cur = await openTap(sb, ask);
-  if (cur.error) return { fail: cur.error };
-  let saved;
-  if (cur.data) {
-    const { data, error } = await sb.from("cos_decisions").update(row).eq("id", cur.data.id).is("taken_at", null).is("withdrawn_at", null).select(DEC_COLS);
-    if (error) return { fail: error };
-    saved = data && data[0];
-  }
-  if (!saved) {
-    const { data, error } = await sb.from("cos_decisions").insert({ ask, ...row }).select(DEC_COLS).single();
-    // The same tap from two phones at once: the first one stands.
-    if (error && error.code === "23505") return { status: 409, error: "tap_in_flight" };
-    if (error) return { fail: error };
-    saved = data;
-  }
-  return { decision: saved };
-}
+const record = Q.recordDecision;
 
 function nextRunView(now = new Date()) {
   const n = Q.nextRun(now);
@@ -138,6 +116,8 @@ router.get("/", safe(async (req, res) => {
     },
     groups: g,
     can_decide: decider(req),
+    // Whose answers are "yours" on the screen; a workspace member's show by email.
+    me: String(req.session.userEmail || "").trim().toLowerCase() || null,
     next_run: nextRunView(),
     full_url: Q.FULL_URL,
   });

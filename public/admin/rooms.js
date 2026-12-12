@@ -17,6 +17,7 @@
       ["The TOJ app", "/app/"]
     ] },
     { id: "clients", name: "Clients", pages: [
+      ["Campaign workspaces", "/admin/workspace.html"],
       ["Intake CRM", "/admin/intake-crm.html"],
       ["Waitlist & Pilots", "/admin/waitlist.html"],
       ["Pylon requests", "/app/#pylon"],
