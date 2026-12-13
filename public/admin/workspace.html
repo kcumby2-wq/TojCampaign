@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <meta name="robots" content="noindex, nofollow" />
 <meta name="toj-rooms" content="none" />
-<title>Campaign workspace — TOJ Admin</title>
+<title>Campaign workspace</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
@@ -95,7 +95,7 @@
 <body>
 <div id="signin" class="center" hidden>
   <form class="box" id="signin-form">
-    <div class="kicker">TOJ Admin</div>
+    <div class="kicker">Campaign workspace</div>
     <h1>Sign in</h1>
     <p>Sign in to your campaign's workspace. New here? Use the invite link Kyron sent you.</p>
     <label class="lab" for="si-email">Email</label>
@@ -108,7 +108,7 @@
 </div>
 <div id="empty" class="center" hidden>
   <div class="box">
-    <div class="kicker">TOJ Admin</div>
+    <div class="kicker">Campaign workspace</div>
     <h1>No workspace yet</h1>
     <p id="empty-p">You're signed in, but you aren't on a campaign workspace. Ask Kyron for an invite link.</p>
     <button class="btn" type="button" id="empty-out">Sign out</button>
@@ -118,7 +118,7 @@
 <div class="wrap" id="app" hidden>
   <header class="top">
     <div>
-      <div class="kicker" id="kicker">TOJ Admin</div>
+      <div class="kicker" id="kicker">Campaign workspace</div>
       <h1 class="title" id="ws-name">Workspace</h1>
       <p class="meta" id="ws-meta"></p>
     </div>
@@ -149,11 +149,15 @@
     run_in_progress: "An agent run is already going. It shows on the Agents tab.", ai_not_configured: "The agents aren't set up on the server yet.",
     no_kit_yet: "Build the kit first.", too_long: "One answer is too long.", invalid_choice: "Pick one of the choices.", invalid_email: "That email doesn't look right.",
     slug_taken: "That short name is taken.", invalid_slug: "Short name: lowercase letters, numbers and dashes.", workspaces_not_set_up: "Workspaces aren't set up on the server yet.",
-    no_pick: "Claude hasn't made a pick on this one.", tap_in_flight: "Another answer just came in. Look again."
+    no_pick: "Claude hasn't made a pick on this one.", tap_in_flight: "Another answer just came in. Look again.",
+    agents_off: "The agents are off in this room. Kyron turns them on.", title_required: "Give it a short title.", invalid_due: "Pick a real date.",
+    invalid_side: "Pick whose side it's on.", not_your_task: "Only Kyron or whoever added it can drop a task.", note_required: "Write something first.",
+    invalid_switch: "Pick on or off."
   };
   var SAID = { yes: "Yes", no: "No", park: "Park", back: "Back in the queue", done: "Done", change: "Change" };
   var RUN = { night: "the night shift", morning: "the morning brief", answers: "the answer run", evening: "the evening run", friday: "the Friday review" };
   var S = { mine: null, ws: null, tab: "home", cache: {}, poll: null };
+  try { var qt = new URLSearchParams(location.search).get("tab"); if (qt) S.tab = qt; } catch (e) {}
 
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = String(text); return n; }
   function btn(label, cls, fn) { var b = el("button", "btn" + (cls ? " " + cls : ""), label); b.type = "button"; if (fn) b.addEventListener("click", fn); return b; }
@@ -214,10 +218,11 @@
       S.over = r.data;
       if (location.hash.slice(1) !== slug) history.replaceState(null, "", "#" + slug);
       document.getElementById("ws-pick").value = slug;
-      document.getElementById("kicker").textContent = "TOJ Admin · " + (S.ws.kind_label || "Campaign");
+      // A partner sees only the campaign's own name; the TOJ name is Kyron's view.
+      document.getElementById("kicker").textContent = owner() ? "TOJ Admin · " + (S.ws.kind_label || "Campaign") : "Campaign workspace";
       document.getElementById("ws-name").textContent = S.ws.name;
       document.getElementById("ws-meta").textContent = "You're " + ({ owner: "the owner (Kyron)", lead: "the lead", member: "a member", viewer: "a viewer" }[S.ws.role] || S.ws.role) + " here." + (S.ws.status === "paused" ? " This workspace is paused: its members can't open it." : "");
-      document.title = S.ws.name + " — TOJ Admin";
+      document.title = owner() ? S.ws.name + " — TOJ Admin" : S.ws.name;
       tabs();
       render();
     });
@@ -225,7 +230,11 @@
 
   // ── Tabs ────────────────────────────────────────────────────────────
   function tabList() {
-    var t = [["home", "Home"], ["queue", "Queue"], ["intake", "Intake"], ["kit", "Kit"]];
+    var t = [["home", "Home"]];
+    if (S.over && S.over.rooms) t.push(["plan", "Plan"], ["requests", "Requests"]);
+    t.push(["queue", "Queue"]);
+    if (S.over && S.over.rooms) t.push(["updates", "Updates"]);
+    t.push(["intake", "Intake"], ["kit", "Kit"]);
     if ((S.ws.feeds || []).length) t.push(["events", "Events"]);
     t.push(["agents", "Agents"], ["team", owner() ? "Team & settings" : "Team"]);
     return t;
@@ -235,6 +244,10 @@
     tabList().forEach(function (t) {
       var b = el("button", null, t[1]); b.type = "button"; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", S.tab === t[0] ? "true" : "false");
       if (t[0] === "queue" && S.over && S.over.queue.waiting_on_you) b.appendChild(el("span", "n", S.over.queue.waiting_on_you));
+      // Requests: waiting on Kyron (his view), or answered and back with the room (theirs).
+      var rq = S.over && S.over.requests, nq = rq ? (owner() ? rq.open : rq.answered) : 0;
+      if (t[0] === "requests" && nq) b.appendChild(el("span", "n", nq));
+      if (t[0] === "plan" && S.over && S.over.tasks && S.over.tasks.overdue) b.appendChild(el("span", "n", S.over.tasks.overdue));
       b.addEventListener("click", function () { S.tab = t[0]; tabs(); render(); });
       nav.appendChild(b);
     });
@@ -243,7 +256,7 @@
   function render() {
     clearInterval(S.poll); S.poll = null;
     var m = document.getElementById("main"); m.textContent = "";
-    ({ home: home, queue: queue, intake: intake, kit: kit, events: events, agents: agents, team: team })[S.tab](m);
+    ({ home: home, plan: plan, requests: requests, queue: queue, updates: updates, intake: intake, kit: kit, events: events, agents: agents, team: team })[S.tab](m);
   }
   function go(tab) { S.tab = tab; tabs(); render(); }
 
@@ -256,6 +269,11 @@
       if (tab) { var r = el("div", "row"); r.appendChild(btn(label, "small", function () { go(tab); })); c.appendChild(r); }
       cards.appendChild(c);
     }
+    if (o.rooms) {
+      var mineSide = owner() ? o.tasks.toj : o.tasks.partner, theirSide = owner() ? o.tasks.partner : o.tasks.toj;
+      stat(mineSide, (mineSide === 1 ? "open task" : "open tasks") + " on your side · " + theirSide + " on " + (owner() ? "theirs" : "Kyron's") + (o.tasks.overdue ? " · " + o.tasks.overdue + " overdue" : ""), "plan", "Open the plan");
+      stat(owner() ? o.requests.open : o.requests.answered, owner() ? (o.requests.open === 1 ? "request waiting on you" : "requests waiting on you") : (o.requests.answered === 1 ? "request Kyron answered" : "requests Kyron answered") + (o.requests.open ? " · " + o.requests.open + " waiting on him" : ""), "requests", owner() ? "Answer requests" : "Ask Kyron something");
+    }
     stat(o.queue.waiting_on_you, o.queue.waiting_on_you === 1 ? "item waiting on an answer" : "items waiting on an answer", "queue", "Open the queue");
     var it = o.intake;
     stat(it.status === "submitted" ? "Done" : it.status === "draft" ? "Started" : "To do", it.status === "submitted" ? "Intake handed in " + fmt(it.submitted_at) : "Intake: " + (it.missing.length ? it.missing.length + " needed answers left" : "ready to hand in"), "intake", it.status === "submitted" ? "See the intake" : "Fill in the intake");
@@ -266,6 +284,8 @@
     p.appendChild(el("h2", null, "How this works"));
     [
       "This workspace is " + S.ws.name + "'s alone: nobody from another campaign can open it, and you can't see theirs.",
+      "Plan: every task for the campaign, on your side or Kyron's, with a date. Either side can add one and mark it done. An approved kit puts its checklist and week-by-week posts here.",
+      "Requests: ask Kyron for something here instead of by text. He gets a notification and answers in the room, so the history stays in one place.",
       "Queue: the decisions Kyron shares with you. Your answer goes to his agents on their next run; anything that sends, spends or deletes still waits for Kyron's yes.",
       "Intake, then Kit: answer the intake once, and the kit agent builds your campaign kit (the plan, week-by-week drafts, a checklist, the numbers to watch). It's a draft until Kyron approves it. Nothing in it is sent or posted for you.",
       "Never put an athlete's name, or anyone's email or phone number, in your answers. The server removes contact details anyway."
@@ -341,6 +361,189 @@
     });
   }
 
+  // ── Plan: the tasks both sides work from ────────────────────────────
+  // Sides are stored as partner / toj and said from where you sit.
+  function sideWord(side) { return owner() ? (side === "toj" ? "Your side" : "Their side") : (side === "toj" ? "Kyron's side" : "Your side"); }
+  function plan(m) {
+    m.appendChild(el("p", "sub", "Loading…"));
+    api("GET", "/" + S.ws.slug + "/tasks").then(function (r) {
+      m.textContent = "";
+      if (r.status !== 200) return banner(say(r), "bad");
+      var d = r.data, tasks = d.tasks || [];
+      if (d.can_act) m.appendChild(taskForm());
+      var mySide = owner() ? "toj" : "partner";
+      [mySide, mySide === "toj" ? "partner" : "toj"].forEach(function (side) {
+        var p = el("section", "panel"); p.appendChild(el("h2", null, sideWord(side)));
+        var open = tasks.filter(function (t) { return t.status === "open" && t.side === side; });
+        if (!open.length) p.appendChild(el("p", "sub", "Nothing open."));
+        open.forEach(function (t) { p.appendChild(taskCard(t, d)); });
+        m.appendChild(p);
+      });
+      var closed = tasks.filter(function (t) { return t.status !== "open"; });
+      if (closed.length) {
+        var c = el("details", "panel"); c.appendChild(el("summary", "sub", "Done and dropped (" + closed.length + ")"));
+        closed.forEach(function (t) { c.appendChild(taskCard(t, d)); });
+        m.appendChild(c);
+      }
+    });
+  }
+  function taskForm() {
+    var f = el("section", "panel"); f.appendChild(el("h2", null, "Add to the plan"));
+    var title = el("input"); title.type = "text"; title.maxLength = 160; title.placeholder = "What needs doing"; title.setAttribute("aria-label", "Task");
+    var side = el("select"); side.style.width = "auto"; side.setAttribute("aria-label", "Whose side");
+    [owner() ? "toj" : "partner", owner() ? "partner" : "toj"].forEach(function (v) { var o = el("option", null, sideWord(v)); o.value = v; side.appendChild(o); });
+    var whoIn = el("input"); whoIn.type = "text"; whoIn.maxLength = 80; whoIn.placeholder = "Who (a role or first name)"; whoIn.setAttribute("aria-label", "Who"); whoIn.style.flex = "1 1 160px";
+    var due = el("input"); due.type = "date"; due.style.width = "auto"; due.setAttribute("aria-label", "Due");
+    var detail = el("textarea"); detail.maxLength = 600; detail.placeholder = "Details (optional). No athlete names, emails or phone numbers."; detail.style.minHeight = "60px"; detail.setAttribute("aria-label", "Details");
+    f.appendChild(title);
+    var r = el("div", "row"); r.appendChild(side); r.appendChild(whoIn); r.appendChild(due); f.appendChild(r);
+    var r2 = el("div", "row"); r2.appendChild(detail); f.appendChild(r2);
+    var r3 = el("div", "row"); r3.appendChild(btn("Add it", "primary", function () {
+      api("POST", "/" + S.ws.slug + "/tasks", { title: title.value, side: side.value, owner_name: whoIn.value, due: due.value || null, detail: detail.value }).then(function (a) {
+        if (a.status !== 201) return banner(say(a), "bad");
+        banner("Added to the plan.", "ok"); refreshOver(); go("plan");
+      });
+    })); f.appendChild(r3);
+    return f;
+  }
+  function taskCard(t, d) {
+    var c = el("article", "item");
+    var tags = el("div", "tags");
+    if (t.status === "done") tags.appendChild(el("span", "tag ok", "Done" + (t.done_at ? " " + fmt(t.done_at) : "")));
+    if (t.status === "dropped") tags.appendChild(el("span", "tag", "Dropped" + (t.note ? ": " + t.note : "")));
+    if (t.due && t.status === "open") tags.appendChild(el("span", "tag" + (t.overdue ? " bad" : " warn"), (t.overdue ? "Overdue: " : "Due ") + day(t.due)));
+    if (t.owner_name) tags.appendChild(el("span", "tag", t.owner_name));
+    if (t.source === "kit") tags.appendChild(el("span", "tag", "From the kit"));
+    if (t.status !== "open") tags.appendChild(el("span", "tag", sideWord(t.side)));
+    c.appendChild(tags);
+    c.appendChild(el("h3", null, t.title));
+    if (t.detail) c.appendChild(el("p", "sub", t.detail));
+    if (t.by && t.source !== "kit") c.appendChild(el("p", "hint", "Added by " + t.by + " · " + fmt(t.created_at)));
+    if (d.can_act) {
+      var r = el("div", "row");
+      var set = function (status, done) { api("PATCH", "/" + S.ws.slug + "/tasks/" + t.id, { status: status }).then(function (a) { banner(a.status === 200 ? done : say(a), a.status === 200 ? "ok" : "bad"); refreshOver(); go("plan"); }); };
+      if (t.status === "open") r.appendChild(btn("Done", "primary small", function () { set("done", "Marked done."); }));
+      else r.appendChild(btn("Reopen", "small", function () { set("open", "Reopened."); }));
+      if (t.status === "open" && (t.mine || owner())) r.appendChild(btn("Drop it", "small danger", function () { set("dropped", "Dropped. It's under Done and dropped if you need it back."); }));
+      c.appendChild(r);
+    }
+    c.appendChild(thread("task", t.id, d.can_act));
+    return c;
+  }
+  // Comments on one task or request, loaded when opened.
+  function thread(kind, id, act, startOpen) {
+    var det = el("details"); det.style.marginTop = "8px";
+    det.appendChild(el("summary", "sub", kind === "task" ? "Comments" : "The conversation"));
+    var box = el("div"); det.appendChild(box);
+    var loaded = false;
+    function load() {
+      api("GET", "/" + S.ws.slug + "/updates?" + kind + "=" + encodeURIComponent(id)).then(function (r) {
+        box.textContent = "";
+        var list = (r.data && r.data.updates) || [];
+        var ul = el("ul", "plain");
+        list.forEach(function (u) { var li = el("li"); li.appendChild(el("div", "hint", (u.by || "") + " · " + fmt(u.created_at))); li.appendChild(el("div", u.kind === "event" ? "sub" : null, u.body)); ul.appendChild(li); });
+        if (list.length) box.appendChild(ul); else box.appendChild(el("p", "sub", "Nothing yet."));
+        if (act) {
+          var inp = el("textarea"); inp.maxLength = 2000; inp.style.minHeight = "60px"; inp.placeholder = kind === "request" && owner() ? "Your answer" : "Write a comment"; inp.setAttribute("aria-label", "Comment");
+          var row = el("div", "row"); row.appendChild(btn(kind === "request" && owner() ? "Send the answer" : "Post", "small primary", function () {
+            var body = { body: inp.value }; body[kind + "_id"] = id;
+            api("POST", "/" + S.ws.slug + "/updates", body).then(function (a) { if (a.status !== 201) return banner(say(a), "bad"); if (kind === "request") { refreshOver(); go("requests"); } else load(); });
+          }));
+          box.appendChild(inp); box.appendChild(row);
+        }
+      });
+    }
+    det.addEventListener("toggle", function () { if (det.open && !loaded) { loaded = true; load(); } });
+    if (startOpen) { loaded = true; det.open = true; load(); }
+    return det;
+  }
+
+  // ── Requests: the room asks Kyron for something ─────────────────────
+  var REQ_WORD = { open: "Waiting on Kyron", answered: "Kyron answered", closed: "Closed" };
+  function requests(m) {
+    m.appendChild(el("p", "sub", "Loading…"));
+    api("GET", "/" + S.ws.slug + "/requests").then(function (r) {
+      m.textContent = "";
+      if (r.status !== 200) return banner(say(r), "bad");
+      var d = r.data, list = d.requests || [];
+      if (d.can_act && !owner()) {
+        var f = el("section", "panel"); f.appendChild(el("h2", null, "Ask Kyron for something"));
+        f.appendChild(el("p", "sub", "A decision, a file, a change, a question. He gets a notification and answers here. No athlete names, emails or phone numbers."));
+        var title = el("input"); title.type = "text"; title.maxLength = 160; title.placeholder = "What you need, in a line"; title.setAttribute("aria-label", "Request");
+        var detail = el("textarea"); detail.maxLength = 1500; detail.placeholder = "The details (optional)"; detail.setAttribute("aria-label", "Details");
+        f.appendChild(title); var r2 = el("div", "row"); r2.appendChild(detail); f.appendChild(r2);
+        var r3 = el("div", "row"); r3.appendChild(btn("Send the request", "primary", function () {
+          api("POST", "/" + S.ws.slug + "/requests", { title: title.value, detail: detail.value }).then(function (a) {
+            if (a.status !== 201) return banner(say(a), "bad");
+            banner("Sent. Kyron gets a notification; his answer shows here.", "ok"); refreshOver(); go("requests");
+          });
+        })); f.appendChild(r3);
+        m.appendChild(f);
+      }
+      var p = el("section", "panel"); p.appendChild(el("h2", null, owner() ? "Requests from " + S.ws.name : "Your requests"));
+      if (owner()) p.appendChild(el("p", "sub", "Your answer marks a request answered. Close it when it's settled; either side can reopen it."));
+      var openOnes = list.filter(function (x) { return x.status !== "closed"; });
+      if (!openOnes.length) p.appendChild(el("p", "sub", "Nothing open."));
+      openOnes.forEach(function (x) { p.appendChild(requestCard(x, d)); });
+      m.appendChild(p);
+      var closed = list.filter(function (x) { return x.status === "closed"; });
+      if (closed.length) {
+        var c = el("details", "panel"); c.appendChild(el("summary", "sub", "Closed (" + closed.length + ")"));
+        closed.forEach(function (x) { c.appendChild(requestCard(x, d)); });
+        m.appendChild(c);
+      }
+    });
+  }
+  function requestCard(x, d) {
+    var c = el("article", "item");
+    var tags = el("div", "tags");
+    tags.appendChild(el("span", "tag" + (x.status === "open" ? " warn" : x.status === "answered" ? " ok" : ""), REQ_WORD[x.status] || x.status));
+    c.appendChild(tags);
+    c.appendChild(el("h3", null, x.title));
+    if (x.detail) c.appendChild(el("p", "sub", x.detail));
+    c.appendChild(el("p", "hint", "Asked by " + (x.by || "someone") + " · " + fmt(x.raised_at)));
+    if (d.can_act) {
+      var r = el("div", "row");
+      r.appendChild(btn(x.status === "closed" ? "Reopen" : "Close it", "small", function () {
+        api("PATCH", "/" + S.ws.slug + "/requests/" + x.id, { status: x.status === "closed" ? "open" : "closed" }).then(function (a) { banner(a.status === 200 ? (x.status === "closed" ? "Reopened." : "Closed.") : say(a), a.status === 200 ? "ok" : "bad"); refreshOver(); go("requests"); });
+      }));
+      c.appendChild(r);
+    }
+    c.appendChild(thread("request", x.id, d.can_act && x.status !== "closed", x.status !== "closed"));
+    return c;
+  }
+
+  // ── Updates: the room's history ─────────────────────────────────────
+  function updates(m) {
+    m.appendChild(el("p", "sub", "Loading…"));
+    api("GET", "/" + S.ws.slug + "/updates").then(function (r) {
+      m.textContent = "";
+      if (r.status !== 200) return banner(say(r), "bad");
+      var d = r.data;
+      if (d.can_act) {
+        var f = el("section", "panel"); f.appendChild(el("h2", null, "Post an update"));
+        var inp = el("textarea"); inp.maxLength = 2000; inp.placeholder = "A decision, a result, a heads-up for the other side. No athlete names, emails or phone numbers."; inp.setAttribute("aria-label", "Update");
+        f.appendChild(inp);
+        var row = el("div", "row"); row.appendChild(btn("Post it", "primary", function () {
+          api("POST", "/" + S.ws.slug + "/updates", { body: inp.value }).then(function (a) { if (a.status !== 201) return banner(say(a), "bad"); go("updates"); });
+        })); f.appendChild(row);
+        m.appendChild(f);
+      }
+      var p = el("section", "panel"); p.appendChild(el("h2", null, "What's happened here"));
+      var list = d.updates || [];
+      if (!list.length) p.appendChild(el("p", "sub", "Nothing yet. Notes, comments and what changed on the plan show here."));
+      var ul = el("ul", "plain");
+      list.forEach(function (u) {
+        var li = el("li");
+        li.appendChild(el("div", "hint", (u.by || "") + " · " + fmt(u.created_at) + (u.kind === "comment" ? (u.task_id ? " · on a task" : " · on a request") : "")));
+        li.appendChild(el("div", u.kind === "event" ? "sub" : null, u.body));
+        ul.appendChild(li);
+      });
+      if (list.length) p.appendChild(ul);
+      m.appendChild(p);
+    });
+  }
+
   // ── Intake ──────────────────────────────────────────────────────────
   function intake(m) {
     m.appendChild(el("p", "sub", "Loading…"));
@@ -397,12 +600,20 @@
       drawKit(m, d, d.kit);
     });
   }
+  function agentsOffNote(box) {
+    if (S.ws.agents_on) return;
+    var n = el("div", "banner warn"); n.style.marginTop = "10px";
+    n.textContent = owner() ? "The agents are off in this room, so nobody can build or redo the kit. Turn them on in Team & settings once the partner's OK for AI is in place." : "The kit agent isn't switched on for this room yet. Kyron turns it on; your intake is saved until then.";
+    box.appendChild(n);
+  }
   function drawKit(m, d, k) {
     var top = el("section", "panel");
     top.appendChild(el("h2", null, "Campaign kit"));
+    var run = d.can_act && S.ws.agents_on;
     if (!k) {
       top.appendChild(el("p", "sub", "The kit agent reads your intake and builds the kit: the plan, the message, the channels, a week-by-week calendar with ready drafts, a checklist, and the numbers to watch. It takes a minute or two."));
-      if (d.can_act) { var r = el("div", "row"); r.appendChild(btn("Build my kit", "primary", build)); top.appendChild(r); }
+      if (run) { var r = el("div", "row"); r.appendChild(btn("Build my kit", "primary", build)); top.appendChild(r); }
+      agentsOffNote(top);
       if (!d.ai) top.appendChild(el("p", "msg err", MSG.ai_not_configured));
       m.appendChild(top);
       return;
@@ -416,13 +627,14 @@
       row.appendChild(sel);
     }
     if (d.newer_draft && k.id !== d.newer_draft.id) row.appendChild(btn("See the newer draft (v" + d.newer_draft.version + ")", "small", function () { var mm = document.getElementById("main"); mm.textContent = ""; kit(mm, d.newer_draft.id); }));
-    if (d.can_act) row.appendChild(btn("Build it again from the intake", "small", build));
-    if (d.owner && k.status === "draft") row.appendChild(btn("Approve this version", "primary small", function () { api("POST", "/" + S.ws.slug + "/kit/" + k.id + "/approve", {}).then(function (a) { banner(a.status === 200 ? "Approved. This is the kit now." : say(a), a.status === 200 ? "ok" : "bad"); refreshOver(); go("kit"); }); }));
+    if (run) row.appendChild(btn("Build it again from the intake", "small", build));
+    if (d.owner && k.status === "draft") row.appendChild(btn("Approve this version", "primary small", function () { api("POST", "/" + S.ws.slug + "/kit/" + k.id + "/approve", {}).then(function (a) { banner(a.status === 200 ? "Approved. This is the kit now." + (a.data.tasks_added ? " " + a.data.tasks_added + (a.data.tasks_added === 1 ? " task" : " tasks") + " went on the plan." : "") : say(a), a.status === 200 ? "ok" : "bad"); refreshOver(); go("kit"); }); }));
     top.appendChild(row);
+    agentsOffNote(top);
     if (k.issues && k.issues.length) {
       var iss = el("div", "banner warn"); iss.style.marginTop = "10px";
       iss.appendChild(el("b", null, k.issues.length + (k.issues.length === 1 ? " thing" : " things") + " to fix before using this kit: "));
-      iss.appendChild(document.createTextNode(k.issues.slice(0, 8).map(function (i) { return { banned_word: "a word TOJ doesn't use (" + (i.words || []).join(", ") + ")", promise: "a promise of a result", contact_removed: "a contact detail was removed" }[i.kind] + " in " + i.where; }).join("; ") + "."));
+      iss.appendChild(document.createTextNode(k.issues.slice(0, 8).map(function (i) { return { banned_word: "a word on the do-not-use list (" + (i.words || []).join(", ") + ")", promise: "a promise of a result", contact_removed: "a contact detail was removed" }[i.kind] + " in " + i.where; }).join("; ") + "."));
       top.appendChild(iss);
     }
     m.appendChild(top);
@@ -458,7 +670,7 @@
   function sec(m, key, title, fill, d) {
     var p = el("section", "panel"); p.appendChild(el("h2", null, title));
     var body = el("div"); fill(body); if (!body.childNodes.length) body.appendChild(el("p", "sub", "Nothing here yet.")); p.appendChild(body);
-    if (d.can_act) {
+    if (d.can_act && S.ws.agents_on) {
       var det = el("details"); det.style.marginTop = "10px";
       det.appendChild(el("summary", "sub", "Redo this section"));
       var ask = el("input"); ask.type = "text"; ask.maxLength = 400; ask.placeholder = "What to change: shorter, more about the hotel deal, start a week sooner…"; ask.setAttribute("aria-label", "What to change in " + title);
@@ -533,6 +745,7 @@
         if (r.status !== 200) return banner(say(r), "bad");
         var p = el("section", "panel"); p.appendChild(el("h2", null, "The agents' work here"));
         p.appendChild(el("p", "sub", "Each run of the kit agent for this workspace. A new kit or section shows on the Kit tab as a draft."));
+        agentsOffNote(p);
         var runs = r.data.runs || [];
         if (!runs.length) p.appendChild(el("p", "sub", "No runs yet. Hand in the intake, then build your kit."));
         else table(p, ["When", "What", "Who asked", "How it went"], runs.map(function (x) { return [fmt(x.started_at), x.kind === "kit" ? "Built the kit" : "Redid " + (x.section || "a section"), x.by || "", ({ running: "Running…", done: "Done", failed: "Failed" }[x.status] || x.status) + (x.note ? " · " + x.note : "")]; }));
@@ -635,6 +848,18 @@
       set.appendChild(row);
       set.appendChild(el("p", "sub", "Items reach this workspace only when you share them: Action Queue page → an item → Share with " + S.ws.name + "."));
       m.appendChild(set);
+
+      // The room's agents switch: off until Kyron turns it on, with his reason.
+      var ag = el("section", "panel"); ag.appendChild(el("h2", null, "Agents in this room"));
+      ag.appendChild(el("p", "sub", S.ws.agents_on ? "On: people here can build and redo the kit with the kit agent." : "Off: no agent runs on this room's information. Turn it on once the partner has said yes to AI, in writing if their contract asks for it."));
+      var why = el("input"); why.type = "text"; why.maxLength = 300; why.value = S.ws.agents_note || ""; why.placeholder = S.ws.agents_on ? "Why you're turning them off" : "Why it's OK now (for example: written OK on file, Dec 20)";
+      ag.appendChild(el("label", "lab", "Your reason (only you see it)")); ag.appendChild(why);
+      var ar = el("div", "row");
+      ar.appendChild(btn(S.ws.agents_on ? "Turn the agents off" : "Turn the agents on", S.ws.agents_on ? "danger" : "primary", function () {
+        api("PATCH", "/" + S.ws.slug + "/agents", { on: !S.ws.agents_on, note: why.value }).then(function (a) { banner(a.status === 200 ? (a.data.workspace.agents_on ? "The agents are on in this room." : "The agents are off in this room.") : say(a), a.status === 200 ? "ok" : "bad"); if (a.status === 200) open(S.ws.slug); });
+      }));
+      ag.appendChild(ar);
+      m.appendChild(ag);
     });
   }
   function linkOut(box, path, email) {
