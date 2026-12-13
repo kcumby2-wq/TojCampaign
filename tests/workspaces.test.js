@@ -54,8 +54,8 @@ beforeEach(async () => {
   const feed = (name, data) => () => { rpcCalls.push(name); return { data, error: null }; };
   db = fakeSupabase({
     workspaces: [
-      { slug: "pylon", name: "Pylon", kind: "partner", feeds: ["pylon_events"], status: "active" },
-      { slug: "skys", name: "Sky's the Limit", kind: "partner", feeds: ["stl_retreats"], status: "active" },
+      { slug: "pylon", name: "Pylon", kind: "partner", feeds: ["pylon_events"], status: "active", agents_on: true },
+      { slug: "skys", name: "Sky's the Limit", kind: "partner", feeds: ["stl_retreats"], status: "active", agents_on: true },
       { slug: "client", name: "A client", kind: "client", feeds: [], status: "paused" },
     ],
     workspace_members: [

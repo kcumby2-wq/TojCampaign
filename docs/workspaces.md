@@ -4,14 +4,17 @@ Each campaign Kyron runs or supports gets its own corner of the TOJ admin: a **w
 
 - Page: `/admin/workspace.html` (and `/admin/join.html` for invite links)
 - API: `routes/workspaces.js`, rules in `utils/workspaces.js`, the kit agent in `utils/workspace-kit.js`
-- Database: migration `052_workspaces.sql`
+- Database: migrations `052_workspaces.sql` and `053_workspace_rooms.sql` (the room: plan board, requests, updates, agents switch)
 
 ## What a workspace has
 
 | Tab | What it shows | Who can act |
 |---|---|---|
-| Home | What's waiting, the intake and kit status, agent runs left today | — |
+| Home | What's waiting, the plan and requests, the intake and kit status, agent runs left today | — |
+| Plan | The tasks both sides work from (053) | lead, member; dropping is for Kyron or whoever added it |
+| Requests | What the room asks Kyron for (053) | lead, member raise and reply; Kyron answers |
 | Queue | The Action Queue items Kyron shared with this workspace | lead, member |
+| Updates | The room's history: notes, comments and what changed (053) | lead, member post |
 | Intake | The campaign intake: 14 questions, 4 needed | lead, member |
 | Kit | The campaign kit the kit agent built from the intake | lead, member build and redo sections; Kyron approves |
 | Events | This workspace's own data from the TOJ app (counts and plain facts) | — |
@@ -48,10 +51,23 @@ A workspace shows the feeds on its list (Team & settings):
 - Every kit is a **draft** until Kyron approves it on the Kit tab. Redoing one section makes a new draft; an approved kit stays current until Kyron approves a newer one. The agent never sends or posts anything.
 - `ANTHROPIC_API_KEY` is needed; `KIT_MODEL` (or `OS_MODEL`) picks the model.
 
+## The room (migration 053)
+
+What turns a workspace from a page Kyron shares into a place both sides work.
+
+- **A partner sees only the campaign's name.** Partner pages and the invite page say "Campaign workspace" and the room's name, never "TOJ Admin". Kyron's view keeps the TOJ name. The address is still the TOJ app's own.
+- **Plan** (`workspace_tasks`). Every task has a side (the partner's, or Kyron's: `partner` / `toj`), who on that side as a role or first name, a due date, and open, done or dropped. Either side adds tasks and marks them done or reopens them; only Kyron or whoever added a task drops it. Nothing is deleted. **Approving a kit** puts its checklist and its week-by-week posts on the plan, once per line (`kit_id`, `kit_ref`): a step in week *n* is due at the end of week *n* from the day of approval, a step for Kyron, TOJ or an agent goes on Kyron's side, and everything else on the partner's, because the partner's people post. Approving a newer kit drops the older kit's open tasks ("Replaced by kit vN"); finished tasks and tasks added by hand stay.
+- **Requests** (`workspace_requests`). The room asks Kyron for something instead of texting him. A new request sends Kyron's phone a notification that carries a count and a link, never its words or the room's name, and it shows under *From your rooms* on the Action Queue page (`GET /api/workspaces/requests`). Kyron's reply marks it answered; a reply from the room puts it back with him; either side closes or reopens it. Requests are not Action Queue items: those numbers come from the Claude page, and no agent answers a request.
+- **Updates** (`workspace_updates`). Notes to the room, comments on a task or a request, and events the app writes (a task added, done, reopened or dropped; a request raised, closed or reopened; a kit approved; the agents switched on or off). People appear by name, "You" or "Kyron", never by email.
+- **The agents switch** (`workspaces.agents_on`). Off for every room until Kyron turns it on in Team & settings, with a reason only he sees. While it's off, building or redoing a kit answers `409 agents_off` and nothing reaches a model. Turn it on only once the partner has agreed to AI, in writing where their contract asks for it (Pylon's does).
+- Every text in the room is trimmed, capped and has emails and phone numbers removed before it's saved. No athlete names.
+- Before 053 is applied, the room still opens: the new tabs stay hidden and the agents run as they did.
+
 ## Setting one up
 
-1. Migration `052_workspaces.sql` in Supabase (safe to run twice).
+1. Migrations `052_workspaces.sql`, then `053_workspace_rooms.sql`, in Supabase (each safe to run twice).
 2. Kyron opens `/admin/workspace.html` → *＋ New workspace…* (or the Clients room → Campaign workspaces), names it, and picks its feeds on Team & settings.
 3. Team & settings → *Invite someone* → email, name, role → *Make the link*. Kyron sends the link himself.
 4. Share the items that are theirs from the Action Queue page.
-5. They fill in the intake and build their kit; Kyron reads it, checks what the server flagged, and approves it.
+5. When the partner has agreed to AI, turn the room's agents on (Team & settings → Agents in this room) and write why.
+6. They fill in the intake and build their kit; Kyron reads it, checks what the server flagged, and approves it. The kit's checklist and posts go on the plan.
