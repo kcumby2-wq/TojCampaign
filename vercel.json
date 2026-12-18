@@ -3,9 +3,14 @@
   "framework": null,
   "outputDirectory": "public",
   "rewrites": [
+    { "source": "/", "has": [{ "type": "host", "value": "rooms.tojcampaign.com" }], "destination": "/admin/workspace.html" },
+    { "source": "/join", "has": [{ "type": "host", "value": "rooms.tojcampaign.com" }], "destination": "/admin/join.html" },
     { "source": "/api/:path*", "destination": "https://toj-csv-app.onrender.com/api/:path*" },
     { "source": "/c/:slug", "destination": "https://toj-csv-app.onrender.com/c/:slug" },
     { "source": "/e/:path*", "destination": "https://toj-csv-app.onrender.com/e/:path*" }
+  ],
+  "headers": [
+    { "source": "/(.*)", "has": [{ "type": "host", "value": "rooms.tojcampaign.com" }], "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }] }
   ],
   "redirects": [
     { "source": "/((?!e/).*)", "has": [{ "type": "host", "value": "media.groundfloorsports.com" }], "destination": "/e/find-your-footage", "permanent": false },

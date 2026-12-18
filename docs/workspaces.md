@@ -87,6 +87,7 @@ Before 054 is applied, every room shows the default look.
 
 ## Setting one up
 
+0. The rooms address: `rooms.tojcampaign.com` opens the room page (`/`) and the invite page (`/join`) on the same Vercel project as www, and tells search engines not to list it. Sign in there to make invite links: they come out as `https://rooms.tojcampaign.com/join#…`. Its DNS is a CNAME at GoDaddy pointing to Vercel.
 1. Migrations `052_workspaces.sql`, then `053_workspace_rooms.sql`, in Supabase (each safe to run twice).
 2. Kyron opens `/admin/workspace.html` → *＋ New workspace…* (or the Clients room → Campaign workspaces), names it, and picks its feeds on Team & settings.
 3. Team & settings → *Invite someone* → email, name, role → *Make the link*. Kyron sends the link himself.
