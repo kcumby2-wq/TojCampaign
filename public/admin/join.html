@@ -82,7 +82,7 @@
       .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
       .then(function (r) {
         go.disabled = false;
-        if (r.ok) { location.replace(r.d.url || "/admin/workspace.html"); return; }
+        if (r.ok) { location.replace(location.hostname.indexOf("toj-rooms.") === 0 && r.d.joined ? "/#" + encodeURIComponent(r.d.joined) : r.d.url || "/admin/workspace.html"); return; }
         var c = r.d && r.d.error;
         err.textContent = c === "password_too_short" ? "Use " + (r.d.min || 10) + " characters or more." : c === "wrong_password" ? "That isn't this account's password. If you never made an account with this email, tell Kyron." : c === "invite_already_used" || c === "invite_not_valid" ? "This link has already been used or has run out. Ask Kyron for a new one." : "Couldn't join. Try again.";
       })
