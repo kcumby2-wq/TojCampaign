@@ -1,4 +1,4 @@
-// Migration 052 in a real Postgres: a stop's storefront link saves (ASK-19).
+// Migration 055 in a real Postgres: a stop's storefront link saves (ASK-19).
 // 024's check used a repeat count over Postgres's limit of 255, so any
 // non-empty value errored.
 //
@@ -50,10 +50,10 @@ test("the same rule as before: https only, no spaces, at most 300 characters aft
   await save("https://abcd");
 });
 
-test("052 is safe to run twice", async () => {
+test("055 is safe to run twice", async () => {
   const fs = require("fs");
   const path = require("path");
-  const sql = fs.readFileSync(path.join(__dirname, "..", "db", "migrations", "052_gfs_storefront_url_check.sql"), "utf8").replace(/public\./g, `${S}.`);
+  const sql = fs.readFileSync(path.join(__dirname, "..", "db", "migrations", "055_gfs_storefront_url_check.sql"), "utf8").replace(/public\./g, `${S}.`);
   await pool.query(sql);
   await save("https://www.sportsclippers.com/creators/Kyron");
 });
