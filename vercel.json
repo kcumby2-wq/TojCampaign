@@ -3,11 +3,17 @@
   "framework": null,
   "outputDirectory": "public",
   "rewrites": [
+    { "source": "/room", "has": [{ "type": "host", "value": "toj-rooms.vercel.app" }], "destination": "/admin/workspace.html" },
+    { "source": "/join", "has": [{ "type": "host", "value": "toj-rooms.vercel.app" }], "destination": "/admin/join.html" },
     { "source": "/api/:path*", "destination": "https://toj-csv-app.onrender.com/api/:path*" },
     { "source": "/c/:slug", "destination": "https://toj-csv-app.onrender.com/c/:slug" },
     { "source": "/e/:path*", "destination": "https://toj-csv-app.onrender.com/e/:path*" }
   ],
+  "headers": [
+    { "source": "/(.*)", "has": [{ "type": "host", "value": "toj-rooms.vercel.app" }], "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }] }
+  ],
   "redirects": [
+    { "source": "/", "has": [{ "type": "host", "value": "toj-rooms.vercel.app" }], "destination": "/room", "permanent": false },
     { "source": "/((?!e/).*)", "has": [{ "type": "host", "value": "media.groundfloorsports.com" }], "destination": "/e/find-your-footage", "permanent": false },
     { "source": "/studio", "destination": "/app/#studio", "permanent": false },
     { "source": "/app", "destination": "/app/", "permanent": false },

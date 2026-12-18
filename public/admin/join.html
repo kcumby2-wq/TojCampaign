@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow" />
 <meta name="toj-rooms" content="none" />
 <meta name="referrer" content="no-referrer" />
-<title>Join a campaign workspace — TOJ Admin</title>
+<title>Join a campaign workspace</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
@@ -30,12 +30,12 @@
 <body>
 <div class="box" id="wait"><p>Checking your invite…</p></div>
 <div class="box" id="bad" hidden>
-  <div class="kicker">TOJ Admin</div>
+  <div class="kicker">Campaign workspace</div>
   <h1>This link doesn't work</h1>
   <p id="bad-p">It may have been used already, cancelled, or it's more than 7 days old. Ask Kyron for a new link.</p>
 </div>
 <form id="form" hidden>
-  <div class="kicker">TOJ Admin · Invite</div>
+  <div class="kicker">Campaign workspace · Invite</div>
   <h1 id="title">Join</h1>
   <p id="lede"></p>
   <label for="name" id="name-l">Your name</label>
@@ -60,6 +60,7 @@
       if (!r.ok) { if (r.status === 429) document.getElementById("bad-p").textContent = "Too many tries. Wait 15 minutes and open the link again."; return show("bad"); }
       info = r.d;
       document.getElementById("title").textContent = "Join " + info.workspace;
+      document.title = "Join " + info.workspace;
       document.getElementById("lede").textContent = "Kyron invited " + info.email + " to the " + info.workspace + " workspace as " + (info.role === "viewer" ? "a viewer" : info.role === "lead" ? "its lead" : "a member") + ". You'll see this campaign's workspace only." + (info.has_account ? " This email already has an account: sign in with its password to join." : "");
       if (info.name) document.getElementById("name").value = info.name;
       if (info.has_account) {
@@ -81,7 +82,7 @@
       .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
       .then(function (r) {
         go.disabled = false;
-        if (r.ok) { location.replace(r.d.url || "/admin/workspace.html"); return; }
+        if (r.ok) { location.replace(location.hostname.indexOf("toj-rooms.") === 0 && r.d.joined ? "/room#" + encodeURIComponent(r.d.joined) : r.d.url || "/admin/workspace.html"); return; }
         var c = r.d && r.d.error;
         err.textContent = c === "password_too_short" ? "Use " + (r.d.min || 10) + " characters or more." : c === "wrong_password" ? "That isn't this account's password. If you never made an account with this email, tell Kyron." : c === "invite_already_used" || c === "invite_not_valid" ? "This link has already been used or has run out. Ask Kyron for a new one." : "Couldn't join. Try again.";
       })

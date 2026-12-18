@@ -83,20 +83,87 @@ function missing(answers) {
 // ── Access ──────────────────────────────────────────────────────────────
 // The workspaces a signed-in person may open, with their role in each.
 // Staff (Kyron) gets every workspace as owner.
+// Before migration 053 there is no agents switch: the agents run as they did.
+// Newest columns first; an older database (before 054 or 053) falls back to
+// what it has. Before 053 there is no agents switch: the agents run as they did.
+const WS_COLS = "slug,name,kind,feeds,status,agents_on,agents_note,theme";
+const WS_COLS_053 = "slug,name,kind,feeds,status,agents_on,agents_note";
+const WS_COLS_052 = "slug,name,kind,feeds,status";
+const missingCol = (e) => !!e && (e.code === "42703" || /agents_(on|note)|theme/.test(String(e.message || "")));
+async function workspacesWhere(sb, slugs) {
+  const q = (cols) => {
+    let b = sb.from("workspaces").select(cols);
+    if (slugs) b = b.in("slug", slugs);
+    return b.order("name");
+  };
+  let r = await q(WS_COLS);
+  if (r.error && missingCol(r.error)) r = await q(WS_COLS_053);
+  if (r.error && missingCol(r.error)) {
+    r = await q(WS_COLS_052);
+    if (!r.error) r.data = (r.data || []).map((w) => ({ ...w, agents_on: true, agents_note: null }));
+  }
+  if (r.error) throw r.error;
+  return r.data || [];
+}
+
+// ── The room's look (migration 054) ─────────────────────────────────────
+const BRANDS = Object.freeze({ campaign: "The campaign's name only", toj: "TOJ x the campaign" });
+// Dark text sits on the accent, so it has to be light enough to read.
+function luminance(hex) {
+  const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)));
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+}
+function reelOk(u) {
+  try {
+    const x = new URL(String(u));
+    return x.protocol === "https:" && !x.username && !x.password && String(u).length <= 500;
+  } catch {
+    return false;
+  }
+}
+function themeInput(body, ws) {
+  const b = body && typeof body === "object" && !Array.isArray(body) ? body : {};
+  const out = {};
+  const brand = b.brand || "campaign";
+  if (!BRANDS[brand]) return { error: "invalid_brand" };
+  // Pylon's people never see TOJ: a room that shows Pylon stops keeps the campaign's name.
+  if (brand === "toj" && ws && (ws.feeds || []).includes("pylon_events")) return { error: "pylon_campaign_name_only" };
+  out.brand = brand;
+  if (b.accent) {
+    const a = String(b.accent).trim().toLowerCase();
+    if (!/^#[0-9a-f]{6}$/.test(a)) return { error: "invalid_accent" };
+    if (luminance(a) < 0.18) return { error: "accent_too_dark" };
+    out.accent = a;
+  }
+  if (b.headline) out.headline = text(b.headline, 80) || undefined;
+  if (b.reel_url) {
+    if (!reelOk(b.reel_url)) return { error: "invalid_reel" };
+    out.reel_url = String(b.reel_url).trim();
+  }
+  Object.keys(out).forEach((k) => out[k] === undefined && delete out[k]);
+  return { value: out };
+}
+function viewTheme(t) {
+  const x = t && typeof t === "object" && !Array.isArray(t) ? t : {};
+  return {
+    brand: BRANDS[x.brand] ? x.brand : "campaign",
+    accent: /^#[0-9a-f]{6}$/.test(x.accent || "") ? x.accent : null,
+    headline: typeof x.headline === "string" ? x.headline.slice(0, 80) : null,
+    reel_url: reelOk(x.reel_url) ? x.reel_url : null,
+  };
+}
 async function access(sb, req) {
   const email = emailOf(req);
   if (!email) return { email, owner: false, list: [] };
   const owner = isStaff(req);
   if (owner) {
-    const { data, error } = await sb.from("workspaces").select("slug,name,kind,feeds,status").order("name");
-    if (error) throw error;
-    return { email, owner, list: (data || []).map((w) => ({ ...w, role: "owner" })) };
+    const data = await workspacesWhere(sb, null);
+    return { email, owner, list: data.map((w) => ({ ...w, role: "owner" })) };
   }
   const { data: rows, error } = await sb.from("workspace_members").select("workspace,role").eq("email", email).eq("status", "active");
   if (error) throw error;
   if (!rows || !rows.length) return { email, owner, list: [] };
-  const { data: ws, error: e2 } = await sb.from("workspaces").select("slug,name,kind,feeds,status").in("slug", rows.map((r) => r.workspace));
-  if (e2) throw e2;
+  const ws = await workspacesWhere(sb, rows.map((r) => r.workspace));
   const roleOf = new Map(rows.map((r) => [r.workspace, r.role]));
   // A paused workspace closes for its members; Kyron still sees it.
   return { email, owner, list: (ws || []).filter((w) => w.status === "active").map((w) => ({ ...w, role: roleOf.get(w.slug) })).sort((a, b) => a.name.localeCompare(b.name)) };
@@ -105,7 +172,7 @@ const canAct = (role) => role === "owner" || role === "lead" || role === "member
 
 // ── Views ───────────────────────────────────────────────────────────────
 function viewWorkspace(w) {
-  return { slug: w.slug, name: w.name, kind: w.kind, kind_label: KINDS[w.kind] || w.kind, feeds: (w.feeds || []).filter((f) => FEEDS[f]), status: w.status, role: w.role || null };
+  return { slug: w.slug, name: w.name, kind: w.kind, kind_label: KINDS[w.kind] || w.kind, feeds: (w.feeds || []).filter((f) => FEEDS[f]), status: w.status, role: w.role || null, agents_on: w.agents_on === true, agents_note: w.role === "owner" ? w.agents_note || null : null, theme: viewTheme(w.theme) };
 }
 function viewMember(m) {
   return { id: m.id, email: m.email, name: m.name || null, role: m.role, status: m.status, joined_at: m.joined_at };
@@ -159,6 +226,110 @@ function inviteInput(body) {
   return { value: { email, role, name: clean(b.name, 80) || null } };
 }
 
+// ── The room: tasks, requests, updates (migration 053) ─────────────────
+// Every text is trimmed, capped and has contacts removed before it's saved.
+const SIDES = Object.freeze({ partner: "Their side", toj: "Kyron's side" });
+const TASK_STATUSES = Object.freeze(["open", "done", "dropped"]);
+const text = (v, max) => scrub(clean(v, max));
+const longText = (v, max) => scrub(String(v == null ? "" : v).replace(/\r\n/g, "\n").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim()).slice(0, max);
+function realDay(s) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(s || ""))) return false;
+  const d = new Date(s + "T12:00:00Z");
+  return !isNaN(d) && d.toISOString().slice(0, 10) === s;
+}
+function addDays(ymd, n) {
+  const d = new Date(ymd + "T12:00:00Z");
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+// A task from either side: { title, detail?, side, owner_name?, due?, status? }.
+function taskInput(body, { partial = false } = {}) {
+  const b = body && typeof body === "object" && !Array.isArray(body) ? body : {};
+  const out = {};
+  if (!partial || b.title !== undefined) {
+    const title = text(b.title, 160);
+    if (!title) return { error: "title_required" };
+    out.title = title;
+  }
+  if (b.detail !== undefined) out.detail = longText(b.detail, 600) || null;
+  if (!partial || b.side !== undefined) {
+    const side = b.side || "partner";
+    if (!SIDES[side]) return { error: "invalid_side" };
+    out.side = side;
+  }
+  if (b.owner_name !== undefined) out.owner_name = text(b.owner_name, 80) || null;
+  if (b.due !== undefined) {
+    if (b.due === null || b.due === "") out.due = null;
+    else if (!realDay(b.due)) return { error: "invalid_due" };
+    else out.due = b.due;
+  }
+  if (b.status !== undefined) {
+    if (!partial || !TASK_STATUSES.includes(b.status)) return { error: "invalid_status" };
+    out.status = b.status;
+  }
+  return { value: out };
+}
+
+// A request to Kyron: { title, detail? }.
+function requestInput(body) {
+  const b = body && typeof body === "object" && !Array.isArray(body) ? body : {};
+  const title = text(b.title, 160);
+  if (!title) return { error: "title_required" };
+  return { value: { title, detail: longText(b.detail, 1500) || null } };
+}
+
+// A note to the room, or a comment on one task or request.
+function noteInput(body) {
+  const b = body && typeof body === "object" && !Array.isArray(body) ? body : {};
+  const words = longText(b.body, 2000);
+  if (!words) return { error: "note_required" };
+  const task_id = b.task_id ? String(b.task_id) : null;
+  const request_id = b.request_id ? String(b.request_id) : null;
+  if (task_id && request_id) return { error: "one_thread_only" };
+  return { value: { body: words, task_id, request_id } };
+}
+
+// An approved kit, as plan-board tasks: its checklist (a step in week n is
+// due at the end of that week) and its calendar's pieces. A step for Kyron,
+// TOJ or an agent goes on Kyron's side; the rest on the partner's, because
+// the kit is written for the people running the campaign and they post.
+function tasksFromKit(kit, startDay) {
+  const k = kit && typeof kit === "object" ? kit : {};
+  const out = [];
+  const weekEnd = (w) => addDays(startDay, Math.max(1, Math.min(12, Number(w) || 1)) * 7 - 1);
+  (Array.isArray(k.checklist) ? k.checklist : []).slice(0, 20).forEach((c, i) => {
+    const title = text(c && c.step, 160);
+    if (!title) return;
+    const who = text(c && c.who, 80);
+    out.push({ kit_ref: "checklist:" + i, title, side: /\b(kyron|toj|agents?)\b/i.test(who) ? "toj" : "partner", owner_name: who && !/^you$/i.test(who) ? who : null, due: weekEnd(c && c.week) });
+  });
+  (Array.isArray(k.calendar) ? k.calendar : []).slice(0, 12).forEach((w, i) => {
+    (Array.isArray(w && w.pieces) ? w.pieces : []).slice(0, 5).forEach((p, j) => {
+      const what = text(p && p.what, 140);
+      if (!what) return;
+      const channel = text(p && p.channel, 40);
+      out.push({ kit_ref: "calendar:" + i + ":" + j, title: (channel ? channel + ": " : "") + what, side: "partner", owner_name: null, due: weekEnd(w && w.week) });
+    });
+  });
+  return out.map((t) => ({ ...t, title: t.title.slice(0, 160), detail: t.kit_ref.startsWith("calendar") ? "From the kit's week-by-week plan. The draft is on the Kit tab." : "From the kit's checklist." }));
+}
+
+function viewTask(t, today) {
+  return {
+    id: t.id, title: t.title, detail: t.detail || null, side: t.side, owner_name: t.owner_name || null, due: t.due || null,
+    status: t.status, source: t.source, kit_id: t.kit_id || null, note: t.note || null,
+    overdue: t.status === "open" && !!t.due && !!today && t.due < today,
+    created_at: t.created_at, updated_at: t.updated_at || null, done_at: t.done_at || null,
+  };
+}
+function viewRequest(r) {
+  return { id: r.id, title: r.title, detail: r.detail || null, status: r.status, raised_at: r.raised_at, answered_at: r.answered_at || null, closed_at: r.closed_at || null };
+}
+function viewUpdate(u) {
+  return { id: u.id, kind: u.kind, body: u.body, task_id: u.task_id || null, request_id: u.request_id || null, created_at: u.created_at };
+}
+
 module.exports = {
   SLUG_RE,
   ROLES,
@@ -183,4 +354,17 @@ module.exports = {
   viewKit,
   workspaceInput,
   inviteInput,
+  SIDES,
+  BRANDS,
+  themeInput,
+  viewTheme,
+  realDay,
+  addDays,
+  taskInput,
+  requestInput,
+  noteInput,
+  tasksFromKit,
+  viewTask,
+  viewRequest,
+  viewUpdate,
 };

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <meta name="robots" content="noindex, nofollow" />
 <meta name="toj-rooms" content="none" />
-<title>Campaign workspace — TOJ Admin</title>
+<title>Campaign workspace</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
@@ -53,6 +53,35 @@
   .stat .big{font-family:'Anton',sans-serif;font-size:30px;line-height:1.1}
   .stat .lab{font-size:12.5px;color:var(--dim)}
 
+  /* The room's home: the client template (big type, results first). The
+     accent comes from the room's look (054); TOJ gold when none is set. */
+  .hero{display:grid;grid-template-columns:1.2fr 1fr;gap:22px;align-items:center;margin:6px 0 20px}
+  .hero.solo{grid-template-columns:1fr}
+  @media (max-width:760px){.hero{grid-template-columns:1fr}}
+  .hero-h{font-family:'Anton',sans-serif;font-weight:400;font-size:clamp(34px,6vw,60px);line-height:1;letter-spacing:.01em;text-transform:uppercase;margin-top:10px}
+  .hero-h.two{color:var(--dim)}
+  .hero-sub{font-size:16px;color:var(--dim);margin-top:14px;max-width:560px}
+  .reel{display:block;width:100%;aspect-ratio:16/10;border-radius:14px;border:1px solid var(--gold);object-fit:cover;background:var(--bg-3)}
+  a.reel{display:flex;align-items:center;justify-content:center;text-decoration:none;color:var(--paper);font:600 15px 'Inter',sans-serif;border-style:dashed}
+  .reel.empty{display:flex;align-items:center;justify-content:center;color:var(--dimmer);font-size:13px;border-style:dashed;padding:20px;text-align:center}
+  .metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:22px}
+  .metric{background:var(--bg-3);border:1px solid var(--line-2);border-radius:14px;padding:16px 18px}
+  .metric .big{font-family:'Anton',sans-serif;font-size:42px;line-height:1.05;color:var(--gold)}
+  .metric .lab{font-size:13px;color:var(--dim);margin-top:4px}
+  .sec{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px;margin:4px 0 10px}
+  .sec h2{font-family:'Anton',sans-serif;font-weight:400;font-size:26px;letter-spacing:.02em;text-transform:uppercase}
+  .sec .sub{flex:1 1 auto}
+  .grid3{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-bottom:22px}
+  .tile{background:var(--bg-3);border:1px solid var(--line-2);border-radius:14px;padding:16px}
+  .tile.now{border-color:var(--gold)}
+  .tile h3{font-size:17px;font-weight:700;margin:10px 0 6px;line-height:1.3}
+  .tile .wk{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;letter-spacing:.18em;color:var(--gold)}
+  .side{display:inline-block;font:700 10.5px 'JetBrains Mono',monospace;letter-spacing:.16em;padding:4px 9px;border-radius:999px;border:1px solid var(--gold);color:var(--gold)}
+  .side.toj{border-color:var(--info);color:var(--info)}
+  .st-done{color:var(--ok)} .st-now{color:var(--warn)} .st-late{color:var(--err)} .st-next{color:var(--dim)}
+  .ask{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;border:1px solid var(--gold);border-radius:14px;padding:16px 18px;margin-bottom:22px;background:var(--bg-3)}
+  .ask p{font-size:17px;font-weight:600}
+
   .btn{min-height:42px;padding:0 15px;border-radius:10px;border:1px solid var(--line-2);background:var(--bg-4);color:var(--paper);font:600 13.5px 'Inter',sans-serif;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
   .btn.primary{background:var(--gold);border-color:var(--gold);color:var(--bg)}
   .btn.small{min-height:34px;padding:0 11px;font-size:12.5px}
@@ -95,7 +124,7 @@
 <body>
 <div id="signin" class="center" hidden>
   <form class="box" id="signin-form">
-    <div class="kicker">TOJ Admin</div>
+    <div class="kicker">Campaign workspace</div>
     <h1>Sign in</h1>
     <p>Sign in to your campaign's workspace. New here? Use the invite link Kyron sent you.</p>
     <label class="lab" for="si-email">Email</label>
@@ -108,7 +137,7 @@
 </div>
 <div id="empty" class="center" hidden>
   <div class="box">
-    <div class="kicker">TOJ Admin</div>
+    <div class="kicker">Campaign workspace</div>
     <h1>No workspace yet</h1>
     <p id="empty-p">You're signed in, but you aren't on a campaign workspace. Ask Kyron for an invite link.</p>
     <button class="btn" type="button" id="empty-out">Sign out</button>
@@ -118,7 +147,7 @@
 <div class="wrap" id="app" hidden>
   <header class="top">
     <div>
-      <div class="kicker" id="kicker">TOJ Admin</div>
+      <div class="kicker" id="kicker">Campaign workspace</div>
       <h1 class="title" id="ws-name">Workspace</h1>
       <p class="meta" id="ws-meta"></p>
     </div>
@@ -149,11 +178,17 @@
     run_in_progress: "An agent run is already going. It shows on the Agents tab.", ai_not_configured: "The agents aren't set up on the server yet.",
     no_kit_yet: "Build the kit first.", too_long: "One answer is too long.", invalid_choice: "Pick one of the choices.", invalid_email: "That email doesn't look right.",
     slug_taken: "That short name is taken.", invalid_slug: "Short name: lowercase letters, numbers and dashes.", workspaces_not_set_up: "Workspaces aren't set up on the server yet.",
-    no_pick: "Claude hasn't made a pick on this one.", tap_in_flight: "Another answer just came in. Look again."
+    no_pick: "Claude hasn't made a pick on this one.", tap_in_flight: "Another answer just came in. Look again.",
+    agents_off: "The agents are off in this room. Kyron turns them on.", title_required: "Give it a short title.", invalid_due: "Pick a real date.",
+    invalid_side: "Pick whose side it's on.", not_your_task: "Only Kyron or whoever added it can drop a task.", note_required: "Write something first.",
+    invalid_switch: "Pick on or off.", invalid_brand: "Pick how the room is named.", pylon_campaign_name_only: "A room that shows Pylon stops keeps the campaign's name only.",
+    invalid_accent: "Use a color like #C89848.", accent_too_dark: "Pick a lighter color: dark text has to read on it.", invalid_reel: "Use an https link to the cut.",
+    theme_not_set_up: "The room's look needs the database update (054) first."
   };
   var SAID = { yes: "Yes", no: "No", park: "Park", back: "Back in the queue", done: "Done", change: "Change" };
   var RUN = { night: "the night shift", morning: "the morning brief", answers: "the answer run", evening: "the evening run", friday: "the Friday review" };
   var S = { mine: null, ws: null, tab: "home", cache: {}, poll: null };
+  try { var qt = new URLSearchParams(location.search).get("tab"); if (qt) S.tab = qt; } catch (e) {}
 
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = String(text); return n; }
   function btn(label, cls, fn) { var b = el("button", "btn" + (cls ? " " + cls : ""), label); b.type = "button"; if (fn) b.addEventListener("click", fn); return b; }
@@ -214,10 +249,14 @@
       S.over = r.data;
       if (location.hash.slice(1) !== slug) history.replaceState(null, "", "#" + slug);
       document.getElementById("ws-pick").value = slug;
-      document.getElementById("kicker").textContent = "TOJ Admin · " + (S.ws.kind_label || "Campaign");
+      // A partner sees the campaign's own name, or "TOJ" with it where Kyron
+      // set the room's look that way (never in a room that shows Pylon stops).
+      var tojBrand = S.ws.theme && S.ws.theme.brand === "toj";
+      document.getElementById("kicker").textContent = owner() ? "TOJ Admin · " + (S.ws.kind_label || "Campaign") : tojBrand ? "TOJ x" : "Campaign workspace";
       document.getElementById("ws-name").textContent = S.ws.name;
+      applyTheme();
       document.getElementById("ws-meta").textContent = "You're " + ({ owner: "the owner (Kyron)", lead: "the lead", member: "a member", viewer: "a viewer" }[S.ws.role] || S.ws.role) + " here." + (S.ws.status === "paused" ? " This workspace is paused: its members can't open it." : "");
-      document.title = S.ws.name + " — TOJ Admin";
+      document.title = owner() ? S.ws.name + " — TOJ Admin" : tojBrand ? "TOJ x " + S.ws.name : S.ws.name;
       tabs();
       render();
     });
@@ -225,7 +264,11 @@
 
   // ── Tabs ────────────────────────────────────────────────────────────
   function tabList() {
-    var t = [["home", "Home"], ["queue", "Queue"], ["intake", "Intake"], ["kit", "Kit"]];
+    var t = [["home", "Home"]];
+    if (S.over && S.over.rooms) t.push(["plan", "Plan"], ["requests", "Requests"]);
+    t.push(["queue", "Queue"]);
+    if (S.over && S.over.rooms) t.push(["updates", "Updates"]);
+    t.push(["intake", "Intake"], ["kit", "Kit"]);
     if ((S.ws.feeds || []).length) t.push(["events", "Events"]);
     t.push(["agents", "Agents"], ["team", owner() ? "Team & settings" : "Team"]);
     return t;
@@ -235,6 +278,10 @@
     tabList().forEach(function (t) {
       var b = el("button", null, t[1]); b.type = "button"; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", S.tab === t[0] ? "true" : "false");
       if (t[0] === "queue" && S.over && S.over.queue.waiting_on_you) b.appendChild(el("span", "n", S.over.queue.waiting_on_you));
+      // Requests: waiting on Kyron (his view), or answered and back with the room (theirs).
+      var rq = S.over && S.over.requests, nq = rq ? (owner() ? rq.open : rq.answered) : 0;
+      if (t[0] === "requests" && nq) b.appendChild(el("span", "n", nq));
+      if (t[0] === "plan" && S.over && S.over.tasks && S.over.tasks.overdue) b.appendChild(el("span", "n", S.over.tasks.overdue));
       b.addEventListener("click", function () { S.tab = t[0]; tabs(); render(); });
       nav.appendChild(b);
     });
@@ -243,29 +290,113 @@
   function render() {
     clearInterval(S.poll); S.poll = null;
     var m = document.getElementById("main"); m.textContent = "";
-    ({ home: home, queue: queue, intake: intake, kit: kit, events: events, agents: agents, team: team })[S.tab](m);
+    ({ home: home, plan: plan, requests: requests, queue: queue, updates: updates, intake: intake, kit: kit, events: events, agents: agents, team: team })[S.tab](m);
   }
   function go(tab) { S.tab = tab; tabs(); render(); }
 
-  // ── Home ────────────────────────────────────────────────────────────
+  // The room's accent, or TOJ gold.
+  function applyTheme() {
+    var a = S.ws && S.ws.theme && S.ws.theme.accent, r = document.documentElement.style;
+    if (a) { r.setProperty("--gold", a); r.setProperty("--gold-b", a); } else { r.removeProperty("--gold"); r.removeProperty("--gold-b"); }
+  }
+
+  // ── Home: the client template ───────────────────────────────────────
+  // Big type and the room's own numbers first, then this week and the drops.
+  // Every number comes from the room: its plan, its kit, its requests.
+  function homeTop(m) {
+    var o = S.over, h = o.home || {}, th = S.ws.theme || {};
+    var mySide = owner() ? "toj" : "partner";
+    var hero = el("section", "hero");
+    var left = el("div");
+    left.appendChild(el("div", "kicker", (h.campaign || S.ws.name) + (h.week_no ? "  /  Week " + h.week_no + " of " + h.weeks : "")));
+    if (th.headline) left.appendChild(el("h2", "hero-h", th.headline));
+    else { left.appendChild(el("h2", "hero-h", th.brand === "toj" ? S.ws.name + " x TOJ." : S.ws.name + ".")); left.appendChild(el("div", "hero-h two", "One room. One plan.")); }
+    var mineWeek = (h.week || []).filter(function (t) { return t.side === mySide; }).length;
+    var subBits = [];
+    if (h.days_to_next != null) subBits.push(h.days_to_next === 0 ? "Something is due today." : h.days_to_next + (h.days_to_next === 1 ? " day" : " days") + " to the next due date.");
+    if (o.rooms) subBits.push(mineWeek + (mineWeek === 1 ? " task" : " tasks") + " on your side this week.");
+    if (subBits.length) left.appendChild(el("p", "hero-sub", subBits.join(" ")));
+    var cta = el("div", "row"); cta.style.marginTop = "18px";
+    if (o.rooms) cta.appendChild(btn("See this week", "primary", function () { go("plan"); }));
+    cta.appendChild(btn(o.kit ? "Open the kit" : o.intake.status === "submitted" ? "Build the kit" : "Fill in the intake", null, function () { go(o.kit || o.intake.status === "submitted" ? "kit" : "intake"); }));
+    left.appendChild(cta);
+    hero.appendChild(left);
+    if (th.reel_url) {
+      if (/\.(mp4|webm|mov)(\?|#|$)/i.test(th.reel_url)) {
+        var v = document.createElement("video"); v.className = "reel"; v.src = th.reel_url; v.muted = true; v.autoplay = true; v.loop = true; v.playsInline = true; v.setAttribute("playsinline", ""); v.setAttribute("aria-label", "The latest cut");
+        hero.appendChild(v);
+      } else {
+        var a = el("a", "reel", "Watch the latest cut \u2197"); a.href = th.reel_url; a.target = "_blank"; a.rel = "noopener noreferrer";
+        hero.appendChild(a);
+      }
+    } else if (owner()) {
+      hero.appendChild(el("div", "reel empty", "The client's latest cut plays here. Add its link in Team & settings \u2192 The room's look."));
+    } else hero.className = "hero solo";
+    m.appendChild(hero);
+    if (!o.rooms) return;
+
+    var mx = el("div", "metrics");
+    function metric(big, lab) { var c = el("div", "metric"); c.appendChild(el("div", "big", big)); c.appendChild(el("div", "lab", lab)); mx.appendChild(c); }
+    metric(h.total ? h.done + "/" + h.total : "0", "tasks done");
+    var mine = owner() ? o.tasks.toj : o.tasks.partner;
+    metric(String(mine), "open on your side" + (o.tasks.overdue ? " · " + o.tasks.overdue + " overdue" : ""));
+    metric(h.days_to_next == null ? "\u2014" : h.days_to_next === 0 ? "Today" : h.days_to_next + (h.days_to_next === 1 ? " day" : " days"), "to the next due date");
+    metric(String(o.requests.open), o.requests.open === 1 ? "request open" : "requests open");
+    m.appendChild(mx);
+
+    var s1 = el("div", "sec"); s1.appendChild(el("h2", null, "This week")); s1.appendChild(btn("Full plan \u2192", "small", function () { go("plan"); })); m.appendChild(s1);
+    var g = el("div", "grid3");
+    if (!(h.week || []).length) g.appendChild(el("p", "sub", "Nothing on the plan yet. An approved kit puts its checklist here, or add a task on the Plan tab."));
+    (h.week || []).forEach(function (t) {
+      var c = el("div", "tile");
+      c.appendChild(el("span", "side" + (t.side === "toj" ? " toj" : ""), sideWord(t.side).toUpperCase()));
+      c.appendChild(el("h3", null, t.title));
+      c.appendChild(el("p", "sub" + (t.overdue ? " st-late" : ""), (t.due ? (t.overdue ? "Overdue: " : "Due ") + day(t.due) : "No date") + (t.owner_name ? "  /  " + t.owner_name : t.source === "kit" ? "  /  from the kit" : "")));
+      g.appendChild(c);
+    });
+    m.appendChild(g);
+
+    if ((h.drops || []).length) {
+      var s2 = el("div", "sec"); s2.appendChild(el("h2", null, "The drops")); s2.appendChild(el("span", "sub", "week by week, from the approved kit")); s2.appendChild(btn("Open the kit \u2192", "small", function () { go("kit"); })); m.appendChild(s2);
+      var g2 = el("div", "grid3");
+      var WORD = { done: "Done", now: "This week", late: "Late", next: "Up next" };
+      h.drops.forEach(function (d) {
+        var c = el("div", "tile" + (d.status === "now" || d.status === "late" ? " now" : ""));
+        c.appendChild(el("div", "wk", "WK " + (d.week < 10 ? "0" : "") + d.week + (d.status === "now" ? "  /  NOW" : "")));
+        c.appendChild(el("h3", null, d.what));
+        c.appendChild(el("p", "sub st-" + d.status, (d.channel ? d.channel + "  /  " : "") + WORD[d.status]));
+        g2.appendChild(c);
+      });
+      m.appendChild(g2);
+    }
+    if (!owner() && S.ws.role !== "viewer") {
+      var ask = el("div", "ask"); ask.appendChild(el("p", null, "Need something? Ask in the room, not by text."));
+      ask.appendChild(btn("Ask Kyron", "primary", function () { go("requests"); })); m.appendChild(ask);
+    }
+  }
   function home(m) {
     var o = S.over;
+    homeTop(m);
+    m.appendChild(el("div", "sec")).appendChild(el("h2", null, "The basics"));
     var cards = el("div", "cards");
     function stat(big, lab, tab, label) {
       var c = el("div", "stat"); c.appendChild(el("div", "big", big)); c.appendChild(el("div", "lab", lab));
       if (tab) { var r = el("div", "row"); r.appendChild(btn(label, "small", function () { go(tab); })); c.appendChild(r); }
       cards.appendChild(c);
     }
+    if (o.rooms && !owner() && o.requests.answered) stat(o.requests.answered, o.requests.answered === 1 ? "request Kyron answered" : "requests Kyron answered", "requests", "Read the answers");
     stat(o.queue.waiting_on_you, o.queue.waiting_on_you === 1 ? "item waiting on an answer" : "items waiting on an answer", "queue", "Open the queue");
     var it = o.intake;
     stat(it.status === "submitted" ? "Done" : it.status === "draft" ? "Started" : "To do", it.status === "submitted" ? "Intake handed in " + fmt(it.submitted_at) : "Intake: " + (it.missing.length ? it.missing.length + " needed answers left" : "ready to hand in"), "intake", it.status === "submitted" ? "See the intake" : "Fill in the intake");
     stat(o.kit ? "v" + o.kit.version : "None", o.kit ? "Campaign kit, " + (o.kit.status === "approved" ? "approved by Kyron" : "draft for Kyron to review") + (o.kit.issues ? " · " + o.kit.issues + (o.kit.issues === 1 ? " thing" : " things") + " to check" : "") : "No kit yet: the kit agent builds one from the intake", "kit", o.kit ? "Open the kit" : "Build the kit");
     stat(o.runs_left, "agent runs left today (of " + (o.runs_today + o.runs_left) + ")" + (o.running ? " · one running now" : ""), "agents", "See the agents' work");
     m.appendChild(cards);
-    var p = el("section", "panel");
-    p.appendChild(el("h2", null, "How this works"));
+    var p = el("details", "panel");
+    p.appendChild(el("summary", "sub", "How this room works"));
     [
       "This workspace is " + S.ws.name + "'s alone: nobody from another campaign can open it, and you can't see theirs.",
+      "Plan: every task for the campaign, on your side or Kyron's, with a date. Either side can add one and mark it done. An approved kit puts its checklist and week-by-week posts here.",
+      "Requests: ask Kyron for something here instead of by text. He gets a notification and answers in the room, so the history stays in one place.",
       "Queue: the decisions Kyron shares with you. Your answer goes to his agents on their next run; anything that sends, spends or deletes still waits for Kyron's yes.",
       "Intake, then Kit: answer the intake once, and the kit agent builds your campaign kit (the plan, week-by-week drafts, a checklist, the numbers to watch). It's a draft until Kyron approves it. Nothing in it is sent or posted for you.",
       "Never put an athlete's name, or anyone's email or phone number, in your answers. The server removes contact details anyway."
@@ -341,6 +472,189 @@
     });
   }
 
+  // ── Plan: the tasks both sides work from ────────────────────────────
+  // Sides are stored as partner / toj and said from where you sit.
+  function sideWord(side) { return owner() ? (side === "toj" ? "Your side" : "Their side") : (side === "toj" ? "Kyron's side" : "Your side"); }
+  function plan(m) {
+    m.appendChild(el("p", "sub", "Loading…"));
+    api("GET", "/" + S.ws.slug + "/tasks").then(function (r) {
+      m.textContent = "";
+      if (r.status !== 200) return banner(say(r), "bad");
+      var d = r.data, tasks = d.tasks || [];
+      if (d.can_act) m.appendChild(taskForm());
+      var mySide = owner() ? "toj" : "partner";
+      [mySide, mySide === "toj" ? "partner" : "toj"].forEach(function (side) {
+        var p = el("section", "panel"); p.appendChild(el("h2", null, sideWord(side)));
+        var open = tasks.filter(function (t) { return t.status === "open" && t.side === side; });
+        if (!open.length) p.appendChild(el("p", "sub", "Nothing open."));
+        open.forEach(function (t) { p.appendChild(taskCard(t, d)); });
+        m.appendChild(p);
+      });
+      var closed = tasks.filter(function (t) { return t.status !== "open"; });
+      if (closed.length) {
+        var c = el("details", "panel"); c.appendChild(el("summary", "sub", "Done and dropped (" + closed.length + ")"));
+        closed.forEach(function (t) { c.appendChild(taskCard(t, d)); });
+        m.appendChild(c);
+      }
+    });
+  }
+  function taskForm() {
+    var f = el("section", "panel"); f.appendChild(el("h2", null, "Add to the plan"));
+    var title = el("input"); title.type = "text"; title.maxLength = 160; title.placeholder = "What needs doing"; title.setAttribute("aria-label", "Task");
+    var side = el("select"); side.style.width = "auto"; side.setAttribute("aria-label", "Whose side");
+    [owner() ? "toj" : "partner", owner() ? "partner" : "toj"].forEach(function (v) { var o = el("option", null, sideWord(v)); o.value = v; side.appendChild(o); });
+    var whoIn = el("input"); whoIn.type = "text"; whoIn.maxLength = 80; whoIn.placeholder = "Who (a role or first name)"; whoIn.setAttribute("aria-label", "Who"); whoIn.style.flex = "1 1 160px";
+    var due = el("input"); due.type = "date"; due.style.width = "auto"; due.setAttribute("aria-label", "Due");
+    var detail = el("textarea"); detail.maxLength = 600; detail.placeholder = "Details (optional). No athlete names, emails or phone numbers."; detail.style.minHeight = "60px"; detail.setAttribute("aria-label", "Details");
+    f.appendChild(title);
+    var r = el("div", "row"); r.appendChild(side); r.appendChild(whoIn); r.appendChild(due); f.appendChild(r);
+    var r2 = el("div", "row"); r2.appendChild(detail); f.appendChild(r2);
+    var r3 = el("div", "row"); r3.appendChild(btn("Add it", "primary", function () {
+      api("POST", "/" + S.ws.slug + "/tasks", { title: title.value, side: side.value, owner_name: whoIn.value, due: due.value || null, detail: detail.value }).then(function (a) {
+        if (a.status !== 201) return banner(say(a), "bad");
+        banner("Added to the plan.", "ok"); refreshOver(); go("plan");
+      });
+    })); f.appendChild(r3);
+    return f;
+  }
+  function taskCard(t, d) {
+    var c = el("article", "item");
+    var tags = el("div", "tags");
+    if (t.status === "done") tags.appendChild(el("span", "tag ok", "Done" + (t.done_at ? " " + fmt(t.done_at) : "")));
+    if (t.status === "dropped") tags.appendChild(el("span", "tag", "Dropped" + (t.note ? ": " + t.note : "")));
+    if (t.due && t.status === "open") tags.appendChild(el("span", "tag" + (t.overdue ? " bad" : " warn"), (t.overdue ? "Overdue: " : "Due ") + day(t.due)));
+    if (t.owner_name) tags.appendChild(el("span", "tag", t.owner_name));
+    if (t.source === "kit") tags.appendChild(el("span", "tag", "From the kit"));
+    if (t.status !== "open") tags.appendChild(el("span", "tag", sideWord(t.side)));
+    c.appendChild(tags);
+    c.appendChild(el("h3", null, t.title));
+    if (t.detail) c.appendChild(el("p", "sub", t.detail));
+    if (t.by && t.source !== "kit") c.appendChild(el("p", "hint", "Added by " + t.by + " · " + fmt(t.created_at)));
+    if (d.can_act) {
+      var r = el("div", "row");
+      var set = function (status, done) { api("PATCH", "/" + S.ws.slug + "/tasks/" + t.id, { status: status }).then(function (a) { banner(a.status === 200 ? done : say(a), a.status === 200 ? "ok" : "bad"); refreshOver(); go("plan"); }); };
+      if (t.status === "open") r.appendChild(btn("Done", "primary small", function () { set("done", "Marked done."); }));
+      else r.appendChild(btn("Reopen", "small", function () { set("open", "Reopened."); }));
+      if (t.status === "open" && (t.mine || owner())) r.appendChild(btn("Drop it", "small danger", function () { set("dropped", "Dropped. It's under Done and dropped if you need it back."); }));
+      c.appendChild(r);
+    }
+    c.appendChild(thread("task", t.id, d.can_act));
+    return c;
+  }
+  // Comments on one task or request, loaded when opened.
+  function thread(kind, id, act, startOpen) {
+    var det = el("details"); det.style.marginTop = "8px";
+    det.appendChild(el("summary", "sub", kind === "task" ? "Comments" : "The conversation"));
+    var box = el("div"); det.appendChild(box);
+    var loaded = false;
+    function load() {
+      api("GET", "/" + S.ws.slug + "/updates?" + kind + "=" + encodeURIComponent(id)).then(function (r) {
+        box.textContent = "";
+        var list = (r.data && r.data.updates) || [];
+        var ul = el("ul", "plain");
+        list.forEach(function (u) { var li = el("li"); li.appendChild(el("div", "hint", (u.by || "") + " · " + fmt(u.created_at))); li.appendChild(el("div", u.kind === "event" ? "sub" : null, u.body)); ul.appendChild(li); });
+        if (list.length) box.appendChild(ul); else box.appendChild(el("p", "sub", "Nothing yet."));
+        if (act) {
+          var inp = el("textarea"); inp.maxLength = 2000; inp.style.minHeight = "60px"; inp.placeholder = kind === "request" && owner() ? "Your answer" : "Write a comment"; inp.setAttribute("aria-label", "Comment");
+          var row = el("div", "row"); row.appendChild(btn(kind === "request" && owner() ? "Send the answer" : "Post", "small primary", function () {
+            var body = { body: inp.value }; body[kind + "_id"] = id;
+            api("POST", "/" + S.ws.slug + "/updates", body).then(function (a) { if (a.status !== 201) return banner(say(a), "bad"); if (kind === "request") { refreshOver(); go("requests"); } else load(); });
+          }));
+          box.appendChild(inp); box.appendChild(row);
+        }
+      });
+    }
+    det.addEventListener("toggle", function () { if (det.open && !loaded) { loaded = true; load(); } });
+    if (startOpen) { loaded = true; det.open = true; load(); }
+    return det;
+  }
+
+  // ── Requests: the room asks Kyron for something ─────────────────────
+  var REQ_WORD = { open: "Waiting on Kyron", answered: "Kyron answered", closed: "Closed" };
+  function requests(m) {
+    m.appendChild(el("p", "sub", "Loading…"));
+    api("GET", "/" + S.ws.slug + "/requests").then(function (r) {
+      m.textContent = "";
+      if (r.status !== 200) return banner(say(r), "bad");
+      var d = r.data, list = d.requests || [];
+      if (d.can_act && !owner()) {
+        var f = el("section", "panel"); f.appendChild(el("h2", null, "Ask Kyron for something"));
+        f.appendChild(el("p", "sub", "A decision, a file, a change, a question. He gets a notification and answers here. No athlete names, emails or phone numbers."));
+        var title = el("input"); title.type = "text"; title.maxLength = 160; title.placeholder = "What you need, in a line"; title.setAttribute("aria-label", "Request");
+        var detail = el("textarea"); detail.maxLength = 1500; detail.placeholder = "The details (optional)"; detail.setAttribute("aria-label", "Details");
+        f.appendChild(title); var r2 = el("div", "row"); r2.appendChild(detail); f.appendChild(r2);
+        var r3 = el("div", "row"); r3.appendChild(btn("Send the request", "primary", function () {
+          api("POST", "/" + S.ws.slug + "/requests", { title: title.value, detail: detail.value }).then(function (a) {
+            if (a.status !== 201) return banner(say(a), "bad");
+            banner("Sent. Kyron gets a notification; his answer shows here.", "ok"); refreshOver(); go("requests");
+          });
+        })); f.appendChild(r3);
+        m.appendChild(f);
+      }
+      var p = el("section", "panel"); p.appendChild(el("h2", null, owner() ? "Requests from " + S.ws.name : "Your requests"));
+      if (owner()) p.appendChild(el("p", "sub", "Your answer marks a request answered. Close it when it's settled; either side can reopen it."));
+      var openOnes = list.filter(function (x) { return x.status !== "closed"; });
+      if (!openOnes.length) p.appendChild(el("p", "sub", "Nothing open."));
+      openOnes.forEach(function (x) { p.appendChild(requestCard(x, d)); });
+      m.appendChild(p);
+      var closed = list.filter(function (x) { return x.status === "closed"; });
+      if (closed.length) {
+        var c = el("details", "panel"); c.appendChild(el("summary", "sub", "Closed (" + closed.length + ")"));
+        closed.forEach(function (x) { c.appendChild(requestCard(x, d)); });
+        m.appendChild(c);
+      }
+    });
+  }
+  function requestCard(x, d) {
+    var c = el("article", "item");
+    var tags = el("div", "tags");
+    tags.appendChild(el("span", "tag" + (x.status === "open" ? " warn" : x.status === "answered" ? " ok" : ""), REQ_WORD[x.status] || x.status));
+    c.appendChild(tags);
+    c.appendChild(el("h3", null, x.title));
+    if (x.detail) c.appendChild(el("p", "sub", x.detail));
+    c.appendChild(el("p", "hint", "Asked by " + (x.by || "someone") + " · " + fmt(x.raised_at)));
+    if (d.can_act) {
+      var r = el("div", "row");
+      r.appendChild(btn(x.status === "closed" ? "Reopen" : "Close it", "small", function () {
+        api("PATCH", "/" + S.ws.slug + "/requests/" + x.id, { status: x.status === "closed" ? "open" : "closed" }).then(function (a) { banner(a.status === 200 ? (x.status === "closed" ? "Reopened." : "Closed.") : say(a), a.status === 200 ? "ok" : "bad"); refreshOver(); go("requests"); });
+      }));
+      c.appendChild(r);
+    }
+    c.appendChild(thread("request", x.id, d.can_act && x.status !== "closed", x.status !== "closed"));
+    return c;
+  }
+
+  // ── Updates: the room's history ─────────────────────────────────────
+  function updates(m) {
+    m.appendChild(el("p", "sub", "Loading…"));
+    api("GET", "/" + S.ws.slug + "/updates").then(function (r) {
+      m.textContent = "";
+      if (r.status !== 200) return banner(say(r), "bad");
+      var d = r.data;
+      if (d.can_act) {
+        var f = el("section", "panel"); f.appendChild(el("h2", null, "Post an update"));
+        var inp = el("textarea"); inp.maxLength = 2000; inp.placeholder = "A decision, a result, a heads-up for the other side. No athlete names, emails or phone numbers."; inp.setAttribute("aria-label", "Update");
+        f.appendChild(inp);
+        var row = el("div", "row"); row.appendChild(btn("Post it", "primary", function () {
+          api("POST", "/" + S.ws.slug + "/updates", { body: inp.value }).then(function (a) { if (a.status !== 201) return banner(say(a), "bad"); go("updates"); });
+        })); f.appendChild(row);
+        m.appendChild(f);
+      }
+      var p = el("section", "panel"); p.appendChild(el("h2", null, "What's happened here"));
+      var list = d.updates || [];
+      if (!list.length) p.appendChild(el("p", "sub", "Nothing yet. Notes, comments and what changed on the plan show here."));
+      var ul = el("ul", "plain");
+      list.forEach(function (u) {
+        var li = el("li");
+        li.appendChild(el("div", "hint", (u.by || "") + " · " + fmt(u.created_at) + (u.kind === "comment" ? (u.task_id ? " · on a task" : " · on a request") : "")));
+        li.appendChild(el("div", u.kind === "event" ? "sub" : null, u.body));
+        ul.appendChild(li);
+      });
+      if (list.length) p.appendChild(ul);
+      m.appendChild(p);
+    });
+  }
+
   // ── Intake ──────────────────────────────────────────────────────────
   function intake(m) {
     m.appendChild(el("p", "sub", "Loading…"));
@@ -397,12 +711,20 @@
       drawKit(m, d, d.kit);
     });
   }
+  function agentsOffNote(box) {
+    if (S.ws.agents_on) return;
+    var n = el("div", "banner warn"); n.style.marginTop = "10px";
+    n.textContent = owner() ? "The agents are off in this room, so nobody can build or redo the kit. Turn them on in Team & settings once the partner's OK for AI is in place." : "The kit agent isn't switched on for this room yet. Kyron turns it on; your intake is saved until then.";
+    box.appendChild(n);
+  }
   function drawKit(m, d, k) {
     var top = el("section", "panel");
     top.appendChild(el("h2", null, "Campaign kit"));
+    var run = d.can_act && S.ws.agents_on;
     if (!k) {
       top.appendChild(el("p", "sub", "The kit agent reads your intake and builds the kit: the plan, the message, the channels, a week-by-week calendar with ready drafts, a checklist, and the numbers to watch. It takes a minute or two."));
-      if (d.can_act) { var r = el("div", "row"); r.appendChild(btn("Build my kit", "primary", build)); top.appendChild(r); }
+      if (run) { var r = el("div", "row"); r.appendChild(btn("Build my kit", "primary", build)); top.appendChild(r); }
+      agentsOffNote(top);
       if (!d.ai) top.appendChild(el("p", "msg err", MSG.ai_not_configured));
       m.appendChild(top);
       return;
@@ -416,13 +738,14 @@
       row.appendChild(sel);
     }
     if (d.newer_draft && k.id !== d.newer_draft.id) row.appendChild(btn("See the newer draft (v" + d.newer_draft.version + ")", "small", function () { var mm = document.getElementById("main"); mm.textContent = ""; kit(mm, d.newer_draft.id); }));
-    if (d.can_act) row.appendChild(btn("Build it again from the intake", "small", build));
-    if (d.owner && k.status === "draft") row.appendChild(btn("Approve this version", "primary small", function () { api("POST", "/" + S.ws.slug + "/kit/" + k.id + "/approve", {}).then(function (a) { banner(a.status === 200 ? "Approved. This is the kit now." : say(a), a.status === 200 ? "ok" : "bad"); refreshOver(); go("kit"); }); }));
+    if (run) row.appendChild(btn("Build it again from the intake", "small", build));
+    if (d.owner && k.status === "draft") row.appendChild(btn("Approve this version", "primary small", function () { api("POST", "/" + S.ws.slug + "/kit/" + k.id + "/approve", {}).then(function (a) { banner(a.status === 200 ? "Approved. This is the kit now." + (a.data.tasks_added ? " " + a.data.tasks_added + (a.data.tasks_added === 1 ? " task" : " tasks") + " went on the plan." : "") : say(a), a.status === 200 ? "ok" : "bad"); refreshOver(); go("kit"); }); }));
     top.appendChild(row);
+    agentsOffNote(top);
     if (k.issues && k.issues.length) {
       var iss = el("div", "banner warn"); iss.style.marginTop = "10px";
       iss.appendChild(el("b", null, k.issues.length + (k.issues.length === 1 ? " thing" : " things") + " to fix before using this kit: "));
-      iss.appendChild(document.createTextNode(k.issues.slice(0, 8).map(function (i) { return { banned_word: "a word TOJ doesn't use (" + (i.words || []).join(", ") + ")", promise: "a promise of a result", contact_removed: "a contact detail was removed" }[i.kind] + " in " + i.where; }).join("; ") + "."));
+      iss.appendChild(document.createTextNode(k.issues.slice(0, 8).map(function (i) { return { banned_word: "a word on the do-not-use list (" + (i.words || []).join(", ") + ")", promise: "a promise of a result", contact_removed: "a contact detail was removed" }[i.kind] + " in " + i.where; }).join("; ") + "."));
       top.appendChild(iss);
     }
     m.appendChild(top);
@@ -458,7 +781,7 @@
   function sec(m, key, title, fill, d) {
     var p = el("section", "panel"); p.appendChild(el("h2", null, title));
     var body = el("div"); fill(body); if (!body.childNodes.length) body.appendChild(el("p", "sub", "Nothing here yet.")); p.appendChild(body);
-    if (d.can_act) {
+    if (d.can_act && S.ws.agents_on) {
       var det = el("details"); det.style.marginTop = "10px";
       det.appendChild(el("summary", "sub", "Redo this section"));
       var ask = el("input"); ask.type = "text"; ask.maxLength = 400; ask.placeholder = "What to change: shorter, more about the hotel deal, start a week sooner…"; ask.setAttribute("aria-label", "What to change in " + title);
@@ -524,6 +847,47 @@
     });
   }
 
+  // ── Kyron's own agents for this room ────────────────────────────────
+  // His scheduled agents from the Agents room (GET /api/cos-agents, staff only,
+  // read only; the nightly "Agents room sync" fills it). Owner only: it names
+  // internal agents and partners, so no room member ever sees it. Each room
+  // shows its own area; the TOJ companies room shows every area the others
+  // don't claim. A room not listed here shows no panel.
+  var ROOM_AREAS = { "pylon": ["Pylon / GFS"], "skys-the-limit": ["Sky's the Limit"], "txhs-outlet": ["TXHS"] };
+  function roomAgents(slug, list) {
+    var live = (list || []).filter(function (a) { return a.kind === "scheduled" && a.health !== "gone"; });
+    if (ROOM_AREAS[slug]) return live.filter(function (a) { return ROOM_AREAS[slug].indexOf(a.area) >= 0; });
+    if (slug !== "toj") return [];
+    var claimed = [].concat.apply([], Object.keys(ROOM_AREAS).map(function (k) { return ROOM_AREAS[k]; }));
+    return live.filter(function (a) { return claimed.indexOf(a.area) < 0; });
+  }
+  function ownAgents(m) {
+    if (!owner() || (!ROOM_AREAS[S.ws.slug] && S.ws.slug !== "toj")) return;
+    var p = el("section", "panel"); p.appendChild(el("h2", null, "Your agents for this room"));
+    var sub = el("p", "sub", "Loading…"); p.appendChild(sub);
+    m.appendChild(p);
+    var show = function (d) {
+      if (!d || d.set_up === false) { sub.textContent = "The Agents room isn't set up yet."; return; }
+      var list = roomAgents(S.ws.slug, d.agents);
+      var needs = list.filter(function (a) { return a.health === "failed" || a.health === "late"; }).length;
+      sub.textContent = list.length + (list.length === 1 ? " scheduled agent works" : " scheduled agents work") + " on this room" +
+        (needs ? ", and " + needs + " need" + (needs === 1 ? "s" : "") + " you" : "") + "." +
+        (d.stale ? " The list was last brought up to date " + (fmt(d.synced_at) || "a while ago") + "." : "") + " Only you see this panel.";
+      table(p, ["Agent", "What it does", "When", "How it's doing", "Last run"], list.map(function (a) {
+        return [a.name || "", a.job || "", a.schedule || "", a.label || "", a.last_run_at ? fmt(a.last_run_at) : "Not yet"];
+      }));
+      var row = el("div", "row");
+      row.appendChild(btn("All agents \u2197", "small", function () { window.open("https://tojcampaign.com/app/#agents", "_blank", "noopener"); }));
+      p.appendChild(row);
+    };
+    // The Agents tab redraws every 5 seconds while a kit is building: ask once a minute at most.
+    if (S.ownAgents && Date.now() - S.ownAgents.at < 60000) return show(S.ownAgents.d);
+    fetch("/api/cos-agents", { credentials: "same-origin" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { if (!d) { p.remove(); return; } S.ownAgents = { at: Date.now(), d: d }; show(d); })
+      .catch(function () { p.remove(); });
+  }
+
   // ── Agents ──────────────────────────────────────────────────────────
   function agents(m) {
     var draw = function () {
@@ -531,13 +895,26 @@
         if (S.tab !== "agents") return;
         m.textContent = "";
         if (r.status !== 200) return banner(say(r), "bad");
+        ownAgents(m);
         var p = el("section", "panel"); p.appendChild(el("h2", null, "The agents' work here"));
         p.appendChild(el("p", "sub", "Each run of the kit agent for this workspace. A new kit or section shows on the Kit tab as a draft."));
+        agentsOffNote(p);
         var runs = r.data.runs || [];
         if (!runs.length) p.appendChild(el("p", "sub", "No runs yet. Hand in the intake, then build your kit."));
         else table(p, ["When", "What", "Who asked", "How it went"], runs.map(function (x) { return [fmt(x.started_at), x.kind === "kit" ? "Built the kit" : "Redid " + (x.section || "a section"), x.by || "", ({ running: "Running…", done: "Done", failed: "Failed" }[x.status] || x.status) + (x.note ? " · " + x.note : "")]; }));
         if (canAct()) { var row = el("div", "row"); row.appendChild(btn("Open the kit", "small", function () { go("kit"); })); p.appendChild(row); }
         m.appendChild(p);
+        // Kyron's own map of every agent across his companies. Owner only: it names
+        // internal agents and partners, so no room member ever sees it. The board is
+        // private on claude.ai, so the link opens only when he is signed in there.
+        if (owner()) {
+          var mp = el("section", "panel"); mp.appendChild(el("h2", null, "Your agent system map"));
+          mp.appendChild(el("p", "sub", "Every agent across your companies: what starts them, which skill does the work, which lane it lands in, and what to build next. Only you see this panel."));
+          var mr = el("div", "row");
+          mr.appendChild(btn("Open the map \u2197", "small primary", function () { window.open("https://claude.ai/artifact/VWy1uyw4tuJEG3HPCpQnaK", "_blank", "noopener"); }));
+          mp.appendChild(mr);
+          m.appendChild(mp);
+        }
         var running = runs.some(function (x) { return x.status === "running"; });
         clearInterval(S.poll); S.poll = null;
         if (running) S.poll = setInterval(draw, 5000);
@@ -635,11 +1012,45 @@
       set.appendChild(row);
       set.appendChild(el("p", "sub", "Items reach this workspace only when you share them: Action Queue page → an item → Share with " + S.ws.name + "."));
       m.appendChild(set);
+
+      // The room's look (054): how it's named, its accent, headline and reel.
+      var th = S.ws.theme || {}, pylonRoom = (S.ws.feeds || []).indexOf("pylon_events") >= 0;
+      var lk = el("section", "panel"); lk.appendChild(el("h2", null, "The room's look"));
+      lk.appendChild(el("p", "sub", "What the room's home looks like for everyone in it. Leave a box empty for the default." + (pylonRoom ? " This room shows Pylon stops, so it keeps the campaign's name only." : "")));
+      var brandSel = el("select"); brandSel.setAttribute("aria-label", "How the room is named");
+      [["campaign", "The campaign's name only"], ["toj", "TOJ x the campaign"]].forEach(function (b) { var o = el("option", null, b[1]); o.value = b[0]; if (b[0] === "toj" && pylonRoom) o.disabled = true; brandSel.appendChild(o); });
+      brandSel.value = th.brand || "campaign";
+      lk.appendChild(el("label", "lab", "How the room is named")); lk.appendChild(brandSel);
+      var acc = el("input"); acc.type = "text"; acc.maxLength = 7; acc.placeholder = "#C89848 (TOJ gold)"; acc.value = th.accent || "";
+      lk.appendChild(el("label", "lab", "Accent color")); lk.appendChild(el("p", "hint", "A light color, like the client's brand color. Dark text sits on it.")); lk.appendChild(acc);
+      var hl = el("input"); hl.type = "text"; hl.maxLength = 80; hl.placeholder = S.ws.name + ". One room. One plan."; hl.value = th.headline || "";
+      lk.appendChild(el("label", "lab", "Headline")); lk.appendChild(hl);
+      var rl = el("input"); rl.type = "text"; rl.maxLength = 500; rl.placeholder = "https:// link to the client's latest cut"; rl.value = th.reel_url || "";
+      lk.appendChild(el("label", "lab", "Latest cut")); lk.appendChild(el("p", "hint", "An .mp4 link plays on the room's home; any other link opens in a new tab. Adults only: no minor's face or name.")); lk.appendChild(rl);
+      var lr = el("div", "row");
+      lr.appendChild(btn("Save the look", "primary", function () {
+        api("PATCH", "/" + S.ws.slug + "/theme", { brand: brandSel.value, accent: acc.value.trim(), headline: hl.value, reel_url: rl.value.trim() }).then(function (a) { banner(a.status === 200 ? "Saved. Open Home to see it." : say(a), a.status === 200 ? "ok" : "bad"); if (a.status === 200) open(S.ws.slug); });
+      }));
+      lk.appendChild(lr);
+      m.appendChild(lk);
+
+      // The room's agents switch: off until Kyron turns it on, with his reason.
+      var ag = el("section", "panel"); ag.appendChild(el("h2", null, "Agents in this room"));
+      ag.appendChild(el("p", "sub", S.ws.agents_on ? "On: people here can build and redo the kit with the kit agent." : "Off: no agent runs on this room's information. Turn it on once the partner has said yes to AI, in writing if their contract asks for it."));
+      var why = el("input"); why.type = "text"; why.maxLength = 300; why.value = S.ws.agents_note || ""; why.placeholder = S.ws.agents_on ? "Why you're turning them off" : "Why it's OK now (for example: written OK on file, Dec 20)";
+      ag.appendChild(el("label", "lab", "Your reason (only you see it)")); ag.appendChild(why);
+      var ar = el("div", "row");
+      ar.appendChild(btn(S.ws.agents_on ? "Turn the agents off" : "Turn the agents on", S.ws.agents_on ? "danger" : "primary", function () {
+        api("PATCH", "/" + S.ws.slug + "/agents", { on: !S.ws.agents_on, note: why.value }).then(function (a) { banner(a.status === 200 ? (a.data.workspace.agents_on ? "The agents are on in this room." : "The agents are off in this room.") : say(a), a.status === 200 ? "ok" : "bad"); if (a.status === 200) open(S.ws.slug); });
+      }));
+      ag.appendChild(ar);
+      m.appendChild(ag);
     });
   }
   function linkOut(box, path, email) {
     box.textContent = "";
-    var url = location.origin + path;
+    // On the rooms address (toj-rooms.vercel.app) the link is the short one.
+    var url = location.origin + (location.hostname.indexOf("toj-rooms.") === 0 ? path.replace("/admin/join.html", "/join") : path);
     box.appendChild(el("p", "sub", "The link for " + email + ". It's shown once; copy it now and send it to them yourself."));
     box.appendChild(el("div", "linkbox", url));
     var r = el("div", "row"); r.appendChild(btn("Copy the link", "primary small", function () { copy(url, "Link copied. Send it to " + email + " yourself."); })); box.appendChild(r);

@@ -33,11 +33,29 @@
 //   GET    /api/workspaces/shares             every share, for the Action Queue page
 //   POST   /api/workspaces/:ws/shares         { asks }: share items with it
 //   DELETE /api/workspaces/:ws/shares/:ask
-//   POST   /api/workspaces/:ws/kit/:id/approve
+//   POST   /api/workspaces/:ws/kit/:id/approve   (also puts the kit's checklist
+//                                             and calendar on the plan board)
+//   PATCH  /api/workspaces/:ws/agents         { on, note? }: the room's agents
+//                                             switch (off until Kyron says)
+//   PATCH  /api/workspaces/:ws/theme          { brand, accent?, headline?, reel_url? }:
+//                                             the room's look (054)
+//   GET    /api/workspaces/requests           every room's open requests, for
+//                                             the Action Queue page
+// The room (migration 053), a member of the workspace (or Kyron):
+//   GET   /api/workspaces/:ws/tasks           the plan board
+//   POST  /api/workspaces/:ws/tasks           { title, detail?, side, owner_name?, due? }
+//   PATCH /api/workspaces/:ws/tasks/:id       { …, status? }: done, reopen, drop
+//   GET   /api/workspaces/:ws/requests        requests from the room to Kyron
+//   POST  /api/workspaces/:ws/requests        { title, detail? }
+//   PATCH /api/workspaces/:ws/requests/:id    { status: closed | open }
+//   GET   /api/workspaces/:ws/updates         the room's history (?task= or ?request=
+//                                             for one thread)
+//   POST  /api/workspaces/:ws/updates         { body, task_id?, request_id? }
 //
 // A member's answer is their decision on their item. Anything that sends,
 // spends, merges, deletes or touches consent still waits for Kyron's yes in
-// chat, as on his own queue. Nothing here emails anyone.
+// chat, as on his own queue. Nothing here emails anyone. A new request
+// sends Kyron a phone notification that carries a count, never its words.
 
 "use strict";
 
@@ -59,6 +77,10 @@ const MEMBER_COLS = "id,workspace,email,name,role,status,joined_at";
 const INVITE_COLS = "id,workspace,email,name,role,expires_at,used_at,revoked_at,created_at";
 const RUN_COLS = "id,workspace,kind,section,status,requested_by,note,kit_id,started_at,finished_at";
 const KIT_COLS = "id,workspace,version,intake_id,kit,issues,status,model,requested_by,approved_by,approved_at,created_at";
+const TASK_COLS = "id,workspace,title,detail,side,owner_name,due,status,source,kit_id,kit_ref,note,created_by,created_at,updated_at,done_by,done_at";
+const REQ_COLS = "id,workspace,title,detail,status,raised_by,raised_at,answered_by,answered_at,closed_by,closed_at,updated_at";
+const UPD_COLS = "id,workspace,kind,task_id,request_id,body,author,created_at";
+const push = require("../utils/push");
 
 const notSetUp = (e) => !!e && (e.code === "42P01" || e.code === "PGRST205" || /relation .* does not exist|Could not find the table/i.test(String(e.message || "")));
 function fail(res, e, where) {
@@ -210,6 +232,28 @@ router.get("/shares", signedIn, ownerOnly, safe(async (req, res) => {
   res.json({ shares: s.data || [], workspaces: (w.data || []).map((x) => ({ slug: x.slug, name: x.name, status: x.status })) });
 }));
 
+// Every room's requests that aren't closed, for Kyron's Action Queue page.
+router.get("/requests", signedIn, ownerOnly, safe(async (req, res) => {
+  const sb = db(res);
+  if (!sb) return;
+  const [r, w, m] = await Promise.all([
+    sb.from("workspace_requests").select(REQ_COLS).in("status", ["open", "answered"]).order("raised_at", { ascending: false }).limit(100),
+    sb.from("workspaces").select("slug,name"),
+    sb.from("workspace_members").select("workspace,email,name"),
+  ]);
+  if (r.error) return fail(res, r.error, "all_requests");
+  const wsName = new Map(((w && w.data) || []).map((x) => [x.slug, x.name]));
+  const names = new Map(((m && m.data) || []).map((x) => [x.workspace + " " + x.email, x.name]));
+  const list = (r.data || []).map((x) => ({
+    ...W.viewRequest(x),
+    workspace: x.workspace,
+    workspace_name: wsName.get(x.workspace) || x.workspace,
+    by: staffEmails().has(String(x.raised_by || "").toLowerCase()) ? "Kyron" : names.get(x.workspace + " " + x.raised_by) || "Someone on their team",
+  }));
+  list.sort((a, b) => (a.status === "open" ? 0 : 1) - (b.status === "open" ? 0 : 1) || String(b.raised_at).localeCompare(String(a.raised_at)));
+  res.json({ requests: list, open: list.filter((x) => x.status === "open").length });
+}));
+
 router.post("/", signedIn, ownerOnly, safe(async (req, res) => {
   const sb = db(res);
   if (!sb) return;
@@ -245,7 +289,30 @@ router.get("/:ws", loadWs, safe(async (req, res) => {
   }
   const lastIntake = (intake.data || [])[0] || null;
   const lastKit = (kit.data || [])[0] || null;
+  // The room's plan board and requests (053). Before 053: none.
+  const today = Q.etDate();
+  const plan = { partner: 0, toj: 0, overdue: 0 }, asked = { open: 0, answered: 0 };
+  let rooms = true, homeView = null;
+  const [t, rq, ak] = await Promise.all([
+    sb.from("workspace_tasks").select("id,title,side,owner_name,due,status,source,kit_id,kit_ref").eq("workspace", slug).in("status", ["open", "done"]).limit(1000),
+    sb.from("workspace_requests").select("status").eq("workspace", slug).in("status", ["open", "answered"]),
+    sb.from("workspace_kits").select("id,version,kit,approved_at").eq("workspace", slug).eq("status", "approved").limit(1),
+  ]);
+  if (ak.error) return fail(res, ak.error, "overview_kit");
+  if (t.error || rq.error) {
+    if (!notSetUp(t.error || rq.error)) return fail(res, t.error || rq.error, "overview_room");
+    rooms = false;
+  } else {
+    for (const x of t.data || []) if (x.status === "open") { plan[x.side === "toj" ? "toj" : "partner"]++; if (x.due && x.due < today) plan.overdue++; }
+    for (const x of rq.data || []) asked[x.status]++;
+    homeView = homeOf(t.data || [], (ak.data || [])[0] || null, today);
+  }
+  const campaign = lastIntake && lastIntake.answers && typeof lastIntake.answers.campaign === "string" ? W.clean(lastIntake.answers.campaign, 80) : null;
   res.json({
+    tasks: plan,
+    requests: asked,
+    rooms,
+    home: homeView ? { ...homeView, campaign } : { campaign },
     workspace: W.viewWorkspace(req.ws),
     role: req.wsRole,
     can_act: W.canAct(req.wsRole),
@@ -260,6 +327,50 @@ router.get("/:ws", loadWs, safe(async (req, res) => {
   });
 }));
 
+// What the room's home shows (the client template): the plan's numbers, this
+// week's tasks, and the approved kit's posts ("drops") with how each stands.
+function homeOf(tasks, kit, today) {
+  const open = tasks.filter((x) => x.status === "open");
+  const done = tasks.filter((x) => x.status === "done").length;
+  const soon = W.addDays(today, 7);
+  const byDue = (a, b) => String(a.due || "9999").localeCompare(String(b.due || "9999"));
+  const dueSoon = open.filter((x) => x.due && x.due <= soon).sort(byDue);
+  const week = (dueSoon.length ? dueSoon : open.slice().sort(byDue)).slice(0, 3).map((x) => ({ title: x.title, side: x.side, owner_name: x.owner_name || null, due: x.due || null, overdue: !!x.due && x.due < today, source: x.source }));
+  const next = open.filter((x) => x.due && x.due >= today).sort(byDue)[0] || null;
+  const daysTo = next ? Math.round((Date.parse(next.due + "T12:00:00Z") - Date.parse(today + "T12:00:00Z")) / 864e5) : null;
+  let drops = [], weekNo = null, weeks = null;
+  const cal = kit && kit.kit && Array.isArray(kit.kit.calendar) ? kit.kit.calendar : [];
+  if (kit && cal.length) {
+    const mine = new Map(tasks.filter((x) => x.kit_id === kit.id).map((x) => [x.kit_ref, x]));
+    cal.slice(0, 12).forEach((w, i) => (Array.isArray(w && w.pieces) ? w.pieces : []).slice(0, 5).forEach((p, j) => {
+      const what = W.clean(p && p.what, 80);
+      if (!what) return;
+      const task = mine.get("calendar:" + i + ":" + j);
+      const status = task ? (task.status === "done" ? "done" : task.due && task.due < today ? "late" : task.due && task.due <= soon ? "now" : "next") : "next";
+      drops.push({ week: Number(w && w.week) || i + 1, what, channel: W.clean(p && p.channel, 40) || null, status });
+    }));
+    const first = drops.findIndex((d) => d.status !== "done");
+    const at = first < 0 ? Math.max(0, drops.length - 4) : Math.max(0, first - 1);
+    drops = drops.slice(at, at + 4);
+    weeks = Math.max(...cal.map((w, i) => Number(w && w.week) || i + 1));
+    if (kit.approved_at) weekNo = Math.min(weeks, Math.max(1, Math.floor((Date.parse(today + "T12:00:00Z") - Date.parse(String(kit.approved_at).slice(0, 10) + "T12:00:00Z")) / (7 * 864e5)) + 1));
+  }
+  return { done, total: done + open.length, next_due: next ? next.due : null, days_to_next: daysTo, week, drops, week_no: weekNo, weeks };
+}
+
+// ── Kyron: the room's look (054) ─────────────────────────────────────────
+router.patch("/:ws/theme", loadWs, ownerOnly, safe(async (req, res) => {
+  const input = W.themeInput(req.body, req.ws);
+  if (input.error) return res.status(400).json({ error: input.error });
+  const now = new Date().toISOString();
+  const { error } = await req.sb.from("workspaces").update({ theme: input.value, updated_at: now }).eq("slug", req.ws.slug);
+  if (error) {
+    if (error.code === "42703" || /theme/.test(String(error.message || ""))) return res.status(503).json({ error: "theme_not_set_up" });
+    return fail(res, error, "theme");
+  }
+  res.json({ workspace: W.viewWorkspace({ ...req.ws, theme: input.value, role: "owner" }) });
+}));
+
 router.patch("/:ws", loadWs, ownerOnly, safe(async (req, res) => {
   const input = W.workspaceInput(req.body, { partial: true });
   if (input.error) return res.status(400).json({ error: input.error });
@@ -267,7 +378,7 @@ router.patch("/:ws", loadWs, ownerOnly, safe(async (req, res) => {
   if (!Object.keys(input.value).length) return res.status(400).json({ error: "nothing_to_change" });
   const { data, error } = await req.sb.from("workspaces").update({ ...input.value, updated_at: new Date().toISOString() }).eq("slug", req.ws.slug).select("slug,name,kind,feeds,status");
   if (error) return fail(res, error, "update");
-  res.json({ workspace: W.viewWorkspace({ ...data[0], role: "owner" }) });
+  res.json({ workspace: W.viewWorkspace({ ...data[0], agents_on: req.ws.agents_on, agents_note: req.ws.agents_note, theme: req.ws.theme, role: "owner" }) });
 }));
 
 // ── The shared queue ────────────────────────────────────────────────────
@@ -443,6 +554,8 @@ async function feedFacts(sb, ws) {
 }
 async function startRun(req, res, kind, section, work) {
   const sb = req.sb, slug = req.ws.slug;
+  // No agent runs in a room until Kyron switches its agents on (053).
+  if (req.ws.agents_on !== true) return res.status(409).json({ error: "agents_off" });
   if (!K.configured()) return res.status(503).json({ error: "ai_not_configured" });
   const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
   const { data: recent, error: rErr } = await sb.from("workspace_runs").select(RUN_COLS).eq("workspace", slug).gte("started_at", since);
@@ -501,15 +614,205 @@ router.post("/:ws/kit/section", loadWs, actor, safe(async (req, res) => {
 }));
 router.post("/:ws/kit/:id/approve", loadWs, ownerOnly, safe(async (req, res) => {
   const id = String(req.params.id);
-  const { data: k, error } = await req.sb.from("workspace_kits").select("id,version,status").eq("workspace", req.ws.slug).eq("id", id).maybeSingle();
+  const { data: k, error } = await req.sb.from("workspace_kits").select("id,version,status,kit").eq("workspace", req.ws.slug).eq("id", id).maybeSingle();
   if (error) return fail(res, error, "approve");
   if (!k) return res.status(404).json({ error: "not_found" });
-  if (k.status === "approved") return res.json({ approved: true });
+  if (k.status === "approved") return res.json({ approved: true, tasks_added: 0 });
   const now = new Date().toISOString();
   await req.sb.from("workspace_kits").update({ status: "replaced" }).eq("workspace", req.ws.slug).eq("status", "approved");
   const { error: e2 } = await req.sb.from("workspace_kits").update({ status: "approved", approved_by: W.emailOf(req), approved_at: now }).eq("id", id);
   if (e2) return fail(res, e2, "approve_update");
-  res.json({ approved: true });
+  const added = await kitToPlan(req, k);
+  if (added.error) return fail(res, added.error, "approve_plan");
+  res.json({ approved: true, tasks_added: added.count, tasks_dropped: added.dropped });
+}));
+
+// The approved kit's checklist and calendar go on the plan board, once per
+// line. Open tasks from an older kit are dropped (not deleted): the newer kit
+// replaces them. Tasks people added by hand stay as they are.
+async function kitToPlan(req, k) {
+  const sb = req.sb, slug = req.ws.slug, me = W.emailOf(req), now = new Date().toISOString();
+  const wanted = W.tasksFromKit(k.kit, Q.etDate());
+  const { data: have, error } = await sb.from("workspace_tasks").select("id,kit_id,kit_ref,status,source").eq("workspace", slug).eq("source", "kit");
+  if (error) return notSetUp(error) ? { count: 0, dropped: 0 } : { error };
+  const mine = new Set((have || []).filter((t) => t.kit_id === k.id).map((t) => t.kit_ref));
+  const fresh = wanted.filter((t) => !mine.has(t.kit_ref)).map((t) => ({ ...t, workspace: slug, status: "open", source: "kit", kit_id: k.id, created_by: me, created_at: now, updated_at: now }));
+  if (fresh.length) {
+    const { error: e1 } = await sb.from("workspace_tasks").insert(fresh);
+    if (e1) return { error: e1 };
+  }
+  const older = (have || []).filter((t) => t.kit_id !== k.id && t.status === "open").map((t) => t.id);
+  if (older.length) {
+    const { error: e2 } = await sb.from("workspace_tasks").update({ status: "dropped", note: "Replaced by kit v" + k.version, updated_at: now }).in("id", older).eq("status", "open");
+    if (e2) return { error: e2 };
+  }
+  await record(sb, slug, me, "Approved kit v" + k.version + (fresh.length ? "; " + fresh.length + (fresh.length === 1 ? " task" : " tasks") + " added to the plan." : "."));
+  return { count: fresh.length, dropped: older.length };
+}
+
+// ── The room's history ──────────────────────────────────────────────────
+// What the app did, in plain words, written as an event. A failure here never
+// stops the change it describes.
+async function record(sb, slug, author, body, ids = {}) {
+  try {
+    const { error } = await sb.from("workspace_updates").insert({ workspace: slug, kind: "event", body: String(body).slice(0, 2000), author: author || null, task_id: ids.task_id || null, request_id: ids.request_id || null, created_at: new Date().toISOString() });
+    if (error && !notSetUp(error)) console.warn("[workspaces] history:", error.message);
+  } catch (e) {
+    console.warn("[workspaces] history:", e && e.message);
+  }
+}
+// Who did something, in words the room may see: never an email address.
+async function namesOf(sb, slug) {
+  const { data } = await sb.from("workspace_members").select("email,name").eq("workspace", slug);
+  return new Map((data || []).map((m) => [m.email, m.name || "Someone on the team"]));
+}
+function who(email, req, names) {
+  const e = String(email || "").toLowerCase();
+  if (!e) return null;
+  if (e === W.emailOf(req)) return "You";
+  if (staffEmails().has(e)) return "Kyron";
+  return names.get(e) || "Kyron's team";
+}
+const quoted = (t) => "“" + String(t).slice(0, 160) + "”";
+
+// ── Kyron: the room's agents switch ─────────────────────────────────────
+router.patch("/:ws/agents", loadWs, ownerOnly, safe(async (req, res) => {
+  const b = req.body || {};
+  if (typeof b.on !== "boolean") return res.status(400).json({ error: "invalid_switch" });
+  const note = W.clean(b.note, 300) || null;
+  const now = new Date().toISOString();
+  const { data, error } = await req.sb.from("workspaces").update({ agents_on: b.on, agents_note: note, agents_changed_by: W.emailOf(req), agents_changed_at: now, updated_at: now }).eq("slug", req.ws.slug).select("slug,name,kind,feeds,status,agents_on,agents_note");
+  if (error) return fail(res, error, "agents");
+  // The reason stays Kyron's; the room sees only that it changed.
+  await record(req.sb, req.ws.slug, W.emailOf(req), b.on ? "Turned the agents on in this room." : "Turned the agents off in this room.");
+  res.json({ workspace: W.viewWorkspace({ ...data[0], theme: req.ws.theme, role: "owner" }) });
+}));
+
+// ── The plan board ──────────────────────────────────────────────────────
+router.get("/:ws/tasks", loadWs, safe(async (req, res) => {
+  const { data, error } = await req.sb.from("workspace_tasks").select(TASK_COLS).eq("workspace", req.ws.slug).order("created_at", { ascending: true }).limit(500);
+  if (error) return fail(res, error, "tasks");
+  const today = Q.etDate();
+  const names = await namesOf(req.sb, req.ws.slug);
+  const list = (data || []).map((t) => ({ ...W.viewTask(t, today), by: who(t.created_by, req, names), mine: String(t.created_by || "").toLowerCase() === W.emailOf(req) }));
+  const rank = (t) => ({ open: 0, done: 1, dropped: 2 }[t.status] ?? 3);
+  list.sort((a, b) => rank(a) - rank(b) || (a.status === "open" ? String(a.due || "9999").localeCompare(String(b.due || "9999")) : String(b.done_at || b.updated_at || "").localeCompare(String(a.done_at || a.updated_at || ""))));
+  res.json({ tasks: list, today, can_act: W.canAct(req.wsRole), owner: req.wsRole === "owner" });
+}));
+router.post("/:ws/tasks", loadWs, actor, safe(async (req, res) => {
+  const input = W.taskInput(req.body);
+  if (input.error) return res.status(400).json({ error: input.error });
+  const now = new Date().toISOString();
+  const { data, error } = await req.sb.from("workspace_tasks").insert({ ...input.value, workspace: req.ws.slug, status: "open", source: "manual", created_by: W.emailOf(req), created_at: now, updated_at: now }).select(TASK_COLS).single();
+  if (error) return fail(res, error, "task_add");
+  await record(req.sb, req.ws.slug, W.emailOf(req), "Added a task: " + quoted(data.title), { task_id: data.id });
+  res.status(201).json({ task: { ...W.viewTask(data, Q.etDate()), by: "You", mine: true } });
+}));
+router.patch("/:ws/tasks/:id", loadWs, actor, safe(async (req, res) => {
+  const input = W.taskInput(req.body, { partial: true });
+  if (input.error) return res.status(400).json({ error: input.error });
+  if (!Object.keys(input.value).length) return res.status(400).json({ error: "nothing_to_change" });
+  const { data: t, error } = await req.sb.from("workspace_tasks").select(TASK_COLS).eq("workspace", req.ws.slug).eq("id", String(req.params.id)).maybeSingle();
+  if (error) return fail(res, error, "task");
+  if (!t) return res.status(404).json({ error: "not_found" });
+  const me = W.emailOf(req), now = new Date().toISOString();
+  // Dropping a task is for Kyron or whoever added it.
+  if (input.value.status === "dropped" && req.wsRole !== "owner" && String(t.created_by || "").toLowerCase() !== me) return res.status(403).json({ error: "not_your_task" });
+  const patch = { ...input.value, updated_at: now };
+  if (input.value.status === "done" && t.status !== "done") Object.assign(patch, { done_by: me, done_at: now });
+  if (input.value.status === "open" && t.status !== "open") Object.assign(patch, { done_by: null, done_at: null, note: null });
+  const { data, error: e2 } = await req.sb.from("workspace_tasks").update(patch).eq("id", t.id).eq("workspace", req.ws.slug).select(TASK_COLS);
+  if (e2) return fail(res, e2, "task_update");
+  if (input.value.status && input.value.status !== t.status) {
+    await record(req.sb, req.ws.slug, me, ({ done: "Marked done: ", open: "Reopened: ", dropped: "Dropped: " }[input.value.status]) + quoted(t.title), { task_id: t.id });
+  }
+  res.json({ task: W.viewTask(data[0], Q.etDate()) });
+}));
+
+// ── Requests to Kyron ───────────────────────────────────────────────────
+router.notify = (emails, payload) => push.notify(emails, payload);
+router.get("/:ws/requests", loadWs, safe(async (req, res) => {
+  const { data, error } = await req.sb.from("workspace_requests").select(REQ_COLS).eq("workspace", req.ws.slug).order("raised_at", { ascending: false }).limit(200);
+  if (error) return fail(res, error, "requests");
+  const names = await namesOf(req.sb, req.ws.slug);
+  const list = (data || []).map((r) => ({ ...W.viewRequest(r), by: who(r.raised_by, req, names), mine: String(r.raised_by || "").toLowerCase() === W.emailOf(req) }));
+  const rank = (r) => ({ open: 0, answered: 1, closed: 2 }[r.status] ?? 3);
+  list.sort((a, b) => rank(a) - rank(b) || String(b.raised_at).localeCompare(String(a.raised_at)));
+  res.json({ requests: list, can_act: W.canAct(req.wsRole), owner: req.wsRole === "owner" });
+}));
+router.post("/:ws/requests", loadWs, actor, safe(async (req, res) => {
+  const input = W.requestInput(req.body);
+  if (input.error) return res.status(400).json({ error: input.error });
+  const now = new Date().toISOString(), me = W.emailOf(req);
+  const { data, error } = await req.sb.from("workspace_requests").insert({ ...input.value, workspace: req.ws.slug, status: "open", raised_by: me, raised_at: now, updated_at: now }).select(REQ_COLS).single();
+  if (error) return fail(res, error, "request_add");
+  await record(req.sb, req.ws.slug, me, "Raised a request: " + quoted(data.title), { request_id: data.id });
+  if (req.wsRole !== "owner") {
+    // Kyron's phone: a count and a link, never the room's name or the words.
+    const { data: open } = await req.sb.from("workspace_requests").select("id").eq("status", "open");
+    const n = (open || []).length || 1;
+    Promise.resolve()
+      .then(() => router.notify([...staffEmails()], { title: "A campaign room sent a request", body: n === 1 ? "1 request is waiting for you." : n + " requests are waiting for you.", url: "/admin/action-queue.html#rooms", tag: "workspace-requests" }))
+      .catch((e) => console.warn("[workspaces] request push:", e && e.message));
+  }
+  res.status(201).json({ request: { ...W.viewRequest(data), by: "You", mine: true } });
+}));
+router.patch("/:ws/requests/:id", loadWs, actor, safe(async (req, res) => {
+  const status = req.body && req.body.status;
+  if (!["closed", "open"].includes(status)) return res.status(400).json({ error: "invalid_status" });
+  const { data: r, error } = await req.sb.from("workspace_requests").select(REQ_COLS).eq("workspace", req.ws.slug).eq("id", String(req.params.id)).maybeSingle();
+  if (error) return fail(res, error, "request");
+  if (!r) return res.status(404).json({ error: "not_found" });
+  if (r.status === status) return res.json({ request: W.viewRequest(r) });
+  const me = W.emailOf(req), now = new Date().toISOString();
+  const patch = status === "closed" ? { status, closed_by: me, closed_at: now, updated_at: now } : { status: "open", closed_by: null, closed_at: null, updated_at: now };
+  const { data, error: e2 } = await req.sb.from("workspace_requests").update(patch).eq("id", r.id).eq("workspace", req.ws.slug).select(REQ_COLS);
+  if (e2) return fail(res, e2, "request_update");
+  await record(req.sb, req.ws.slug, me, (status === "closed" ? "Closed the request " : "Reopened the request ") + quoted(r.title), { request_id: r.id });
+  res.json({ request: W.viewRequest(data[0]) });
+}));
+
+// ── Updates: notes and comments ─────────────────────────────────────────
+router.get("/:ws/updates", loadWs, safe(async (req, res) => {
+  let q = req.sb.from("workspace_updates").select(UPD_COLS).eq("workspace", req.ws.slug);
+  const thread = req.query.task ? ["task_id", String(req.query.task)] : req.query.request ? ["request_id", String(req.query.request)] : null;
+  if (thread) q = q.eq(thread[0], thread[1]);
+  const { data, error } = await q.order("created_at", { ascending: !!thread }).limit(thread ? 200 : 100);
+  if (error) return fail(res, error, "updates");
+  const names = await namesOf(req.sb, req.ws.slug);
+  res.json({ updates: (data || []).map((u) => ({ ...W.viewUpdate(u), by: who(u.author, req, names) })), can_act: W.canAct(req.wsRole) });
+}));
+router.post("/:ws/updates", loadWs, actor, safe(async (req, res) => {
+  const input = W.noteInput(req.body);
+  if (input.error) return res.status(400).json({ error: input.error });
+  const sb = req.sb, slug = req.ws.slug, me = W.emailOf(req), now = new Date().toISOString();
+  const v = input.value;
+  // A comment belongs to a task or request in this room; anything else is "not found".
+  let reqRow = null;
+  if (v.task_id) {
+    const { data, error } = await sb.from("workspace_tasks").select("id").eq("workspace", slug).eq("id", v.task_id).maybeSingle();
+    if (error) return fail(res, error, "comment_task");
+    if (!data) return res.status(404).json({ error: "not_found" });
+  }
+  if (v.request_id) {
+    const { data, error } = await sb.from("workspace_requests").select(REQ_COLS).eq("workspace", slug).eq("id", v.request_id).maybeSingle();
+    if (error) return fail(res, error, "comment_request");
+    if (!data) return res.status(404).json({ error: "not_found" });
+    reqRow = data;
+  }
+  const kind = v.task_id || v.request_id ? "comment" : "note";
+  const { data, error } = await sb.from("workspace_updates").insert({ workspace: slug, kind, body: v.body, task_id: v.task_id, request_id: v.request_id, author: me, created_at: now }).select(UPD_COLS).single();
+  if (error) return fail(res, error, "note");
+  // A reply from Kyron answers the request; one from the room puts it back
+  // with him. A closed request stays closed until someone reopens it.
+  if (reqRow && reqRow.status !== "closed") {
+    const patch = req.wsRole === "owner" ? { status: "answered", answered_by: me, answered_at: now, updated_at: now } : { status: "open", updated_at: now };
+    if (patch.status !== reqRow.status || req.wsRole === "owner") {
+      const { error: e2 } = await sb.from("workspace_requests").update(patch).eq("id", reqRow.id).eq("workspace", slug);
+      if (e2) return fail(res, e2, "request_reply");
+    }
+  }
+  res.status(201).json({ update: { ...W.viewUpdate(data), by: "You" } });
 }));
 
 // ── Runs, feeds, members ────────────────────────────────────────────────

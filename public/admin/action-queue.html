@@ -231,6 +231,12 @@
     </div>
 
     <div class="col">
+      <section class="panel" id="rooms" aria-labelledby="rooms-h" hidden>
+        <h2 id="rooms-h">From your rooms</h2>
+        <p class="sub">Requests the campaign rooms sent you. Answer each one in its room; they aren't Action Queue items, and no agent answers them.</p>
+        <div id="rooms-list" style="margin-top:12px"></div>
+      </section>
+
       <section class="panel" aria-labelledby="side-h">
         <h2 id="side-h">Parked and FYI</h2>
         <p class="sub">Parked items come back on their date. FYI needs nothing from you.</p>
@@ -326,8 +332,27 @@
       S.shares = { by: by, workspaces: d.workspaces || [] };
     }, function () { S.shares = null; });
   }
+  // Requests from the campaign rooms (routes/workspaces.js, migration 053).
+  // Kyron only; before 053, or with none open, the panel stays hidden.
+  function loadRooms() {
+    return fetch("/api/workspaces/requests", { credentials: "same-origin" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      var box = document.getElementById("rooms"), list = document.getElementById("rooms-list");
+      var items = (d && d.requests) || [];
+      list.textContent = "";
+      box.hidden = !items.length;
+      items.forEach(function (x) {
+        var a = el("a", null); a.href = "/admin/workspace.html?tab=requests#" + encodeURIComponent(x.workspace); a.style.display = "block"; a.style.padding = "8px 0"; a.style.borderTop = "1px solid var(--line)"; a.style.textDecoration = "none"; a.style.color = "inherit";
+        var top = el("div", "sub", x.workspace_name + " · " + (x.status === "open" ? "waiting on you" : "you answered") + " · " + fmt(x.raised_at));
+        a.appendChild(top);
+        a.appendChild(el("div", null, x.title));
+        list.appendChild(a);
+      });
+      if (location.hash === "#rooms" && items.length) box.scrollIntoView();
+    }, function () {});
+  }
   function load() {
     loadShares();
+    loadRooms();
     var calls = [api("GET", ""), api("GET", "/health")];
     if (S.view === "all") calls.push(api("GET", "/items"));
     return Promise.all(calls).then(function (rs) {
