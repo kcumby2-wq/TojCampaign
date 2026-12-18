@@ -4,7 +4,7 @@ Each campaign Kyron runs or supports gets its own corner of the TOJ admin: a **w
 
 - Page: `/admin/workspace.html` (and `/admin/join.html` for invite links)
 - API: `routes/workspaces.js`, rules in `utils/workspaces.js`, the kit agent in `utils/workspace-kit.js`
-- Database: migrations `052_workspaces.sql` and `053_workspace_rooms.sql` (the room: plan board, requests, updates, agents switch)
+- Database: migrations `052_workspaces.sql`, `053_workspace_rooms.sql` (the room: plan board, requests, updates, agents switch) and `054_workspace_theme.sql` (the room's look)
 
 ## What a workspace has
 
@@ -62,6 +62,28 @@ What turns a workspace from a page Kyron shares into a place both sides work.
 - **The agents switch** (`workspaces.agents_on`). Off for every room until Kyron turns it on in Team & settings, with a reason only he sees. While it's off, building or redoing a kit answers `409 agents_off` and nothing reaches a model. Turn it on only once the partner has agreed to AI, in writing where their contract asks for it (Pylon's does).
 - Every text in the room is trimmed, capped and has emails and phone numbers removed before it's saved. No athlete names.
 - Before 053 is applied, the room still opens: the new tabs stay hidden and the agents run as they did.
+
+## The room's look (migration 054)
+
+The room's Home is the client template: big type and results first, in the
+spirit of a social content agency's site, built from the room's own data.
+
+- **Top:** the campaign's name and week ("Week 2 of 6", counted from the day the kit was approved), a headline, how long until the next due date, and the client's latest cut beside it.
+- **Four numbers:** tasks done out of all of them, open on your side, days to the next due date, and requests open. Every number comes from the room; nothing is typed in.
+- **This week:** up to three open tasks due in the next seven days, each marked as your side or the other side.
+- **The drops:** the approved kit's week-by-week posts, each Done, This week, Late or Up next, from its task on the plan.
+- **Ask Kyron:** a bar that sends the room to Requests. The intake, kit, queue and agents sit under *The basics*.
+
+Kyron sets each room's look in Team & settings → The room's look (`PATCH /api/workspaces/:ws/theme`), all optional:
+
+| Setting | What it does | Rules |
+|---|---|---|
+| How the room is named | "The campaign's name only" (default) or "TOJ x the campaign" | A room that shows Pylon stops keeps the campaign's name only; the server refuses TOJ there |
+| Accent color | The room's buttons, numbers and highlights | `#rrggbb`, light enough for dark text on it; TOJ gold when empty |
+| Headline | The big line on Home | Up to 80 characters; contacts removed. Default: the name, then "One room. One plan." |
+| Latest cut | The client's newest reel | An https link. An `.mp4`, `.webm` or `.mov` plays muted on a loop; any other link opens in a new tab. Adults only |
+
+Before 054 is applied, every room shows the default look.
 
 ## Setting one up
 

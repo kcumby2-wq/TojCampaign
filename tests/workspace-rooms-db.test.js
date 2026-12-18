@@ -1,4 +1,4 @@
-// Migration 053 in a real Postgres: the plan board, requests and the room's
+// Migrations 053 and 054 in a real Postgres: the plan board, requests and the room's
 // history keep their rules, nothing in them can point at another room's row
 // by accident, and the agents switch starts off. Made-up data only.
 //
@@ -38,6 +38,7 @@ before(async () => {
   await pool.query(file("052_workspaces.sql"));
   await q(`insert into workspaces (slug, name, kind) values ('partner', 'Partner Co', 'partner')`);
   for (let i = 0; i < 2; i++) await pool.query(file("053_workspace_rooms.sql")); // safe to run twice
+  for (let i = 0; i < 2; i++) await pool.query(file("054_workspace_theme.sql"));
 });
 after(async () => {
   if (pool) await pool.end();
@@ -82,4 +83,12 @@ test("the new tables are for the server alone", async () => {
   assert.deepEqual(pol.map((p) => [p.tablename, p.roles]), [["workspace_requests", "{service_role}"], ["workspace_tasks", "{service_role}"], ["workspace_updates", "{service_role}"]]);
   const rls = await q(`select relname, relrowsecurity from pg_class where relnamespace = $1::regnamespace and relname in ('workspace_tasks', 'workspace_requests', 'workspace_updates') order by relname`, [S]);
   assert.ok(rls.length === 3 && rls.every((r) => r.relrowsecurity));
+});
+
+test("each room's look starts empty and stays a small object (054)", async () => {
+  const rows = await q(`select slug, theme from workspaces order by slug`);
+  assert.ok(rows.length && rows.every((r) => JSON.stringify(r.theme) === "{}"));
+  await q(`update workspaces set theme = '{"brand":"toj","accent":"#c89848"}' where slug = 'partner'`);
+  await refused(`update workspaces set theme = '[]' where slug = 'partner'`, [], /workspaces_theme_chk/);
+  await refused(`update workspaces set theme = jsonb_build_object('headline', repeat('x', 3000)) where slug = 'partner'`, [], /workspaces_theme_chk/);
 });
