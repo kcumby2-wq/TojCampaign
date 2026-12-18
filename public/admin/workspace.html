@@ -996,8 +996,8 @@
   }
   function linkOut(box, path, email) {
     box.textContent = "";
-    // On the rooms address (rooms.tojcampaign.com) the link is the short one.
-    var url = location.origin + (location.hostname.indexOf("rooms.") === 0 ? path.replace("/admin/join.html", "/join") : path);
+    // On the rooms address (toj-rooms.vercel.app) the link is the short one.
+    var url = location.origin + (location.hostname.indexOf("toj-rooms.") === 0 ? path.replace("/admin/join.html", "/join") : path);
     box.appendChild(el("p", "sub", "The link for " + email + ". It's shown once; copy it now and send it to them yourself."));
     box.appendChild(el("div", "linkbox", url));
     var r = el("div", "row"); r.appendChild(btn("Copy the link", "primary small", function () { copy(url, "Link copied. Send it to " + email + " yourself."); })); box.appendChild(r);
