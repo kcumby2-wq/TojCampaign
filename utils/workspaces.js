@@ -84,9 +84,12 @@ function missing(answers) {
 // The workspaces a signed-in person may open, with their role in each.
 // Staff (Kyron) gets every workspace as owner.
 // Before migration 053 there is no agents switch: the agents run as they did.
-const WS_COLS = "slug,name,kind,feeds,status,agents_on,agents_note";
+// Newest columns first; an older database (before 054 or 053) falls back to
+// what it has. Before 053 there is no agents switch: the agents run as they did.
+const WS_COLS = "slug,name,kind,feeds,status,agents_on,agents_note,theme";
+const WS_COLS_053 = "slug,name,kind,feeds,status,agents_on,agents_note";
 const WS_COLS_052 = "slug,name,kind,feeds,status";
-const noSwitch = (e) => !!e && (e.code === "42703" || /agents_(on|note)/.test(String(e.message || "")));
+const missingCol = (e) => !!e && (e.code === "42703" || /agents_(on|note)|theme/.test(String(e.message || "")));
 async function workspacesWhere(sb, slugs) {
   const q = (cols) => {
     let b = sb.from("workspaces").select(cols);
@@ -94,12 +97,60 @@ async function workspacesWhere(sb, slugs) {
     return b.order("name");
   };
   let r = await q(WS_COLS);
-  if (r.error && noSwitch(r.error)) {
+  if (r.error && missingCol(r.error)) r = await q(WS_COLS_053);
+  if (r.error && missingCol(r.error)) {
     r = await q(WS_COLS_052);
     if (!r.error) r.data = (r.data || []).map((w) => ({ ...w, agents_on: true, agents_note: null }));
   }
   if (r.error) throw r.error;
   return r.data || [];
+}
+
+// ── The room's look (migration 054) ─────────────────────────────────────
+const BRANDS = Object.freeze({ campaign: "The campaign's name only", toj: "TOJ x the campaign" });
+// Dark text sits on the accent, so it has to be light enough to read.
+function luminance(hex) {
+  const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)));
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+}
+function reelOk(u) {
+  try {
+    const x = new URL(String(u));
+    return x.protocol === "https:" && !x.username && !x.password && String(u).length <= 500;
+  } catch {
+    return false;
+  }
+}
+function themeInput(body, ws) {
+  const b = body && typeof body === "object" && !Array.isArray(body) ? body : {};
+  const out = {};
+  const brand = b.brand || "campaign";
+  if (!BRANDS[brand]) return { error: "invalid_brand" };
+  // Pylon's people never see TOJ: a room that shows Pylon stops keeps the campaign's name.
+  if (brand === "toj" && ws && (ws.feeds || []).includes("pylon_events")) return { error: "pylon_campaign_name_only" };
+  out.brand = brand;
+  if (b.accent) {
+    const a = String(b.accent).trim().toLowerCase();
+    if (!/^#[0-9a-f]{6}$/.test(a)) return { error: "invalid_accent" };
+    if (luminance(a) < 0.18) return { error: "accent_too_dark" };
+    out.accent = a;
+  }
+  if (b.headline) out.headline = text(b.headline, 80) || undefined;
+  if (b.reel_url) {
+    if (!reelOk(b.reel_url)) return { error: "invalid_reel" };
+    out.reel_url = String(b.reel_url).trim();
+  }
+  Object.keys(out).forEach((k) => out[k] === undefined && delete out[k]);
+  return { value: out };
+}
+function viewTheme(t) {
+  const x = t && typeof t === "object" && !Array.isArray(t) ? t : {};
+  return {
+    brand: BRANDS[x.brand] ? x.brand : "campaign",
+    accent: /^#[0-9a-f]{6}$/.test(x.accent || "") ? x.accent : null,
+    headline: typeof x.headline === "string" ? x.headline.slice(0, 80) : null,
+    reel_url: reelOk(x.reel_url) ? x.reel_url : null,
+  };
 }
 async function access(sb, req) {
   const email = emailOf(req);
@@ -121,7 +172,7 @@ const canAct = (role) => role === "owner" || role === "lead" || role === "member
 
 // ── Views ───────────────────────────────────────────────────────────────
 function viewWorkspace(w) {
-  return { slug: w.slug, name: w.name, kind: w.kind, kind_label: KINDS[w.kind] || w.kind, feeds: (w.feeds || []).filter((f) => FEEDS[f]), status: w.status, role: w.role || null, agents_on: w.agents_on === true, agents_note: w.role === "owner" ? w.agents_note || null : null };
+  return { slug: w.slug, name: w.name, kind: w.kind, kind_label: KINDS[w.kind] || w.kind, feeds: (w.feeds || []).filter((f) => FEEDS[f]), status: w.status, role: w.role || null, agents_on: w.agents_on === true, agents_note: w.role === "owner" ? w.agents_note || null : null, theme: viewTheme(w.theme) };
 }
 function viewMember(m) {
   return { id: m.id, email: m.email, name: m.name || null, role: m.role, status: m.status, joined_at: m.joined_at };
@@ -304,6 +355,9 @@ module.exports = {
   workspaceInput,
   inviteInput,
   SIDES,
+  BRANDS,
+  themeInput,
+  viewTheme,
   realDay,
   addDays,
   taskInput,

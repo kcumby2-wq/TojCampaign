@@ -37,6 +37,8 @@
 //                                             and calendar on the plan board)
 //   PATCH  /api/workspaces/:ws/agents         { on, note? }: the room's agents
 //                                             switch (off until Kyron says)
+//   PATCH  /api/workspaces/:ws/theme          { brand, accent?, headline?, reel_url? }:
+//                                             the room's look (054)
 //   GET    /api/workspaces/requests           every room's open requests, for
 //                                             the Action Queue page
 // The room (migration 053), a member of the workspace (or Kyron):
@@ -290,22 +292,27 @@ router.get("/:ws", loadWs, safe(async (req, res) => {
   // The room's plan board and requests (053). Before 053: none.
   const today = Q.etDate();
   const plan = { partner: 0, toj: 0, overdue: 0 }, asked = { open: 0, answered: 0 };
-  let rooms = true;
-  const [t, rq] = await Promise.all([
-    sb.from("workspace_tasks").select("side,due,status").eq("workspace", slug).eq("status", "open"),
+  let rooms = true, homeView = null;
+  const [t, rq, ak] = await Promise.all([
+    sb.from("workspace_tasks").select("id,title,side,owner_name,due,status,source,kit_id,kit_ref").eq("workspace", slug).in("status", ["open", "done"]).limit(1000),
     sb.from("workspace_requests").select("status").eq("workspace", slug).in("status", ["open", "answered"]),
+    sb.from("workspace_kits").select("id,version,kit,approved_at").eq("workspace", slug).eq("status", "approved").limit(1),
   ]);
+  if (ak.error) return fail(res, ak.error, "overview_kit");
   if (t.error || rq.error) {
     if (!notSetUp(t.error || rq.error)) return fail(res, t.error || rq.error, "overview_room");
     rooms = false;
   } else {
-    for (const x of t.data || []) { plan[x.side === "toj" ? "toj" : "partner"]++; if (x.due && x.due < today) plan.overdue++; }
+    for (const x of t.data || []) if (x.status === "open") { plan[x.side === "toj" ? "toj" : "partner"]++; if (x.due && x.due < today) plan.overdue++; }
     for (const x of rq.data || []) asked[x.status]++;
+    homeView = homeOf(t.data || [], (ak.data || [])[0] || null, today);
   }
+  const campaign = lastIntake && lastIntake.answers && typeof lastIntake.answers.campaign === "string" ? W.clean(lastIntake.answers.campaign, 80) : null;
   res.json({
     tasks: plan,
     requests: asked,
     rooms,
+    home: homeView ? { ...homeView, campaign } : { campaign },
     workspace: W.viewWorkspace(req.ws),
     role: req.wsRole,
     can_act: W.canAct(req.wsRole),
@@ -320,6 +327,50 @@ router.get("/:ws", loadWs, safe(async (req, res) => {
   });
 }));
 
+// What the room's home shows (the client template): the plan's numbers, this
+// week's tasks, and the approved kit's posts ("drops") with how each stands.
+function homeOf(tasks, kit, today) {
+  const open = tasks.filter((x) => x.status === "open");
+  const done = tasks.filter((x) => x.status === "done").length;
+  const soon = W.addDays(today, 7);
+  const byDue = (a, b) => String(a.due || "9999").localeCompare(String(b.due || "9999"));
+  const dueSoon = open.filter((x) => x.due && x.due <= soon).sort(byDue);
+  const week = (dueSoon.length ? dueSoon : open.slice().sort(byDue)).slice(0, 3).map((x) => ({ title: x.title, side: x.side, owner_name: x.owner_name || null, due: x.due || null, overdue: !!x.due && x.due < today, source: x.source }));
+  const next = open.filter((x) => x.due && x.due >= today).sort(byDue)[0] || null;
+  const daysTo = next ? Math.round((Date.parse(next.due + "T12:00:00Z") - Date.parse(today + "T12:00:00Z")) / 864e5) : null;
+  let drops = [], weekNo = null, weeks = null;
+  const cal = kit && kit.kit && Array.isArray(kit.kit.calendar) ? kit.kit.calendar : [];
+  if (kit && cal.length) {
+    const mine = new Map(tasks.filter((x) => x.kit_id === kit.id).map((x) => [x.kit_ref, x]));
+    cal.slice(0, 12).forEach((w, i) => (Array.isArray(w && w.pieces) ? w.pieces : []).slice(0, 5).forEach((p, j) => {
+      const what = W.clean(p && p.what, 80);
+      if (!what) return;
+      const task = mine.get("calendar:" + i + ":" + j);
+      const status = task ? (task.status === "done" ? "done" : task.due && task.due < today ? "late" : task.due && task.due <= soon ? "now" : "next") : "next";
+      drops.push({ week: Number(w && w.week) || i + 1, what, channel: W.clean(p && p.channel, 40) || null, status });
+    }));
+    const first = drops.findIndex((d) => d.status !== "done");
+    const at = first < 0 ? Math.max(0, drops.length - 4) : Math.max(0, first - 1);
+    drops = drops.slice(at, at + 4);
+    weeks = Math.max(...cal.map((w, i) => Number(w && w.week) || i + 1));
+    if (kit.approved_at) weekNo = Math.min(weeks, Math.max(1, Math.floor((Date.parse(today + "T12:00:00Z") - Date.parse(String(kit.approved_at).slice(0, 10) + "T12:00:00Z")) / (7 * 864e5)) + 1));
+  }
+  return { done, total: done + open.length, next_due: next ? next.due : null, days_to_next: daysTo, week, drops, week_no: weekNo, weeks };
+}
+
+// ── Kyron: the room's look (054) ─────────────────────────────────────────
+router.patch("/:ws/theme", loadWs, ownerOnly, safe(async (req, res) => {
+  const input = W.themeInput(req.body, req.ws);
+  if (input.error) return res.status(400).json({ error: input.error });
+  const now = new Date().toISOString();
+  const { error } = await req.sb.from("workspaces").update({ theme: input.value, updated_at: now }).eq("slug", req.ws.slug);
+  if (error) {
+    if (error.code === "42703" || /theme/.test(String(error.message || ""))) return res.status(503).json({ error: "theme_not_set_up" });
+    return fail(res, error, "theme");
+  }
+  res.json({ workspace: W.viewWorkspace({ ...req.ws, theme: input.value, role: "owner" }) });
+}));
+
 router.patch("/:ws", loadWs, ownerOnly, safe(async (req, res) => {
   const input = W.workspaceInput(req.body, { partial: true });
   if (input.error) return res.status(400).json({ error: input.error });
@@ -327,7 +378,7 @@ router.patch("/:ws", loadWs, ownerOnly, safe(async (req, res) => {
   if (!Object.keys(input.value).length) return res.status(400).json({ error: "nothing_to_change" });
   const { data, error } = await req.sb.from("workspaces").update({ ...input.value, updated_at: new Date().toISOString() }).eq("slug", req.ws.slug).select("slug,name,kind,feeds,status");
   if (error) return fail(res, error, "update");
-  res.json({ workspace: W.viewWorkspace({ ...data[0], agents_on: req.ws.agents_on, agents_note: req.ws.agents_note, role: "owner" }) });
+  res.json({ workspace: W.viewWorkspace({ ...data[0], agents_on: req.ws.agents_on, agents_note: req.ws.agents_note, theme: req.ws.theme, role: "owner" }) });
 }));
 
 // ── The shared queue ────────────────────────────────────────────────────
@@ -634,7 +685,7 @@ router.patch("/:ws/agents", loadWs, ownerOnly, safe(async (req, res) => {
   if (error) return fail(res, error, "agents");
   // The reason stays Kyron's; the room sees only that it changed.
   await record(req.sb, req.ws.slug, W.emailOf(req), b.on ? "Turned the agents on in this room." : "Turned the agents off in this room.");
-  res.json({ workspace: W.viewWorkspace({ ...data[0], role: "owner" }) });
+  res.json({ workspace: W.viewWorkspace({ ...data[0], theme: req.ws.theme, role: "owner" }) });
 }));
 
 // ── The plan board ──────────────────────────────────────────────────────

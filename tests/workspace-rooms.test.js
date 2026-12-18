@@ -297,3 +297,76 @@ test("the rules for tasks, requests and notes", () => {
   const t = W.tasksFromKit({ checklist: [{ step: "Ask TOJ agents to draft", who: "TOJ agents", week: 3 }, { step: "" }], calendar: [{ week: 2, pieces: [{ what: "Reminder" }] }] }, "2026-12-14");
   assert.deepEqual(t.map((x) => [x.kit_ref, x.side, x.due]), [["checklist:0", "toj", "2027-01-03"], ["calendar:0:0", "partner", "2026-12-27"]]);
 });
+
+// ── The room's look (054) and its home ─────────────────────────────────
+test("the look's rules: a light accent, an https reel, and Pylon rooms keep the campaign's name", () => {
+  assert.deepEqual(W.themeInput({}).value, { brand: "campaign" });
+  assert.deepEqual(W.themeInput({ brand: "toj", accent: "#C89848", headline: " Spring push  call 813-555-0100 ", reel_url: "https://cdn.example.test/cut.mp4" }).value,
+    { brand: "toj", accent: "#c89848", headline: "Spring push call [contact removed]", reel_url: "https://cdn.example.test/cut.mp4" });
+  assert.equal(W.themeInput({ brand: "loud" }).error, "invalid_brand");
+  assert.equal(W.themeInput({ accent: "gold" }).error, "invalid_accent");
+  assert.equal(W.themeInput({ accent: "#102030" }).error, "accent_too_dark");
+  assert.equal(W.themeInput({ reel_url: "http://example.test/cut.mp4" }).error, "invalid_reel");
+  assert.equal(W.themeInput({ reel_url: "https://user:pw@example.test/x" }).error, "invalid_reel");
+  assert.equal(W.themeInput({ reel_url: "javascript:alert(1)" }).error, "invalid_reel");
+  assert.equal(W.themeInput({ brand: "toj" }, { feeds: ["pylon_events"] }).error, "pylon_campaign_name_only");
+  assert.deepEqual(W.viewTheme({ brand: "x", accent: "red", reel_url: "http://a" }), { brand: "campaign", accent: null, headline: null, reel_url: null });
+});
+
+test("only Kyron sets a room's look, and everyone in the room sees it", async () => {
+  const lead = await as(LEAD), kyron = await as(KYRON);
+  assert.equal((await call("PATCH", "/api/workspaces/partner/theme", { brand: "toj" }, lead)).status, 403);
+  const r = await call("PATCH", "/api/workspaces/partner/theme", { brand: "toj", accent: "#E0B452", headline: "Spring push. One room." }, kyron);
+  assert.equal(r.status, 200);
+  assert.equal(r.data.workspace.theme.brand, "toj");
+  const seen = (await call("GET", "/api/workspaces/partner", undefined, lead)).data.workspace.theme;
+  assert.deepEqual(seen, { brand: "toj", accent: "#e0b452", headline: "Spring push. One room.", reel_url: null });
+  // A room that shows Pylon stops can't carry the TOJ name.
+  db.tables.workspaces[1].feeds = ["pylon_events"];
+  assert.equal((await call("PATCH", "/api/workspaces/other/theme", { brand: "toj" }, kyron)).data.error, "pylon_campaign_name_only");
+  assert.equal((await call("PATCH", "/api/workspaces/other/theme", { brand: "campaign", accent: "#7FB2E5" }, kyron)).status, 200);
+});
+
+test("the room's home: this week's tasks, the numbers, and the kit's drops with how each stands", async () => {
+  const lead = await as(LEAD), kyron = await as(KYRON);
+  await call("POST", "/api/workspaces/partner/kit/k1/approve", {}, kyron);
+  const tasks = (await call("GET", "/api/workspaces/partner/tasks", undefined, lead)).data.tasks;
+  const launch = tasks.find((t) => t.title === "Instagram: Launch post");
+  await call("PATCH", "/api/workspaces/partner/tasks/" + launch.id, { status: "done" }, lead);
+  const o = (await call("GET", "/api/workspaces/partner", undefined, lead)).data;
+  assert.equal(o.home.campaign, "Spring push");
+  assert.equal(o.home.done, 1);
+  assert.equal(o.home.total, 4);
+  assert.deepEqual(o.home.week.map((t) => t.title).sort(), ["Confirm the two crew for the stop", "Send the team list"], "the open tasks due within 7 days");
+  assert.ok(o.home.week.every((t) => t.title && t.side && !("id" in t)));
+  assert.equal(o.home.week_no, 1);
+  assert.equal(o.home.weeks, 1);
+  assert.deepEqual(o.home.drops, [{ week: 1, what: "Launch post", channel: "Instagram", status: "done" }]);
+  assert.ok(o.home.days_to_next >= 0 && o.home.days_to_next <= 7);
+});
+
+test("before migration 054 the room still opens with the default look", async () => {
+  const old = fakeSupabase({
+    workspaces: [{ slug: "partner", name: "Partner Co", kind: "partner", feeds: [], status: "active", agents_on: true }],
+    workspace_members: [{ id: "m1", workspace: "partner", email: LEAD, name: "Partner lead", role: "lead", status: "active", joined_at: ago(10) }],
+    cos_shares: [], workspace_intakes: [], workspace_kits: [], workspace_runs: [], workspace_tasks: [], workspace_requests: [], workspace_updates: [],
+  });
+  const from = old.from;
+  old.from = (name) => {
+    const q = from(name);
+    if (name === "workspaces") {
+      const sel = q.select.bind(q);
+      q.select = (cols) => { if (/theme/.test(cols || "")) q.run = () => ({ data: null, error: { code: "42703", message: "column workspaces.theme does not exist" } }); return sel(cols); };
+      const upd = q.update.bind(q);
+      q.update = (v) => { if (v && "theme" in v) q.run = () => ({ data: null, error: { code: "42703", message: "column workspaces.theme does not exist" } }); return upd(v); };
+    }
+    return q;
+  };
+  setSupabase(old);
+  const lead = await as(LEAD), kyron = await as(KYRON);
+  const o = await call("GET", "/api/workspaces/partner", undefined, lead);
+  assert.equal(o.status, 200);
+  assert.equal(o.data.workspace.agents_on, true, "053's switch still reads");
+  assert.deepEqual(o.data.workspace.theme, { brand: "campaign", accent: null, headline: null, reel_url: null });
+  assert.equal((await call("PATCH", "/api/workspaces/partner/theme", { brand: "toj" }, kyron)).data.error, "theme_not_set_up");
+});

@@ -53,6 +53,35 @@
   .stat .big{font-family:'Anton',sans-serif;font-size:30px;line-height:1.1}
   .stat .lab{font-size:12.5px;color:var(--dim)}
 
+  /* The room's home: the client template (big type, results first). The
+     accent comes from the room's look (054); TOJ gold when none is set. */
+  .hero{display:grid;grid-template-columns:1.2fr 1fr;gap:22px;align-items:center;margin:6px 0 20px}
+  .hero.solo{grid-template-columns:1fr}
+  @media (max-width:760px){.hero{grid-template-columns:1fr}}
+  .hero-h{font-family:'Anton',sans-serif;font-weight:400;font-size:clamp(34px,6vw,60px);line-height:1;letter-spacing:.01em;text-transform:uppercase;margin-top:10px}
+  .hero-h.two{color:var(--dim)}
+  .hero-sub{font-size:16px;color:var(--dim);margin-top:14px;max-width:560px}
+  .reel{display:block;width:100%;aspect-ratio:16/10;border-radius:14px;border:1px solid var(--gold);object-fit:cover;background:var(--bg-3)}
+  a.reel{display:flex;align-items:center;justify-content:center;text-decoration:none;color:var(--paper);font:600 15px 'Inter',sans-serif;border-style:dashed}
+  .reel.empty{display:flex;align-items:center;justify-content:center;color:var(--dimmer);font-size:13px;border-style:dashed;padding:20px;text-align:center}
+  .metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:22px}
+  .metric{background:var(--bg-3);border:1px solid var(--line-2);border-radius:14px;padding:16px 18px}
+  .metric .big{font-family:'Anton',sans-serif;font-size:42px;line-height:1.05;color:var(--gold)}
+  .metric .lab{font-size:13px;color:var(--dim);margin-top:4px}
+  .sec{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px;margin:4px 0 10px}
+  .sec h2{font-family:'Anton',sans-serif;font-weight:400;font-size:26px;letter-spacing:.02em;text-transform:uppercase}
+  .sec .sub{flex:1 1 auto}
+  .grid3{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-bottom:22px}
+  .tile{background:var(--bg-3);border:1px solid var(--line-2);border-radius:14px;padding:16px}
+  .tile.now{border-color:var(--gold)}
+  .tile h3{font-size:17px;font-weight:700;margin:10px 0 6px;line-height:1.3}
+  .tile .wk{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;letter-spacing:.18em;color:var(--gold)}
+  .side{display:inline-block;font:700 10.5px 'JetBrains Mono',monospace;letter-spacing:.16em;padding:4px 9px;border-radius:999px;border:1px solid var(--gold);color:var(--gold)}
+  .side.toj{border-color:var(--info);color:var(--info)}
+  .st-done{color:var(--ok)} .st-now{color:var(--warn)} .st-late{color:var(--err)} .st-next{color:var(--dim)}
+  .ask{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;border:1px solid var(--gold);border-radius:14px;padding:16px 18px;margin-bottom:22px;background:var(--bg-3)}
+  .ask p{font-size:17px;font-weight:600}
+
   .btn{min-height:42px;padding:0 15px;border-radius:10px;border:1px solid var(--line-2);background:var(--bg-4);color:var(--paper);font:600 13.5px 'Inter',sans-serif;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
   .btn.primary{background:var(--gold);border-color:var(--gold);color:var(--bg)}
   .btn.small{min-height:34px;padding:0 11px;font-size:12.5px}
@@ -152,7 +181,9 @@
     no_pick: "Claude hasn't made a pick on this one.", tap_in_flight: "Another answer just came in. Look again.",
     agents_off: "The agents are off in this room. Kyron turns them on.", title_required: "Give it a short title.", invalid_due: "Pick a real date.",
     invalid_side: "Pick whose side it's on.", not_your_task: "Only Kyron or whoever added it can drop a task.", note_required: "Write something first.",
-    invalid_switch: "Pick on or off."
+    invalid_switch: "Pick on or off.", invalid_brand: "Pick how the room is named.", pylon_campaign_name_only: "A room that shows Pylon stops keeps the campaign's name only.",
+    invalid_accent: "Use a color like #C89848.", accent_too_dark: "Pick a lighter color: dark text has to read on it.", invalid_reel: "Use an https link to the cut.",
+    theme_not_set_up: "The room's look needs the database update (054) first."
   };
   var SAID = { yes: "Yes", no: "No", park: "Park", back: "Back in the queue", done: "Done", change: "Change" };
   var RUN = { night: "the night shift", morning: "the morning brief", answers: "the answer run", evening: "the evening run", friday: "the Friday review" };
@@ -218,11 +249,14 @@
       S.over = r.data;
       if (location.hash.slice(1) !== slug) history.replaceState(null, "", "#" + slug);
       document.getElementById("ws-pick").value = slug;
-      // A partner sees only the campaign's own name; the TOJ name is Kyron's view.
-      document.getElementById("kicker").textContent = owner() ? "TOJ Admin · " + (S.ws.kind_label || "Campaign") : "Campaign workspace";
+      // A partner sees the campaign's own name, or "TOJ" with it where Kyron
+      // set the room's look that way (never in a room that shows Pylon stops).
+      var tojBrand = S.ws.theme && S.ws.theme.brand === "toj";
+      document.getElementById("kicker").textContent = owner() ? "TOJ Admin · " + (S.ws.kind_label || "Campaign") : tojBrand ? "TOJ x" : "Campaign workspace";
       document.getElementById("ws-name").textContent = S.ws.name;
+      applyTheme();
       document.getElementById("ws-meta").textContent = "You're " + ({ owner: "the owner (Kyron)", lead: "the lead", member: "a member", viewer: "a viewer" }[S.ws.role] || S.ws.role) + " here." + (S.ws.status === "paused" ? " This workspace is paused: its members can't open it." : "");
-      document.title = owner() ? S.ws.name + " — TOJ Admin" : S.ws.name;
+      document.title = owner() ? S.ws.name + " — TOJ Admin" : tojBrand ? "TOJ x " + S.ws.name : S.ws.name;
       tabs();
       render();
     });
@@ -260,28 +294,105 @@
   }
   function go(tab) { S.tab = tab; tabs(); render(); }
 
-  // ── Home ────────────────────────────────────────────────────────────
+  // The room's accent, or TOJ gold.
+  function applyTheme() {
+    var a = S.ws && S.ws.theme && S.ws.theme.accent, r = document.documentElement.style;
+    if (a) { r.setProperty("--gold", a); r.setProperty("--gold-b", a); } else { r.removeProperty("--gold"); r.removeProperty("--gold-b"); }
+  }
+
+  // ── Home: the client template ───────────────────────────────────────
+  // Big type and the room's own numbers first, then this week and the drops.
+  // Every number comes from the room: its plan, its kit, its requests.
+  function homeTop(m) {
+    var o = S.over, h = o.home || {}, th = S.ws.theme || {};
+    var mySide = owner() ? "toj" : "partner";
+    var hero = el("section", "hero");
+    var left = el("div");
+    left.appendChild(el("div", "kicker", (h.campaign || S.ws.name) + (h.week_no ? "  /  Week " + h.week_no + " of " + h.weeks : "")));
+    if (th.headline) left.appendChild(el("h2", "hero-h", th.headline));
+    else { left.appendChild(el("h2", "hero-h", th.brand === "toj" ? S.ws.name + " x TOJ." : S.ws.name + ".")); left.appendChild(el("div", "hero-h two", "One room. One plan.")); }
+    var mineWeek = (h.week || []).filter(function (t) { return t.side === mySide; }).length;
+    var subBits = [];
+    if (h.days_to_next != null) subBits.push(h.days_to_next === 0 ? "Something is due today." : h.days_to_next + (h.days_to_next === 1 ? " day" : " days") + " to the next due date.");
+    if (o.rooms) subBits.push(mineWeek + (mineWeek === 1 ? " task" : " tasks") + " on your side this week.");
+    if (subBits.length) left.appendChild(el("p", "hero-sub", subBits.join(" ")));
+    var cta = el("div", "row"); cta.style.marginTop = "18px";
+    if (o.rooms) cta.appendChild(btn("See this week", "primary", function () { go("plan"); }));
+    cta.appendChild(btn(o.kit ? "Open the kit" : o.intake.status === "submitted" ? "Build the kit" : "Fill in the intake", null, function () { go(o.kit || o.intake.status === "submitted" ? "kit" : "intake"); }));
+    left.appendChild(cta);
+    hero.appendChild(left);
+    if (th.reel_url) {
+      if (/\.(mp4|webm|mov)(\?|#|$)/i.test(th.reel_url)) {
+        var v = document.createElement("video"); v.className = "reel"; v.src = th.reel_url; v.muted = true; v.autoplay = true; v.loop = true; v.playsInline = true; v.setAttribute("playsinline", ""); v.setAttribute("aria-label", "The latest cut");
+        hero.appendChild(v);
+      } else {
+        var a = el("a", "reel", "Watch the latest cut \u2197"); a.href = th.reel_url; a.target = "_blank"; a.rel = "noopener noreferrer";
+        hero.appendChild(a);
+      }
+    } else if (owner()) {
+      hero.appendChild(el("div", "reel empty", "The client's latest cut plays here. Add its link in Team & settings \u2192 The room's look."));
+    } else hero.className = "hero solo";
+    m.appendChild(hero);
+    if (!o.rooms) return;
+
+    var mx = el("div", "metrics");
+    function metric(big, lab) { var c = el("div", "metric"); c.appendChild(el("div", "big", big)); c.appendChild(el("div", "lab", lab)); mx.appendChild(c); }
+    metric(h.total ? h.done + "/" + h.total : "0", "tasks done");
+    var mine = owner() ? o.tasks.toj : o.tasks.partner;
+    metric(String(mine), "open on your side" + (o.tasks.overdue ? " · " + o.tasks.overdue + " overdue" : ""));
+    metric(h.days_to_next == null ? "\u2014" : h.days_to_next === 0 ? "Today" : h.days_to_next + (h.days_to_next === 1 ? " day" : " days"), "to the next due date");
+    metric(String(o.requests.open), o.requests.open === 1 ? "request open" : "requests open");
+    m.appendChild(mx);
+
+    var s1 = el("div", "sec"); s1.appendChild(el("h2", null, "This week")); s1.appendChild(btn("Full plan \u2192", "small", function () { go("plan"); })); m.appendChild(s1);
+    var g = el("div", "grid3");
+    if (!(h.week || []).length) g.appendChild(el("p", "sub", "Nothing on the plan yet. An approved kit puts its checklist here, or add a task on the Plan tab."));
+    (h.week || []).forEach(function (t) {
+      var c = el("div", "tile");
+      c.appendChild(el("span", "side" + (t.side === "toj" ? " toj" : ""), sideWord(t.side).toUpperCase()));
+      c.appendChild(el("h3", null, t.title));
+      c.appendChild(el("p", "sub" + (t.overdue ? " st-late" : ""), (t.due ? (t.overdue ? "Overdue: " : "Due ") + day(t.due) : "No date") + (t.owner_name ? "  /  " + t.owner_name : t.source === "kit" ? "  /  from the kit" : "")));
+      g.appendChild(c);
+    });
+    m.appendChild(g);
+
+    if ((h.drops || []).length) {
+      var s2 = el("div", "sec"); s2.appendChild(el("h2", null, "The drops")); s2.appendChild(el("span", "sub", "week by week, from the approved kit")); s2.appendChild(btn("Open the kit \u2192", "small", function () { go("kit"); })); m.appendChild(s2);
+      var g2 = el("div", "grid3");
+      var WORD = { done: "Done", now: "This week", late: "Late", next: "Up next" };
+      h.drops.forEach(function (d) {
+        var c = el("div", "tile" + (d.status === "now" || d.status === "late" ? " now" : ""));
+        c.appendChild(el("div", "wk", "WK " + (d.week < 10 ? "0" : "") + d.week + (d.status === "now" ? "  /  NOW" : "")));
+        c.appendChild(el("h3", null, d.what));
+        c.appendChild(el("p", "sub st-" + d.status, (d.channel ? d.channel + "  /  " : "") + WORD[d.status]));
+        g2.appendChild(c);
+      });
+      m.appendChild(g2);
+    }
+    if (!owner() && S.ws.role !== "viewer") {
+      var ask = el("div", "ask"); ask.appendChild(el("p", null, "Need something? Ask in the room, not by text."));
+      ask.appendChild(btn("Ask Kyron", "primary", function () { go("requests"); })); m.appendChild(ask);
+    }
+  }
   function home(m) {
     var o = S.over;
+    homeTop(m);
+    m.appendChild(el("div", "sec")).appendChild(el("h2", null, "The basics"));
     var cards = el("div", "cards");
     function stat(big, lab, tab, label) {
       var c = el("div", "stat"); c.appendChild(el("div", "big", big)); c.appendChild(el("div", "lab", lab));
       if (tab) { var r = el("div", "row"); r.appendChild(btn(label, "small", function () { go(tab); })); c.appendChild(r); }
       cards.appendChild(c);
     }
-    if (o.rooms) {
-      var mineSide = owner() ? o.tasks.toj : o.tasks.partner, theirSide = owner() ? o.tasks.partner : o.tasks.toj;
-      stat(mineSide, (mineSide === 1 ? "open task" : "open tasks") + " on your side · " + theirSide + " on " + (owner() ? "theirs" : "Kyron's") + (o.tasks.overdue ? " · " + o.tasks.overdue + " overdue" : ""), "plan", "Open the plan");
-      stat(owner() ? o.requests.open : o.requests.answered, owner() ? (o.requests.open === 1 ? "request waiting on you" : "requests waiting on you") : (o.requests.answered === 1 ? "request Kyron answered" : "requests Kyron answered") + (o.requests.open ? " · " + o.requests.open + " waiting on him" : ""), "requests", owner() ? "Answer requests" : "Ask Kyron something");
-    }
+    if (o.rooms && !owner() && o.requests.answered) stat(o.requests.answered, o.requests.answered === 1 ? "request Kyron answered" : "requests Kyron answered", "requests", "Read the answers");
     stat(o.queue.waiting_on_you, o.queue.waiting_on_you === 1 ? "item waiting on an answer" : "items waiting on an answer", "queue", "Open the queue");
     var it = o.intake;
     stat(it.status === "submitted" ? "Done" : it.status === "draft" ? "Started" : "To do", it.status === "submitted" ? "Intake handed in " + fmt(it.submitted_at) : "Intake: " + (it.missing.length ? it.missing.length + " needed answers left" : "ready to hand in"), "intake", it.status === "submitted" ? "See the intake" : "Fill in the intake");
     stat(o.kit ? "v" + o.kit.version : "None", o.kit ? "Campaign kit, " + (o.kit.status === "approved" ? "approved by Kyron" : "draft for Kyron to review") + (o.kit.issues ? " · " + o.kit.issues + (o.kit.issues === 1 ? " thing" : " things") + " to check" : "") : "No kit yet: the kit agent builds one from the intake", "kit", o.kit ? "Open the kit" : "Build the kit");
     stat(o.runs_left, "agent runs left today (of " + (o.runs_today + o.runs_left) + ")" + (o.running ? " · one running now" : ""), "agents", "See the agents' work");
     m.appendChild(cards);
-    var p = el("section", "panel");
-    p.appendChild(el("h2", null, "How this works"));
+    var p = el("details", "panel");
+    p.appendChild(el("summary", "sub", "How this room works"));
     [
       "This workspace is " + S.ws.name + "'s alone: nobody from another campaign can open it, and you can't see theirs.",
       "Plan: every task for the campaign, on your side or Kyron's, with a date. Either side can add one and mark it done. An approved kit puts its checklist and week-by-week posts here.",
@@ -848,6 +959,27 @@
       set.appendChild(row);
       set.appendChild(el("p", "sub", "Items reach this workspace only when you share them: Action Queue page → an item → Share with " + S.ws.name + "."));
       m.appendChild(set);
+
+      // The room's look (054): how it's named, its accent, headline and reel.
+      var th = S.ws.theme || {}, pylonRoom = (S.ws.feeds || []).indexOf("pylon_events") >= 0;
+      var lk = el("section", "panel"); lk.appendChild(el("h2", null, "The room's look"));
+      lk.appendChild(el("p", "sub", "What the room's home looks like for everyone in it. Leave a box empty for the default." + (pylonRoom ? " This room shows Pylon stops, so it keeps the campaign's name only." : "")));
+      var brandSel = el("select"); brandSel.setAttribute("aria-label", "How the room is named");
+      [["campaign", "The campaign's name only"], ["toj", "TOJ x the campaign"]].forEach(function (b) { var o = el("option", null, b[1]); o.value = b[0]; if (b[0] === "toj" && pylonRoom) o.disabled = true; brandSel.appendChild(o); });
+      brandSel.value = th.brand || "campaign";
+      lk.appendChild(el("label", "lab", "How the room is named")); lk.appendChild(brandSel);
+      var acc = el("input"); acc.type = "text"; acc.maxLength = 7; acc.placeholder = "#C89848 (TOJ gold)"; acc.value = th.accent || "";
+      lk.appendChild(el("label", "lab", "Accent color")); lk.appendChild(el("p", "hint", "A light color, like the client's brand color. Dark text sits on it.")); lk.appendChild(acc);
+      var hl = el("input"); hl.type = "text"; hl.maxLength = 80; hl.placeholder = S.ws.name + ". One room. One plan."; hl.value = th.headline || "";
+      lk.appendChild(el("label", "lab", "Headline")); lk.appendChild(hl);
+      var rl = el("input"); rl.type = "text"; rl.maxLength = 500; rl.placeholder = "https:// link to the client's latest cut"; rl.value = th.reel_url || "";
+      lk.appendChild(el("label", "lab", "Latest cut")); lk.appendChild(el("p", "hint", "An .mp4 link plays on the room's home; any other link opens in a new tab. Adults only: no minor's face or name.")); lk.appendChild(rl);
+      var lr = el("div", "row");
+      lr.appendChild(btn("Save the look", "primary", function () {
+        api("PATCH", "/" + S.ws.slug + "/theme", { brand: brandSel.value, accent: acc.value.trim(), headline: hl.value, reel_url: rl.value.trim() }).then(function (a) { banner(a.status === 200 ? "Saved. Open Home to see it." : say(a), a.status === 200 ? "ok" : "bad"); if (a.status === 200) open(S.ws.slug); });
+      }));
+      lk.appendChild(lr);
+      m.appendChild(lk);
 
       // The room's agents switch: off until Kyron turns it on, with his reason.
       var ag = el("section", "panel"); ag.appendChild(el("h2", null, "Agents in this room"));
