@@ -847,6 +847,47 @@
     });
   }
 
+  // ── Kyron's own agents for this room ────────────────────────────────
+  // His scheduled agents from the Agents room (GET /api/cos-agents, staff only,
+  // read only; the nightly "Agents room sync" fills it). Owner only: it names
+  // internal agents and partners, so no room member ever sees it. Each room
+  // shows its own area; the TOJ companies room shows every area the others
+  // don't claim. A room not listed here shows no panel.
+  var ROOM_AREAS = { "pylon": ["Pylon / GFS"], "skys-the-limit": ["Sky's the Limit"], "txhs-outlet": ["TXHS"] };
+  function roomAgents(slug, list) {
+    var live = (list || []).filter(function (a) { return a.kind === "scheduled" && a.health !== "gone"; });
+    if (ROOM_AREAS[slug]) return live.filter(function (a) { return ROOM_AREAS[slug].indexOf(a.area) >= 0; });
+    if (slug !== "toj") return [];
+    var claimed = [].concat.apply([], Object.keys(ROOM_AREAS).map(function (k) { return ROOM_AREAS[k]; }));
+    return live.filter(function (a) { return claimed.indexOf(a.area) < 0; });
+  }
+  function ownAgents(m) {
+    if (!owner() || (!ROOM_AREAS[S.ws.slug] && S.ws.slug !== "toj")) return;
+    var p = el("section", "panel"); p.appendChild(el("h2", null, "Your agents for this room"));
+    var sub = el("p", "sub", "Loading…"); p.appendChild(sub);
+    m.appendChild(p);
+    var show = function (d) {
+      if (!d || d.set_up === false) { sub.textContent = "The Agents room isn't set up yet."; return; }
+      var list = roomAgents(S.ws.slug, d.agents);
+      var needs = list.filter(function (a) { return a.health === "failed" || a.health === "late"; }).length;
+      sub.textContent = list.length + (list.length === 1 ? " scheduled agent works" : " scheduled agents work") + " on this room" +
+        (needs ? ", and " + needs + " need" + (needs === 1 ? "s" : "") + " you" : "") + "." +
+        (d.stale ? " The list was last brought up to date " + (fmt(d.synced_at) || "a while ago") + "." : "") + " Only you see this panel.";
+      table(p, ["Agent", "What it does", "When", "How it's doing", "Last run"], list.map(function (a) {
+        return [a.name || "", a.job || "", a.schedule || "", a.label || "", a.last_run_at ? fmt(a.last_run_at) : "Not yet"];
+      }));
+      var row = el("div", "row");
+      row.appendChild(btn("All agents \u2197", "small", function () { window.open("https://tojcampaign.com/app/#agents", "_blank", "noopener"); }));
+      p.appendChild(row);
+    };
+    // The Agents tab redraws every 5 seconds while a kit is building: ask once a minute at most.
+    if (S.ownAgents && Date.now() - S.ownAgents.at < 60000) return show(S.ownAgents.d);
+    fetch("/api/cos-agents", { credentials: "same-origin" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { if (!d) { p.remove(); return; } S.ownAgents = { at: Date.now(), d: d }; show(d); })
+      .catch(function () { p.remove(); });
+  }
+
   // ── Agents ──────────────────────────────────────────────────────────
   function agents(m) {
     var draw = function () {
@@ -854,6 +895,7 @@
         if (S.tab !== "agents") return;
         m.textContent = "";
         if (r.status !== 200) return banner(say(r), "bad");
+        ownAgents(m);
         var p = el("section", "panel"); p.appendChild(el("h2", null, "The agents' work here"));
         p.appendChild(el("p", "sub", "Each run of the kit agent for this workspace. A new kit or section shows on the Kit tab as a draft."));
         agentsOffNote(p);
