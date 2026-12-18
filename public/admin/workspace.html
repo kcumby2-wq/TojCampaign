@@ -862,6 +862,17 @@
         else table(p, ["When", "What", "Who asked", "How it went"], runs.map(function (x) { return [fmt(x.started_at), x.kind === "kit" ? "Built the kit" : "Redid " + (x.section || "a section"), x.by || "", ({ running: "Running…", done: "Done", failed: "Failed" }[x.status] || x.status) + (x.note ? " · " + x.note : "")]; }));
         if (canAct()) { var row = el("div", "row"); row.appendChild(btn("Open the kit", "small", function () { go("kit"); })); p.appendChild(row); }
         m.appendChild(p);
+        // Kyron's own map of every agent across his companies. Owner only: it names
+        // internal agents and partners, so no room member ever sees it. The board is
+        // private on claude.ai, so the link opens only when he is signed in there.
+        if (owner()) {
+          var mp = el("section", "panel"); mp.appendChild(el("h2", null, "Your agent system map"));
+          mp.appendChild(el("p", "sub", "Every agent across your companies: what starts them, which skill does the work, which lane it lands in, and what to build next. Only you see this panel."));
+          var mr = el("div", "row");
+          mr.appendChild(btn("Open the map \u2197", "small primary", function () { window.open("https://claude.ai/artifact/VWy1uyw4tuJEG3HPCpQnaK", "_blank", "noopener"); }));
+          mp.appendChild(mr);
+          m.appendChild(mp);
+        }
         var running = runs.some(function (x) { return x.status === "running"; });
         clearInterval(S.poll); S.poll = null;
         if (running) S.poll = setInterval(draw, 5000);
