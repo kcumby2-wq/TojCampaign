@@ -419,4 +419,6 @@ app.listen(PORT, () => {
   require("./utils/studio-review-worker").start();
   // Action Queue fires to the owner's phone, held in quiet hours (COS_QUEUE_WORKER=off to skip).
   require("./utils/cos-queue-worker").start();
+  // Campaign rooms' Monday note; sends nothing unless WORKSPACE_EMAILS=on (WORKSPACE_MAIL_WORKER=off to skip).
+  require("./utils/workspace-mail").start();
 });

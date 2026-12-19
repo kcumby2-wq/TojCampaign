@@ -81,6 +81,7 @@
   .st-done{color:var(--ok)} .st-now{color:var(--warn)} .st-late{color:var(--err)} .st-next{color:var(--dim)}
   .ask{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;border:1px solid var(--gold);border-radius:14px;padding:16px 18px;margin-bottom:22px;background:var(--bg-3)}
   .ask p{font-size:17px;font-weight:600}
+  .demo-ribbon{position:sticky;top:0;z-index:5;background:var(--gold);color:var(--bg);font:700 12px 'JetBrains Mono',monospace;letter-spacing:.12em;text-align:center;padding:8px 12px}
 
   .btn{min-height:42px;padding:0 15px;border-radius:10px;border:1px solid var(--line-2);background:var(--bg-4);color:var(--paper);font:600 13.5px 'Inter',sans-serif;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
   .btn.primary{background:var(--gold);border-color:var(--gold);color:var(--bg)}
@@ -132,6 +133,7 @@
     <label class="lab" for="si-pw">Password</label>
     <input type="password" id="si-pw" autocomplete="current-password" required />
     <div class="row"><button class="btn primary" type="submit">Sign in</button></div>
+    <div class="row" id="si-link-row" hidden><button class="btn" type="button" id="si-link">Email me a sign-in link instead</button></div>
     <p class="msg err" id="si-msg" role="status"></p>
   </form>
 </div>
@@ -181,7 +183,9 @@
     no_pick: "Claude hasn't made a pick on this one.", tap_in_flight: "Another answer just came in. Look again.",
     agents_off: "The agents are off in this room. Kyron turns them on.", title_required: "Give it a short title.", invalid_due: "Pick a real date.",
     invalid_side: "Pick whose side it's on.", not_your_task: "Only Kyron or whoever added it can drop a task.", note_required: "Write something first.",
-    invalid_switch: "Pick on or off.", invalid_brand: "Pick how the room is named.", pylon_campaign_name_only: "A room that shows Pylon stops keeps the campaign's name only.",
+    invalid_switch: "Pick on or off.", demo: "This is a demo room with made-up data. Nothing is saved.", label_required: "Name the number, like Registrations.",
+    invalid_value: "Use a number of 0 or more.", invalid_goal: "Leave the goal empty or use a number above 0.", too_many_numbers: "A room keeps 8 numbers at most. Take one off first.",
+    emails_not_set_up: "Emails need the database update (055) first.", invalid_choice: "Pick weekly or off.", invalid_brand: "Pick how the room is named.", pylon_campaign_name_only: "A room that shows Pylon stops keeps the campaign's name only.",
     invalid_accent: "Use a color like #C89848.", accent_too_dark: "Pick a lighter color: dark text has to read on it.", invalid_reel: "Use an https link to the cut.",
     theme_not_set_up: "The room's look needs the database update (054) first."
   };
@@ -196,7 +200,36 @@
   function day(s) { if (!s) return ""; var p = String(s).slice(0, 10).split("-").map(Number); return new Date(Date.UTC(p[0], p[1] - 1, p[2])).toLocaleDateString("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" }); }
   function ymd(n) { var d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
   function say(r) { var c = r && r.data && r.data.error; return (c && MSG[c]) || "Something went wrong" + (c ? " (" + c + ")" : "") + "."; }
+  // The demo room (/demo on the rooms address, or ?demo=1): a made-up club
+  // with made-up numbers, read from demo-room.json, its dates moved to today.
+  // Nothing is saved and nothing reaches the server.
+  var DEMO = location.pathname.replace(/\/+$/, "") === "/demo" || /[?&]demo=1\b/.test(location.search);
+  var demoData = null;
+  function demoLoad() {
+    if (demoData) return Promise.resolve(demoData);
+    return fetch("/admin/demo-room.json", { credentials: "omit" }).then(function (r) { return r.json(); }).then(function (d) {
+      var shift = Math.round((Date.parse(new Date().toISOString().slice(0, 10) + "T12:00:00Z") - Date.parse(d.built_on + "T12:00:00Z")) / 864e5);
+      var move = function (v) {
+        if (typeof v === "string") {
+          var m = /^(\d{4}-\d{2}-\d{2})(.*)$/.exec(v);
+          if (!m) return v;
+          var t = new Date(m[1] + "T12:00:00Z"); t.setUTCDate(t.getUTCDate() + shift);
+          return t.toISOString().slice(0, 10) + m[2];
+        }
+        if (Array.isArray(v)) return v.map(move);
+        if (v && typeof v === "object") { var o = {}; Object.keys(v).forEach(function (k) { o[k] = move(v[k]); }); return o; }
+        return v;
+      };
+      demoData = { get: move(d.get) };
+      return demoData;
+    });
+  }
   function api(method, path, body) {
+    if (DEMO) return demoLoad().then(function (d) {
+      if (method !== "GET") return { status: 409, data: { error: "demo" } };
+      var hit = d.get[path];
+      return hit ? { status: hit.s, data: hit.d } : { status: 404, data: { error: "not_found" } };
+    });
     return fetch(API + path, { method: method, credentials: "same-origin", headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { status: r.status, data: d }; }); });
   }
@@ -212,6 +245,15 @@
     var m = document.getElementById("si-msg"); m.textContent = "";
     fetch("/api/auth/login", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: document.getElementById("si-email").value, password: document.getElementById("si-pw").value }) })
       .then(function (r) { if (r.ok) start(); else m.textContent = r.status === 401 ? "That email and password don't match." : "Couldn't sign in. Try again."; });
+  });
+  // Email sign-in links (055): offered only when the app can send email.
+  if (!DEMO) fetch(API + "/signin-link/available", { credentials: "same-origin" }).then(function (r) { return r.json(); }).then(function (d) { if (d && d.on) document.getElementById("si-link-row").hidden = false; }).catch(function () {});
+  document.getElementById("si-link").addEventListener("click", function () {
+    var m = document.getElementById("si-msg"), em = document.getElementById("si-email").value.trim();
+    if (!em) { m.textContent = "Type your email first."; return; }
+    fetch(API + "/signin-link", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: em }) }).then(function (r) {
+      m.className = "msg"; m.textContent = r.status === 429 ? "Too many tries. Wait a few minutes." : r.status === 400 ? "That doesn't look like an email address." : "If that email is on a campaign room, a sign-in link is on its way. It works once, for 15 minutes.";
+    });
   });
   function signOut() { fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" }).then(function () { location.hash = ""; start(); }); }
   document.getElementById("sign-out").addEventListener("click", signOut);
@@ -238,7 +280,7 @@
     });
   }
   document.getElementById("ws-pick").addEventListener("change", function (e) { if (e.target.value === "__new") return newWorkspace(); open(e.target.value); });
-  window.addEventListener("hashchange", function () { var s = decodeURIComponent(location.hash.slice(1)); if (S.ws && s && s !== S.ws.slug) open(s); });
+  window.addEventListener("hashchange", function () { if (/^#signin-/.test(location.hash)) return location.reload(); var s = decodeURIComponent(location.hash.slice(1)); if (S.ws && s && s !== S.ws.slug) open(s); });
 
   function open(slug) {
     banner(null);
@@ -335,6 +377,24 @@
     m.appendChild(hero);
     if (!o.rooms) return;
 
+    // The campaign's own numbers (055): typed in by the room, or counted by the app.
+    var nums = o.numbers || [];
+    if (nums.length || canAct()) {
+      var s0 = el("div", "sec"); s0.appendChild(el("h2", null, "The campaign")); m.appendChild(s0);
+      if (nums.length) {
+        var nx = el("div", "metrics");
+        nums.forEach(function (n) {
+          var c = el("div", "metric");
+          c.appendChild(el("div", "big", Number(n.value).toLocaleString("en-US") + (n.goal ? "/" + Number(n.goal).toLocaleString("en-US") : "")));
+          c.appendChild(el("div", "lab", n.label + (n.source === "app" ? " \u00b7 counted by the app" : n.as_of ? " \u00b7 as of " + new Date(n.as_of).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "")));
+          nx.appendChild(c);
+        });
+        m.appendChild(nx);
+      } else m.appendChild(el("p", "sub", "No numbers yet. Add the ones that matter for this campaign, like registrations, sales or sign-ups."));
+      if (canAct()) m.appendChild(numbersEditor(nums.filter(function (n) { return n.source === "typed"; })));
+      var s0b = el("div", "sec"); s0b.style.marginTop = "18px"; s0b.appendChild(el("h2", null, "The plan")); m.appendChild(s0b);
+    }
+
     var mx = el("div", "metrics");
     function metric(big, lab) { var c = el("div", "metric"); c.appendChild(el("div", "big", big)); c.appendChild(el("div", "lab", lab)); mx.appendChild(c); }
     metric(h.total ? h.done + "/" + h.total : "0", "tasks done");
@@ -373,6 +433,32 @@
       var ask = el("div", "ask"); ask.appendChild(el("p", null, "Need something? Ask in the room, not by text."));
       ask.appendChild(btn("Ask Kyron", "primary", function () { go("requests"); })); m.appendChild(ask);
     }
+  }
+  // Update or take off a typed number. Every update stays in the room's history.
+  function numbersEditor(typed) {
+    var d = el("details", "panel"); d.appendChild(el("summary", "sub", "Update the numbers"));
+    var lab = el("input"); lab.type = "text"; lab.maxLength = 40; lab.placeholder = "What it counts, like Registrations"; lab.setAttribute("aria-label", "Number's name"); lab.setAttribute("list", "num-labels");
+    var dl = el("datalist"); dl.id = "num-labels"; typed.forEach(function (n) { var o = el("option"); o.value = n.label; dl.appendChild(o); });
+    var val = el("input"); val.type = "text"; val.inputMode = "decimal"; val.placeholder = "Now"; val.setAttribute("aria-label", "Value"); val.style.width = "120px";
+    var goal = el("input"); goal.type = "text"; goal.inputMode = "decimal"; goal.placeholder = "Goal (optional)"; goal.setAttribute("aria-label", "Goal"); goal.style.width = "160px";
+    lab.addEventListener("change", function () { var hit = typed.find(function (n) { return n.label.toLowerCase() === lab.value.trim().toLowerCase(); }); if (hit && hit.goal && !goal.value) goal.value = hit.goal; });
+    d.appendChild(el("p", "hint", "Counts only, no names. Use the same name to update a number; each update is kept."));
+    d.appendChild(lab); d.appendChild(dl);
+    var r = el("div", "row"); r.appendChild(val); r.appendChild(goal);
+    r.appendChild(btn("Save it", "primary small", function () {
+      api("POST", "/" + S.ws.slug + "/numbers", { label: lab.value, value: val.value, goal: goal.value }).then(function (a) { if (a.status !== 201) return banner(say(a), "bad"); banner("Saved.", "ok"); refreshThen("home"); });
+    }));
+    d.appendChild(r);
+    if (typed.length) {
+      var ul = el("ul", "plain");
+      typed.forEach(function (n) {
+        var li = el("li"); li.appendChild(el("span", null, n.label + ": " + Number(n.value).toLocaleString("en-US") + (n.goal ? " of " + Number(n.goal).toLocaleString("en-US") : "") + "  "));
+        li.appendChild(btn("Take it off", "small", function () { api("POST", "/" + S.ws.slug + "/numbers/retire", { label: n.label }).then(function (a) { banner(a.status === 200 ? "Taken off the home page. Its history stays." : say(a), a.status === 200 ? "ok" : "bad"); refreshThen("home"); }); }));
+        ul.appendChild(li);
+      });
+      d.appendChild(ul);
+    }
+    return d;
   }
   function home(m) {
     var o = S.over;
@@ -698,6 +784,8 @@
     });
   }
   function refreshOver() { api("GET", "/" + S.ws.slug).then(function (o) { if (o.status === 200) { S.over = o.data; tabs(); } }); }
+  // Read the room again, then show a tab drawn from the new answer.
+  function refreshThen(tab) { api("GET", "/" + S.ws.slug).then(function (o) { if (o.status === 200) { S.over = o.data; S.ws = Object.assign({}, o.data.workspace, { role: o.data.role }); } go(tab); }); }
 
   // ── Kit ─────────────────────────────────────────────────────────────
   function kit(m, versionId) {
@@ -953,7 +1041,20 @@
         w.appendChild(t); p.appendChild(w);
       }
       m.appendChild(p);
-      if (!r.data.owner) return;
+      if (!r.data.owner) {
+        // Each person's own emails (055): the Monday note and "Kyron answered".
+        var mine = S.over && S.over.me && S.over.me.emails;
+        if (mine) {
+          var em = el("section", "panel"); em.appendChild(el("h2", null, "Your emails"));
+          em.appendChild(el("p", "sub", S.ws.emails_on ? (mine === "weekly" ? "On: a short note on Mondays when something is waiting for you, and a note when Kyron answers your request. Counts and a link only." : "Off: this room won't email you.") : "This room doesn't send emails yet. Your choice is kept for when it does."));
+          var er = el("div", "row");
+          er.appendChild(btn(mine === "weekly" ? "Turn my emails off" : "Turn my emails on", "small", function () {
+            api("PATCH", "/" + S.ws.slug + "/me/emails", { emails: mine === "weekly" ? "off" : "weekly" }).then(function (a) { banner(a.status === 200 ? (a.data.emails === "weekly" ? "Your emails are on." : "Your emails are off.") : say(a), a.status === 200 ? "ok" : "bad"); if (a.status === 200) refreshThen("team"); });
+          }));
+          em.appendChild(er); m.appendChild(em);
+        }
+        return;
+      }
 
       // Invites: a one-time link Kyron sends himself.
       var inv = el("section", "panel"); inv.appendChild(el("h2", null, "Invite someone"));
@@ -1034,6 +1135,16 @@
       lk.appendChild(lr);
       m.appendChild(lk);
 
+      // The room's emails (055): off until Kyron turns them on.
+      var es = el("section", "panel"); es.appendChild(el("h2", null, "Emails from this room"));
+      var ready = S.over && S.over.emails_ready;
+      es.appendChild(el("p", "sub", (S.ws.emails_on ? "On: people here get a Monday note when something is waiting, and a note when you answer their request. Counts and a link, never the words." : "Off: nobody here gets email from the room.") + (ready ? "" : " The app can't send yet: email has to be set up on Render (ASK-2) and WORKSPACE_EMAILS set to on.") + ((S.ws.feeds || []).indexOf("pylon_events") >= 0 ? " This room shows Pylon stops: the emails come from your sending address, so leave them off unless it carries no TOJ name." : "")));
+      var esr = el("div", "row");
+      esr.appendChild(btn(S.ws.emails_on ? "Turn emails off" : "Turn emails on", S.ws.emails_on ? "danger" : "primary", function () {
+        api("PATCH", "/" + S.ws.slug + "/emails", { on: !S.ws.emails_on }).then(function (a) { banner(a.status === 200 ? (a.data.emails_on ? "Emails are on for this room." : "Emails are off for this room.") : say(a), a.status === 200 ? "ok" : "bad"); if (a.status === 200) open(S.ws.slug); });
+      }));
+      es.appendChild(esr); m.appendChild(es);
+
       // The room's agents switch: off until Kyron turns it on, with his reason.
       var ag = el("section", "panel"); ag.appendChild(el("h2", null, "Agents in this room"));
       ag.appendChild(el("p", "sub", S.ws.agents_on ? "On: people here can build and redo the kit with the kit agent." : "Off: no agent runs on this room's information. Turn it on once the partner has said yes to AI, in writing if their contract asks for it."));
@@ -1083,7 +1194,21 @@
     m.appendChild(p);
   }
 
-  start();
+  var linkToken = /^#signin-([A-Za-z0-9_-]{20,100})$/.exec(location.hash || "");
+  if (DEMO) {
+    document.getElementById("sign-out").hidden = true;
+    var rib = el("div", "demo-ribbon", "DEMO ROOM  /  A MADE-UP CLUB AND MADE-UP NUMBERS  /  NOTHING IS SAVED");
+    document.body.insertBefore(rib, document.body.firstChild);
+    start();
+  } else if (linkToken) {
+    history.replaceState(null, "", location.pathname + location.search);
+    fetch(API + "/signin", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: linkToken[1] }) })
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (r) {
+        if (r.ok && r.d.room) { location.hash = encodeURIComponent(r.d.room); start(); return; }
+        show("signin"); var m = document.getElementById("si-msg"); m.textContent = "That sign-in link has been used or has run out. Ask for a new one below.";
+      }, function () { start(); });
+  } else start();
 })();
 </script>
 </body>

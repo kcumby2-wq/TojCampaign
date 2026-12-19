@@ -86,10 +86,11 @@ function missing(answers) {
 // Before migration 053 there is no agents switch: the agents run as they did.
 // Newest columns first; an older database (before 054 or 053) falls back to
 // what it has. Before 053 there is no agents switch: the agents run as they did.
-const WS_COLS = "slug,name,kind,feeds,status,agents_on,agents_note,theme";
+const WS_COLS = "slug,name,kind,feeds,status,agents_on,agents_note,theme,emails_on";
+const WS_COLS_054 = "slug,name,kind,feeds,status,agents_on,agents_note,theme";
 const WS_COLS_053 = "slug,name,kind,feeds,status,agents_on,agents_note";
 const WS_COLS_052 = "slug,name,kind,feeds,status";
-const missingCol = (e) => !!e && (e.code === "42703" || /agents_(on|note)|theme/.test(String(e.message || "")));
+const missingCol = (e) => !!e && (e.code === "42703" || /agents_(on|note)|theme|emails_on/.test(String(e.message || "")));
 async function workspacesWhere(sb, slugs) {
   const q = (cols) => {
     let b = sb.from("workspaces").select(cols);
@@ -97,6 +98,7 @@ async function workspacesWhere(sb, slugs) {
     return b.order("name");
   };
   let r = await q(WS_COLS);
+  if (r.error && missingCol(r.error)) r = await q(WS_COLS_054);
   if (r.error && missingCol(r.error)) r = await q(WS_COLS_053);
   if (r.error && missingCol(r.error)) {
     r = await q(WS_COLS_052);
@@ -172,7 +174,7 @@ const canAct = (role) => role === "owner" || role === "lead" || role === "member
 
 // ── Views ───────────────────────────────────────────────────────────────
 function viewWorkspace(w) {
-  return { slug: w.slug, name: w.name, kind: w.kind, kind_label: KINDS[w.kind] || w.kind, feeds: (w.feeds || []).filter((f) => FEEDS[f]), status: w.status, role: w.role || null, agents_on: w.agents_on === true, agents_note: w.role === "owner" ? w.agents_note || null : null, theme: viewTheme(w.theme) };
+  return { slug: w.slug, name: w.name, kind: w.kind, kind_label: KINDS[w.kind] || w.kind, feeds: (w.feeds || []).filter((f) => FEEDS[f]), status: w.status, role: w.role || null, agents_on: w.agents_on === true, agents_note: w.role === "owner" ? w.agents_note || null : null, theme: viewTheme(w.theme), emails_on: w.emails_on === true };
 }
 function viewMember(m) {
   return { id: m.id, email: m.email, name: m.name || null, role: m.role, status: m.status, joined_at: m.joined_at };
@@ -315,6 +317,57 @@ function tasksFromKit(kit, startDay) {
   return out.map((t) => ({ ...t, title: t.title.slice(0, 160), detail: t.kit_ref.startsWith("calendar") ? "From the kit's week-by-week plan. The draft is on the Kit tab." : "From the kit's checklist." }));
 }
 
+// ── The campaign's numbers (055) ────────────────────────────────────────
+// Typed in by the room: a short label and a count, maybe a goal. No names.
+function numberInput(body) {
+  const b = body && typeof body === "object" && !Array.isArray(body) ? body : {};
+  const label = text(b.label, 40);
+  if (!label) return { error: "label_required" };
+  const num = (v) => {
+    if (v === undefined || v === null || v === "") return null;
+    const n = Number(String(v).replace(/[,\s$]/g, ""));
+    return Number.isFinite(n) ? n : NaN;
+  };
+  const value = num(b.value), goal = num(b.goal);
+  if (value === null || Number.isNaN(value) || value < 0 || value >= 1e12) return { error: "invalid_value" };
+  if (Number.isNaN(goal) || (goal !== null && (goal <= 0 || goal >= 1e12))) return { error: "invalid_goal" };
+  return { value: { label, value, goal } };
+}
+// The latest reading of each label that hasn't been taken off.
+// The newest of each number, in the order the room first added them, so a
+// number keeps its place on Home as it's updated.
+function latestNumbers(rows) {
+  const seen = new Map(), first = new Map();
+  for (const r of (rows || []).slice().sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))) {
+    const key = String(r.label).toLowerCase();
+    if (!seen.has(key)) seen.set(key, r);
+    first.set(key, String(r.created_at));
+  }
+  const at = (r) => first.get(String(r.label).toLowerCase());
+  return [...seen.values()].filter((r) => !r.retired && r.value !== null).sort((a, b) => at(a).localeCompare(at(b)) || String(a.label).localeCompare(String(b.label))).map((r) => ({ label: r.label, value: Number(r.value), goal: r.goal === null || r.goal === undefined ? null : Number(r.goal), as_of: r.created_at, source: "typed" }));
+}
+// Numbers the app already has for a room, from its feeds (counts only).
+function feedNumbers(feeds, today) {
+  const out = [];
+  const short = (d) => { const x = new Date(String(d) + "T12:00:00Z"); return isNaN(x) ? "" : x.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }); };
+  const stl = feeds && feeds.stl_retreats;
+  if (stl && Array.isArray(stl.retreats)) {
+    const next = stl.retreats.filter((r) => r && r.date && r.date >= today).sort((a, b) => String(a.date).localeCompare(String(b.date)))[0];
+    if (next) out.push({ label: "Registered for " + [next.city, short(next.date)].filter(Boolean).join(", "), value: Number(next.registered) || 0, goal: Number(next.cap) > 0 ? Number(next.cap) : null, source: "app" });
+    if (typeof stl.posts_live === "number") out.push({ label: "Posts live", value: stl.posts_live, goal: null, source: "app" });
+  }
+  const py = feeds && feeds.pylon_events;
+  if (Array.isArray(py)) {
+    const ahead = py.filter((e) => e && e.starts_on && e.starts_on >= today).sort((a, b) => String(a.starts_on).localeCompare(String(b.starts_on)));
+    out.push({ label: "Stops in the next 120 days", value: ahead.length, goal: null, source: "app" });
+    const past = py.filter((e) => e && e.starts_on && e.starts_on < today && Number(e.required) > 0).sort((a, b) => String(b.starts_on).localeCompare(String(a.starts_on)))[0];
+    if (past) out.push({ label: "Delivered, " + [past.city, short(past.starts_on)].filter(Boolean).join(", "), value: Number(past.delivered) || 0, goal: Number(past.required), source: "app" });
+  }
+  const bk = feeds && feeds.sm_bookings;
+  if (bk && typeof bk.next_60_days === "number") out.push({ label: "Bookings in the next 60 days", value: bk.next_60_days, goal: null, source: "app" });
+  return out;
+}
+
 function viewTask(t, today) {
   return {
     id: t.id, title: t.title, detail: t.detail || null, side: t.side, owner_name: t.owner_name || null, due: t.due || null,
@@ -355,6 +408,9 @@ module.exports = {
   workspaceInput,
   inviteInput,
   SIDES,
+  numberInput,
+  latestNumbers,
+  feedNumbers,
   BRANDS,
   themeInput,
   viewTheme,

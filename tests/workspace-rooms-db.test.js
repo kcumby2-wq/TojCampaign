@@ -1,4 +1,4 @@
-// Migrations 053 and 054 in a real Postgres: the plan board, requests and the room's
+// Migrations 053, 054 and 055 in a real Postgres: the plan board, requests and the room's
 // history keep their rules, nothing in them can point at another room's row
 // by accident, and the agents switch starts off. Made-up data only.
 //
@@ -39,6 +39,7 @@ before(async () => {
   await q(`insert into workspaces (slug, name, kind) values ('partner', 'Partner Co', 'partner')`);
   for (let i = 0; i < 2; i++) await pool.query(file("053_workspace_rooms.sql")); // safe to run twice
   for (let i = 0; i < 2; i++) await pool.query(file("054_workspace_theme.sql"));
+  for (let i = 0; i < 2; i++) await pool.query(file("055_workspace_reach.sql"));
 });
 after(async () => {
   if (pool) await pool.end();
@@ -91,4 +92,37 @@ test("each room's look starts empty and stays a small object (054)", async () =>
   await q(`update workspaces set theme = '{"brand":"toj","accent":"#c89848"}' where slug = 'partner'`);
   await refused(`update workspaces set theme = '[]' where slug = 'partner'`, [], /workspaces_theme_chk/);
   await refused(`update workspaces set theme = jsonb_build_object('headline', repeat('x', 3000)) where slug = 'partner'`, [], /workspaces_theme_chk/);
+});
+
+test("emails start off for every room and weekly for every person (055)", async () => {
+  const rooms = await q(`select emails_on from workspaces`);
+  assert.ok(rooms.length && rooms.every((r) => r.emails_on === false));
+  await q(`insert into workspace_members (workspace, email, role) values ('partner', 'someone@partner.test', 'member') on conflict do nothing`);
+  const [m] = await q(`select emails, last_digest_at from workspace_members where email = 'someone@partner.test'`);
+  assert.deepEqual([m.emails, m.last_digest_at], ["weekly", null]);
+  await refused(`update workspace_members set emails = 'daily' where email = 'someone@partner.test'`, [], /workspace_members_emails_chk/);
+  const [r] = await q(`insert into workspace_requests (workspace, title) values ('partner', 'Mail test') returning answer_mailed_at`);
+  assert.equal(r.answer_mailed_at, null);
+});
+
+test("sign-in links keep a hash, run an hour at most, and are lower-case (055)", async () => {
+  const h = "a".repeat(64);
+  await q(`insert into workspace_signin_links (email, token_hash, expires_at) values ('lead@partner.test', $1, now() + interval '15 minutes')`, [h]);
+  await refused(`insert into workspace_signin_links (email, token_hash, expires_at) values ('lead@partner.test', $1, now() + interval '15 minutes')`, [h], /workspace_signin_links_token_hash_key/);
+  await refused(`insert into workspace_signin_links (email, token_hash, expires_at) values ('Lead@partner.test', $1, now() + interval '15 minutes')`, ["b".repeat(64)], /workspace_signin_links_email_check/);
+  await refused(`insert into workspace_signin_links (email, token_hash, expires_at) values ('lead@partner.test', 'short', now() + interval '15 minutes')`, [], /workspace_signin_links_token_hash_check/);
+  await refused(`insert into workspace_signin_links (email, token_hash, expires_at) values ('lead@partner.test', $1, now() + interval '2 hours')`, ["c".repeat(64)], /workspace_signin_links_check/);
+});
+
+test("the campaign's numbers: a short label, a sensible value, history kept (055)", async () => {
+  await q(`insert into workspace_numbers (workspace, label, value, goal) values ('partner', 'Registrations', 21, 72), ('partner', 'Registrations', 38, 72)`);
+  await q(`insert into workspace_numbers (workspace, label, retired) values ('partner', 'Registrations', true)`);
+  assert.equal((await q(`select count(*)::int as n from workspace_numbers where workspace = 'partner'`))[0].n, 3);
+  await refused(`insert into workspace_numbers (workspace, label, value) values ('partner', '', 1)`, [], /workspace_numbers_label_check/);
+  await refused(`insert into workspace_numbers (workspace, label, value) values ('partner', 'x', -1)`, [], /workspace_numbers_value_check/);
+  await refused(`insert into workspace_numbers (workspace, label, value, goal) values ('partner', 'x', 1, 0)`, [], /workspace_numbers_goal_check/);
+  await refused(`insert into workspace_numbers (workspace, label) values ('partner', 'x')`, [], /workspace_numbers_check/);
+  await refused(`insert into workspace_numbers (workspace, label, value) values ('nowhere', 'x', 1)`, [], /workspace_numbers_workspace_fkey/);
+  const pol = await q(`select tablename, roles::text from pg_policies where schemaname = $1 and tablename in ('workspace_signin_links', 'workspace_numbers') order by tablename`, [S]);
+  assert.deepEqual(pol.map((p) => [p.tablename, p.roles]), [["workspace_numbers", "{service_role}"], ["workspace_signin_links", "{service_role}"]]);
 });
