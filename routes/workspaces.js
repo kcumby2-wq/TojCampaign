@@ -81,6 +81,8 @@ const TASK_COLS = "id,workspace,title,detail,side,owner_name,due,status,source,k
 const REQ_COLS = "id,workspace,title,detail,status,raised_by,raised_at,answered_by,answered_at,closed_by,closed_at,updated_at";
 const UPD_COLS = "id,workspace,kind,task_id,request_id,body,author,created_at";
 const push = require("../utils/push");
+const M = require("../utils/workspace-mail");
+const NUM_COLS = "id,workspace,label,value,goal,retired,entered_by,created_at";
 
 const notSetUp = (e) => !!e && (e.code === "42P01" || e.code === "PGRST205" || /relation .* does not exist|Could not find the table/i.test(String(e.message || "")));
 function fail(res, e, where) {
@@ -210,6 +212,58 @@ router.post("/join", safe(async (req, res) => {
 }));
 
 // ── Your workspaces ─────────────────────────────────────────────────────
+// ── Sign-in links by email (055) ────────────────────────────────────────
+// For people in a campaign room, never for Kyron or staff. The answer is the
+// same whether or not the address is in a room, so it can't be used to find out.
+router.get("/signin-link/available", (req, res) => res.json({ on: M.canSend() }));
+router.post("/signin-link", safe(async (req, res) => {
+  if (throttled(req)) return res.status(429).json({ error: "too_many_tries" });
+  const email = String((req.body && req.body.email) || "").trim().toLowerCase();
+  if (!/^[^\s@<>",;]+@[^\s@<>",;]+\.[a-z]{2,}$/i.test(email) || email.length > 200) return res.status(400).json({ error: "invalid_email" });
+  res.json({ ok: true });
+  // The work happens after the answer, so its time says nothing either.
+  setImmediate(() => sendSigninLink(email).catch((e) => console.warn("[workspaces] sign-in link:", e && e.message)));
+}));
+async function sendSigninLink(email) {
+  const sb = getSupabase();
+  if (!sb || !M.canSend() || staffEmails().has(email)) return false;
+  const [m, u] = await Promise.all([
+    sb.from("workspace_members").select("workspace").eq("email", email).eq("status", "active"),
+    sb.from("users").select("role").eq("email", email).maybeSingle(),
+  ]);
+  if (m.error || !(m.data || []).length || u.error || !u.data) return false;
+  if (["staff", "admin"].includes(String(u.data.role || ""))) return false;
+  const hourAgo = new Date(Date.now() - 3600 * 1000).toISOString();
+  const { data: recent, error: e2 } = await sb.from("workspace_signin_links").select("id").eq("email", email).gte("created_at", hourAgo);
+  if (e2 || (recent || []).length >= 3) return false;
+  const token = newToken(), now = new Date();
+  const { error: e3 } = await sb.from("workspace_signin_links").insert({ email, token_hash: hashToken(token), created_at: now.toISOString(), expires_at: new Date(now.getTime() + 15 * 60 * 1000).toISOString() });
+  if (e3) return false;
+  const r = await M.signinLink(email, token);
+  return !!(r && r.sent);
+}
+router.post("/signin", safe(async (req, res) => {
+  if (throttled(req)) return res.status(429).json({ error: "too_many_tries" });
+  const sb = db(res);
+  if (!sb) return;
+  const token = String((req.body && req.body.token) || "");
+  if (token.length < 20 || token.length > 100) return res.status(400).json({ error: "link_not_valid" });
+  const { data: link, error } = await sb.from("workspace_signin_links").select("id,email,expires_at,used_at").eq("token_hash", hashToken(token)).maybeSingle();
+  if (error) return fail(res, error, "signin");
+  if (!link || link.used_at || new Date(link.expires_at) < new Date()) return res.status(400).json({ error: "link_not_valid" });
+  // Used first, so a second open of the same link fails.
+  const { data: used, error: e2 } = await sb.from("workspace_signin_links").update({ used_at: new Date().toISOString() }).eq("id", link.id).is("used_at", null).select("id");
+  if (e2) return fail(res, e2, "signin_use");
+  if (!used || !used.length) return res.status(400).json({ error: "link_not_valid" });
+  const [m, u] = await Promise.all([
+    sb.from("workspace_members").select("workspace").eq("email", link.email).eq("status", "active").order("joined_at"),
+    sb.from("users").select("role").eq("email", link.email).maybeSingle(),
+  ]);
+  if (m.error || !(m.data || []).length || !u.data || staffEmails().has(link.email) || ["staff", "admin"].includes(String(u.data.role || ""))) return res.status(400).json({ error: "link_not_valid" });
+  if (!(await signIn(req, link.email, u.data.role || "creator"))) return res.status(500).json({ error: "signin_failed" });
+  res.json({ ok: true, room: m.data[0].workspace });
+}));
+
 router.get("/mine", signedIn, safe(async (req, res) => {
   const sb = db(res);
   if (!sb) return;
@@ -308,11 +362,32 @@ router.get("/:ws", loadWs, safe(async (req, res) => {
     homeView = homeOf(t.data || [], (ak.data || [])[0] || null, today);
   }
   const campaign = lastIntake && lastIntake.answers && typeof lastIntake.answers.campaign === "string" ? W.clean(lastIntake.answers.campaign, 80) : null;
+  // The campaign's own numbers (055): typed in by the room, then what the
+  // app already counts for this room's feeds. Four at most.
+  let numbers = [];
+  const nm = await sb.from("workspace_numbers").select(NUM_COLS).eq("workspace", slug).order("created_at", { ascending: false }).limit(200);
+  if (nm.error && !notSetUp(nm.error)) return fail(res, nm.error, "overview_numbers");
+  if (!nm.error) numbers = W.latestNumbers(nm.data);
+  const feedData = {};
+  for (const f of req.ws.feeds || []) {
+    if (!W.FEEDS[f]) continue;
+    const { data, error } = await sb.rpc(W.FEEDS[f].rpc);
+    if (!error) feedData[f] = data;
+  }
+  const campaignNumbers = numbers.concat(W.feedNumbers(feedData, today)).slice(0, 4);
+  let myEmails = null;
+  if (req.wsRole !== "owner") {
+    const me = await sb.from("workspace_members").select("emails").eq("workspace", slug).eq("email", W.emailOf(req)).maybeSingle();
+    if (!me.error && me.data) myEmails = me.data.emails || "weekly";
+  }
   res.json({
     tasks: plan,
     requests: asked,
     rooms,
     home: homeView ? { ...homeView, campaign } : { campaign },
+    numbers: campaignNumbers,
+    me: { emails: myEmails },
+    emails_ready: M.canSend(),
     workspace: W.viewWorkspace(req.ws),
     role: req.wsRole,
     can_act: W.canAct(req.wsRole),
@@ -811,8 +886,71 @@ router.post("/:ws/updates", loadWs, actor, safe(async (req, res) => {
       const { error: e2 } = await sb.from("workspace_requests").update(patch).eq("id", reqRow.id).eq("workspace", slug);
       if (e2) return fail(res, e2, "request_reply");
     }
+    // Kyron answered: whoever raised it hears, if the room's emails are on.
+    if (req.wsRole === "owner") M.answered(sb, req.ws, reqRow).catch((e) => console.warn("[workspaces] answered note:", e && e.message));
   }
   res.status(201).json({ update: { ...W.viewUpdate(data), by: "You" } });
+}));
+
+// ── The campaign's numbers (055) ────────────────────────────────────────
+router.get("/:ws/numbers", loadWs, safe(async (req, res) => {
+  const { data, error } = await req.sb.from("workspace_numbers").select(NUM_COLS).eq("workspace", req.ws.slug).order("created_at", { ascending: false }).limit(300);
+  if (error) return fail(res, error, "numbers");
+  const names = await namesOf(req.sb, req.ws.slug);
+  const history = (data || []).slice(0, 50).map((n) => ({ label: n.label, value: n.value === null ? null : Number(n.value), goal: n.goal === null ? null : Number(n.goal), retired: n.retired, at: n.created_at, by: who(n.entered_by, req, names) }));
+  res.json({ numbers: W.latestNumbers(data), history, can_act: W.canAct(req.wsRole) });
+}));
+router.post("/:ws/numbers", loadWs, actor, safe(async (req, res) => {
+  const input = W.numberInput(req.body);
+  if (input.error) return res.status(400).json({ error: input.error });
+  const { data: have, error: e0 } = await req.sb.from("workspace_numbers").select("label,retired,value,created_at").eq("workspace", req.ws.slug).order("created_at", { ascending: false }).limit(300);
+  if (e0) return fail(res, e0, "numbers");
+  const live = W.latestNumbers(have);
+  const same = live.find((n) => n.label.toLowerCase() === input.value.label.toLowerCase());
+  if (!same && live.length >= 8) return res.status(409).json({ error: "too_many_numbers" });
+  const v = { ...input.value, label: same ? same.label : input.value.label };
+  const now = new Date().toISOString();
+  const { error } = await req.sb.from("workspace_numbers").insert({ workspace: req.ws.slug, label: v.label, value: v.value, goal: v.goal, retired: false, entered_by: W.emailOf(req), created_at: now });
+  if (error) return fail(res, error, "number_add");
+  await record(req.sb, req.ws.slug, W.emailOf(req), "Updated " + v.label + ": " + v.value.toLocaleString("en-US") + (v.goal ? " of " + v.goal.toLocaleString("en-US") : "") + ".");
+  res.status(201).json({ number: { label: v.label, value: v.value, goal: v.goal, as_of: now, source: "typed" } });
+}));
+router.post("/:ws/numbers/retire", loadWs, actor, safe(async (req, res) => {
+  const label = W.clean(req.body && req.body.label, 40);
+  if (!label) return res.status(400).json({ error: "label_required" });
+  const { data: have, error: e0 } = await req.sb.from("workspace_numbers").select("label,retired,value,created_at").eq("workspace", req.ws.slug).order("created_at", { ascending: false }).limit(300);
+  if (e0) return fail(res, e0, "numbers");
+  const same = W.latestNumbers(have).find((n) => n.label.toLowerCase() === label.toLowerCase());
+  if (!same) return res.status(404).json({ error: "not_found" });
+  const { error } = await req.sb.from("workspace_numbers").insert({ workspace: req.ws.slug, label: same.label, value: null, goal: null, retired: true, entered_by: W.emailOf(req), created_at: new Date().toISOString() });
+  if (error) return fail(res, error, "number_retire");
+  await record(req.sb, req.ws.slug, W.emailOf(req), "Took " + same.label + " off the home page.");
+  res.json({ retired: true });
+}));
+
+// ── Emails (055): the room's switch (Kyron) and each person's own ───────
+router.patch("/:ws/emails", loadWs, ownerOnly, safe(async (req, res) => {
+  const on = req.body && req.body.on;
+  if (typeof on !== "boolean") return res.status(400).json({ error: "invalid_switch" });
+  const { error } = await req.sb.from("workspaces").update({ emails_on: on, updated_at: new Date().toISOString() }).eq("slug", req.ws.slug);
+  if (error) {
+    if (error.code === "42703" || /emails_on/.test(String(error.message || ""))) return res.status(503).json({ error: "emails_not_set_up" });
+    return fail(res, error, "emails");
+  }
+  await record(req.sb, req.ws.slug, W.emailOf(req), on ? "Turned on emails from this room." : "Turned off emails from this room.");
+  res.json({ emails_on: on, ready: M.canSend() });
+}));
+router.patch("/:ws/me/emails", loadWs, safe(async (req, res) => {
+  if (req.wsRole === "owner") return res.status(400).json({ error: "owner_not_a_member" });
+  const choice = req.body && req.body.emails;
+  if (!["weekly", "off"].includes(choice)) return res.status(400).json({ error: "invalid_choice" });
+  const { data, error } = await req.sb.from("workspace_members").update({ emails: choice }).eq("workspace", req.ws.slug).eq("email", W.emailOf(req)).select("emails");
+  if (error) {
+    if (error.code === "42703" || /emails/.test(String(error.message || ""))) return res.status(503).json({ error: "emails_not_set_up" });
+    return fail(res, error, "my_emails");
+  }
+  if (!data || !data.length) return res.status(404).json({ error: "not_found" });
+  res.json({ emails: data[0].emails });
 }));
 
 // ── Runs, feeds, members ────────────────────────────────────────────────
