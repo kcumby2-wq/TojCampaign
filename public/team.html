@@ -92,6 +92,7 @@
     }
     .principal .bio { color: var(--ink-soft); font-size: 0.98rem; margin-bottom: 1.25rem; flex: 1; }
     .principal .bio p + p { margin-top: 0.75rem; }
+    .principal[hidden] { display: none !important; }
     .principal .placeholder-note {
       font-size: 0.75rem; font-style: italic; color: var(--ink-mute);
       background: var(--parchment); padding: 0.6rem 0.8rem; border-radius: 6px;
@@ -172,7 +173,7 @@
         </article>
 
         <!-- ===== Legal Officer ===== -->
-        <article class="principal legal">
+        <article class="principal legal" hidden>
           <div class="role-tag">Legal &middot; Structure</div>
           <h2>[Name]</h2>
           <div class="title">Chief Legal Officer</div>
@@ -203,7 +204,7 @@
         </article>
 
         <!-- ===== Revenue Officer ===== -->
-        <article class="principal revenue">
+        <article class="principal revenue" hidden>
           <div class="role-tag">Revenue &middot; Enterprise</div>
           <h2>[Name]</h2>
           <div class="title">Chief Revenue Officer</div>
@@ -234,7 +235,7 @@
         </article>
 
         <!-- ===== Product Officer ===== -->
-        <article class="principal product">
+        <article class="principal product" hidden>
           <div class="role-tag">Product &middot; Platform</div>
           <h2>[Name]</h2>
           <div class="title">Chief Product Officer</div>
@@ -276,7 +277,7 @@
         athlete &mdash; receives the same artifact, graded on the same five pillars. Start
         with your Foundation Score&trade;.
       </p>
-      <a href="/foundation-score.html" class="btn">Get your Foundation Score &rarr;</a>
+      <a href="https://form.jotform.com/263187140639057" class="btn">Get your Foundation Score &rarr;</a>
     </div>
   </section>
 
