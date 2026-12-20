@@ -85,12 +85,53 @@ Kyron sets each room's look in Team & settings → The room's look (`PATCH /api/
 
 Before 054 is applied, every room shows the default look.
 
+## Reaching people, and the campaign's numbers (migration 055)
+
+**The campaign's numbers.** Home opens with up to four numbers for the
+campaign itself, above the plan's numbers:
+
+- numbers the room types in (registrations, sales, sign-ups), with an
+  optional goal: Home → *Update the numbers*. Same name updates the number;
+  every update stays in its history (`GET /api/workspaces/:ws/numbers`) and
+  goes on Updates. *Take it off* hides one and keeps its history. A room keeps
+  eight at most. Counts and a short name only, never a person.
+- then what the app already counts for the room's feeds: the next retreat's
+  registrations against its cap and posts live; stops in the next 120 days
+  and the last stop's deliveries; bookings in the next 60 days.
+
+**Emails.** Three short notes, each a count and a link, never a task's or a
+request's words:
+
+| Note | Who | When |
+|---|---|---|
+| What's waiting this week | Each lead and member whose emails are on | Monday 8 to 11 AM Eastern, once a week, only when something waits on their side: open tasks (and how many are overdue), requests Kyron answered, decisions shared with them |
+| Kyron answered your request | Whoever raised it | When Kyron replies, one an hour at most |
+| Your sign-in link | Anyone in a room who asks on the sign-in page | Works once, for 15 minutes; three an hour at most. Never for Kyron or staff accounts, and the page answers the same whether or not the address is in a room |
+
+Nothing goes unless all of these hold: `WORKSPACE_EMAILS=on` on Render, the
+app can send email (SMTP or Gmail settings, `utils/mailer.js`), and, for the
+first two notes, the room's switch (Team & settings → Emails from this room,
+off by default) and the person's own (Team → Your emails). Links point at
+`ROOMS_URL` (`https://toj-rooms.vercel.app` unless set).
+`WORKSPACE_MAIL_WORKER=off` stops the Monday pass on a server.
+
+**The demo room.** `toj-rooms.vercel.app/demo` (or `/room?demo=1` anywhere)
+opens a made-up club's room as its lead sees it, for showing prospects. It
+reads `public/admin/demo-room.json`, built by `node scripts/build-demo-room.js`
+through the real API on made-up data; its dates move to the day it's opened.
+Nothing is saved and nothing reaches the server. Rebuild it after changing
+what a room shows; the tests check it holds only made-up names.
+
+Before 055 is applied, Home shows only the app's counts, the email switches
+answer "needs the database update", and sign-in links send nothing.
+
 ## Setting one up
 
 0. The rooms address: `toj-rooms.vercel.app` opens the room page (`/` forwards to `/room`) and the invite page (`/join`) on the same Vercel project as www, and tells search engines not to list it. Sign in there to make invite links: they come out as `https://toj-rooms.vercel.app/join#…`. It is a Vercel address, so there is no DNS to set.
-1. Migrations `052_workspaces.sql`, then `053_workspace_rooms.sql`, in Supabase (each safe to run twice).
+1. Migrations `052_workspaces.sql`, `053_workspace_rooms.sql`, `054_workspace_theme.sql`, then `055_workspace_reach.sql`, in Supabase (each safe to run twice).
 2. Kyron opens `/admin/workspace.html` → *＋ New workspace…* (or the Clients room → Campaign workspaces), names it, and picks its feeds on Team & settings.
 3. Team & settings → *Invite someone* → email, name, role → *Make the link*. Kyron sends the link himself.
 4. Share the items that are theirs from the Action Queue page.
 5. When the partner has agreed to AI, turn the room's agents on (Team & settings → Agents in this room) and write why.
 6. They fill in the intake and build their kit; Kyron reads it, checks what the server flagged, and approves it. The kit's checklist and posts go on the plan.
+7. To send the room's emails: email settings on Render, `WORKSPACE_EMAILS=on`, then the room's switch.
