@@ -14,6 +14,8 @@ const fs = require("fs");
 const path = require("path");
 
 const router = express.Router();
+const H = require("../utils/pylon-http");
+const formLimit = H.limitPublic(12, 10 * H.MINUTE);
 const FILE = path.join(__dirname, "..", "db", "waitlists.json");
 const VALID_VERTICALS = new Set([
   "personal-brand",
@@ -68,7 +70,7 @@ function validEmail(s) {
 
 // ---- Routes
 
-router.post("/", async (req, res) => {
+router.post("/", formLimit, async (req, res) => {
   const raw = req.body || {};
   const email = (raw.email || "").toString().trim().toLowerCase();
   const vertical = VALID_VERTICALS.has(raw.vertical) ? raw.vertical : "unknown";

@@ -1,7 +1,6 @@
 const express = require("express");
 const fs = require("fs");
 const path = require("path");
-const stripe = require("stripe")(process.env.STRIPE_SECRET_KEY || "sk_test_dummy");
 
 const router = express.Router();
 const SUBSCRIPTIONS_FILE = path.join(__dirname, "..", "db", "subscriptions.json");
@@ -72,7 +71,10 @@ router.get("/plans", (req, res) => {
   res.json(plans);
 });
 
-// POST /api/billing/upgrade - Upgrade to paid plan (simplified)
+// POST /api/billing/upgrade
+// There's no Stripe checkout for these plans yet, so nobody can be moved to a
+// paid one. When there is, the plan changes in Stripe's verified webhook, never
+// here.
 router.post("/upgrade", (req, res) => {
   if (!req.session?.userEmail) {
     return res.status(401).json({ error: "Not authenticated" });
@@ -88,30 +90,9 @@ router.post("/upgrade", (req, res) => {
     return res.status(400).json({ error: "Cannot upgrade to free plan" });
   }
 
-  const subscriptions = loadSubscriptions();
-  const subIndex = subscriptions.findIndex((s) => s.email === req.session.userEmail);
-
-  const newSub = {
-    email: req.session.userEmail,
-    plan,
-    status: "active",
-    createdAt: new Date().toISOString(),
-    expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
-    stripeCustomerId: `cus_${Math.random().toString(36).substring(7)}`,
-  };
-
-  if (subIndex === -1) {
-    subscriptions.push(newSub);
-  } else {
-    subscriptions[subIndex] = newSub;
-  }
-
-  saveSubscriptions(subscriptions);
-
-  res.json({
-    success: true,
-    subscription: newSub,
-    message: `Upgraded to ${PLANS[plan].name} plan`,
+  res.status(503).json({
+    error: "checkout_not_available",
+    message: "Paid plans aren't on sale yet. Nothing was charged and your plan hasn't changed.",
   });
 });
 

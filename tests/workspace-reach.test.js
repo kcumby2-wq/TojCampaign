@@ -266,16 +266,21 @@ test("sign-in links run out, stop at three an hour, and die with the membership"
 // ── The Monday note ────────────────────────────────────────────────────
 test("the Monday note: counts only, once a week, only to people with something waiting", async () => {
   mailOn();
-  const monday = new Date("2026-12-21T14:00:00Z"); // 9 AM Eastern
-  assert.equal(await M.mondayPass(new Date("2026-12-22T14:00:00Z")), 0, "Tuesday: nothing");
-  assert.equal(await M.mondayPass(new Date("2026-12-21T19:00:00Z")), 0, "2 PM: nothing");
+  // The Monday on or after today, 9 or 10 AM Eastern, so t1 (due two days ago)
+  // is overdue whatever day the tests run.
+  const monday = new Date();
+  monday.setUTCHours(14, 0, 0, 0);
+  monday.setUTCDate(monday.getUTCDate() + ((8 - monday.getUTCDay()) % 7));
+  const later = (minutes) => new Date(monday.getTime() + minutes * 60 * 1000);
+  assert.equal(await M.mondayPass(later(24 * 60)), 0, "Tuesday: nothing");
+  assert.equal(await M.mondayPass(later(5 * 60)), 0, "the afternoon: nothing");
   await db.from("workspace_members").update({ emails: "off" }).eq("id", "m2");
   const sent = await M.mondayPass(monday);
   assert.deepEqual(mails.map((m) => m.to).sort(), [LEAD, STAFFISH].sort(), "not the viewer, not someone who turned it off, not a room with emails off");
   assert.equal(sent, 2);
   assert.match(mails[0].text, /1 task on your side \(1 overdue\)/);
   assert.ok(!mails[0].text.includes("team list"), "no task words");
-  assert.equal(await M.mondayPass(new Date("2026-12-21T15:00:00Z")), 0, "once a week");
+  assert.equal(await M.mondayPass(later(30)), 0, "once a week");
   // Nothing waiting: nothing sent.
   mails = [];
   await db.from("workspace_tasks").update({ status: "done" }).eq("id", "t1");

@@ -1,6 +1,7 @@
 "use strict";
 // Small pieces the Pylon routes share (routes/pylon.js, routes/pylon-outreach.js,
-// routes/pylon-parent.js).
+// routes/pylon-parent.js), and the limit on sign-in and the site's public
+// forms (limitPublic).
 
 // Express 4 doesn't catch a rejected promise from an async handler, and an
 // unhandled rejection stops the whole process. Every handler goes through this.
@@ -62,6 +63,29 @@ function windowLimiter(max, windowMs, tracked = 5000) {
 // straight at Render, it's the caller's own, whatever X-Forwarded-For says.
 const peer = (req) => String(req.ip || (req.socket && req.socket.remoteAddress) || "unknown");
 
+// The limit on a public route, as middleware: `max` requests per visitor per
+// window, and per connection a flood breaker. The breaker is what holds when
+// someone goes straight to Render and makes up X-Forwarded-For; it's high
+// because everyone coming through Vercel shares Vercel's few addresses.
+const MINUTE = 60 * 1000;
+function limitPublic(max, windowMs, { perPeer = 600 } = {}) {
+  const byVisitor = windowLimiter(max, windowMs);
+  const byPeer = windowLimiter(perPeer, windowMs);
+  function limit(req, res, next) {
+    if (byVisitor(visitorKey(visitor(req))) || byPeer(visitorKey(peer(req)))) return tooMany(res, windowMs);
+    next();
+  }
+  limit.reset = () => {
+    byVisitor.reset();
+    byPeer.reset();
+  };
+  return limit;
+}
+function tooMany(res, windowMs) {
+  res.set("Retry-After", String(Math.ceil(windowMs / 1000)));
+  return res.status(429).json({ error: "too_many_tries", message: "Too many tries. Wait a few minutes and try again." });
+}
+
 // Where the pages live. A browser names the page a post came from (Origin);
 // a post from anywhere else is another site's, and is refused. No Origin: not
 // a browser's post, so not another site acting through a visitor.
@@ -88,4 +112,4 @@ function originOk(req) {
   return !!host && o.host.toLowerCase() === host;
 }
 
-module.exports = { safe, bodyOf, visitor, visitorKey, windowLimiter, peer, originOk };
+module.exports = { safe, bodyOf, visitor, visitorKey, windowLimiter, limitPublic, tooMany, MINUTE, peer, originOk };

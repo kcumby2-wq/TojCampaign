@@ -5,6 +5,8 @@
 //      lingering integrations don't 404).
 //   2. FOUNDATION SCORE pipeline (v2, Supabase-first with JSON fallback):
 //        POST /foundation-score  — public submit from the intake pages
+//        POST /foundation-score/:id/ingest — staff-only: add one to the
+//                                  client's memory, once they've read it
 //        POST /transcript        — admin-only: upload the finished report
 //
 // The v2 pipeline follows the same pattern as routes/waitlist.js:
@@ -16,6 +18,9 @@ const fs = require("fs");
 const path = require("path");
 const { ingestClientDocument, payloadToProse } = require("../utils/embed");
 const router = express.Router();
+const H = require("../utils/pylon-http");
+const legacyLimit = H.limitPublic(12, 10 * H.MINUTE);
+const scoreLimit = H.limitPublic(12, 10 * H.MINUTE);
 
 const DB_DIR = path.join(__dirname, "..", "db");
 const LEGACY_LOG = path.join(DB_DIR, "intake_submissions.json");
@@ -23,6 +28,7 @@ const CLIENTS_FILE = path.join(DB_DIR, "clients.json");
 const FS_FILE = path.join(DB_DIR, "foundation_scores.json");
 
 const VALID_VERTICALS = new Set(["personal-brand", "nonprofit", "authority"]);
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const VALID_TIERS = new Set(["founding", "core", "premium"]);
 const PILLAR_KEYS = [
   "brand_identity",
@@ -90,7 +96,7 @@ const { requireStaff: requireAdmin } = require("../utils/staff");
 // =====================================================================
 //  LEGACY: POST /  (avenue classifier intake, pre-v2)
 // =====================================================================
-router.post("/", (req, res) => {
+router.post("/", legacyLimit, (req, res) => {
   try {
     const payload = req.body || {};
     if (!payload.avenue || !payload.avenue.primary) {
@@ -128,16 +134,16 @@ router.get("/", requireAdmin, (_req, res) => {
 //          operator_name, business_name }
 //
 //  Public, and the email isn't verified, so it can start a client record but
-//  never change one. When the email is already a client's:
-//    - the client row stays exactly as it is (name, vertical, tier, price,
-//      status); staff edit those
-//    - the answers are saved for staff to read, and stay out of the client's
-//      memory, which the agents quote from. Staff can add them with
-//      POST /api/rag/ingest once they know who sent them
-//    - the reply is the same as for a new email, with no client id, so the
-//      form can't be used to find out who is a client
+//  never change one:
+//    - when the email is already a client's, the client row stays exactly as
+//      it is (name, vertical, tier, price, status); staff edit those
+//    - the answers are saved for staff to read and stay out of the client's
+//      memory, which the agents quote from, until staff add them with
+//      POST /foundation-score/:id/ingest (below)
+//    - the reply is the same for a new email and one on file, with no client
+//      id, so the form can't be used to find out who is a client
 // =====================================================================
-router.post("/foundation-score", async (req, res) => {
+router.post("/foundation-score", scoreLimit, async (req, res) => {
   const raw = req.body || {};
   const vertical = raw.vertical;
   const intake_version = (raw.intake_version || "v1").toString().slice(0, 20);
@@ -204,32 +210,8 @@ router.post("/foundation-score", async (req, res) => {
     }
 
     console.log(
-      `[INTAKE v2] Supabase · ${vertical} · ${contact_email} · fs=${fsRow.id}${onFile ? " · client on file, held for staff" : ""}`
+      `[INTAKE v2] Supabase · ${vertical} · ${contact_email} · fs=${fsRow.id}${onFile ? " · client on file" : ""} · held out of memory for staff`
     );
-
-    // Fire-and-forget: embed a new client's intake so agents can retrieve it
-    // later. Failure logs but does not affect the intake response.
-    if (!onFile) setImmediate(() => {
-      const prose =
-        `Vertical: ${vertical}\n` +
-        `Operator: ${operator_name || "n/a"}\n` +
-        `Business: ${business_name || "n/a"}\n\n` +
-        payloadToProse(payload);
-      ingestClientDocument(sb, {
-        client_id: clientRow.id,
-        source_type: "foundation_score",
-        source_ref: fsRow.id,
-        title: `Foundation Score intake — ${business_name || operator_name || contact_email}`,
-        content: prose,
-        metadata: { vertical, intake_version },
-      })
-        .then((r) =>
-          console.log(
-            `[RAG] ingest fs=${fsRow.id} → ${r.ok ? `${r.chunks} chunks` : `FAIL ${r.error}`}`
-          )
-        )
-        .catch((e) => console.error("[RAG] ingest crashed:", e.message));
-    });
 
     return res.json({ ok: true, foundation_score_id: fsRow.id });
   }
@@ -279,6 +261,63 @@ router.post("/foundation-score", async (req, res) => {
     `[INTAKE v2] JSON · ${vertical} · ${contact_email} · fs=${fs_entry.id}`
   );
   res.json({ ok: true, foundation_score_id: fs_entry.id });
+});
+
+// =====================================================================
+//  V2: POST /foundation-score/:id/ingest  (staff only)
+//  Staff have read this score and it's really the client's: add it to the
+//  client's memory, where the agents can quote it. Once per score.
+// =====================================================================
+router.post("/foundation-score/:id/ingest", requireAdmin, async (req, res) => {
+  if (!UUID.test(req.params.id)) return res.status(404).json({ error: "not_found" });
+  const sb = getSupabase();
+  if (!sb) return res.status(503).json({ error: "supabase_unavailable" });
+  try {
+    const { data: score, error } = await sb
+      .from("foundation_scores")
+      .select("id,client_id,vertical,intake_payload,intake_version")
+      .eq("id", req.params.id)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!score) return res.status(404).json({ error: "not_found" });
+    if (!score.client_id) return res.status(409).json({ error: "no_client" });
+
+    const { data: added, error: aErr } = await sb
+      .from("client_documents")
+      .select("id")
+      .eq("source_type", "foundation_score")
+      .eq("source_ref", score.id)
+      .limit(1);
+    if (aErr) throw new Error(aErr.message);
+    if (added.length) return res.status(409).json({ error: "already_added", document_id: added[0].id });
+
+    const { data: client, error: cErr } = await sb
+      .from("clients")
+      .select("business_name,operator_name,email")
+      .eq("id", score.client_id)
+      .single();
+    if (cErr) throw new Error(cErr.message);
+
+    const r = await ingestClientDocument(sb, {
+      client_id: score.client_id,
+      source_type: "foundation_score",
+      source_ref: score.id,
+      title: `Foundation Score intake — ${client.business_name || client.operator_name || client.email}`,
+      content:
+        `Vertical: ${score.vertical}\n` +
+        `Operator: ${client.operator_name || "n/a"}\n` +
+        `Business: ${client.business_name || "n/a"}\n\n` +
+        payloadToProse(score.intake_payload),
+      metadata: { vertical: score.vertical, intake_version: score.intake_version, approved_by: req.session.userEmail },
+    });
+    console.log(`[RAG] ingest fs=${score.id} → ${r.ok ? `${r.chunks} chunks` : `FAIL ${r.error}`}`);
+    // Saved but not searchable yet: POST /api/rag/backfill finishes the job.
+    if (!r.ok) return res.status(502).json(r);
+    res.json(r);
+  } catch (e) {
+    console.error("[intake] ingest failed:", e.message);
+    res.status(500).json({ error: "storage_error" });
+  }
 });
 
 // =====================================================================

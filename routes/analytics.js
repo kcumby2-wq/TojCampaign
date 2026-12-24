@@ -3,6 +3,9 @@ const fs = require("fs");
 const path = require("path");
 
 const router = express.Router();
+const H = require("../utils/pylon-http");
+// One per page view, so higher than a form.
+const trackLimit = H.limitPublic(120, 10 * H.MINUTE, { perPeer: 5000 });
 const ANALYTICS_FILE = path.join(__dirname, "..", "db", "analytics.json");
 const PAGES_FILE = path.join(__dirname, "..", "db", "landing_pages.json");
 
@@ -37,7 +40,7 @@ function isMobile(userAgent = "") {
 }
 
 // POST /api/analytics/track - Track a click (public, no auth needed)
-router.post("/track", (req, res) => {
+router.post("/track", trackLimit, (req, res) => {
   const { pageId, utm_source, utm_medium, utm_content, utm_campaign } = req.body;
 
   if (!pageId) {

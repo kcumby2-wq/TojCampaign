@@ -244,7 +244,7 @@
     e.preventDefault();
     var m = document.getElementById("si-msg"); m.textContent = "";
     fetch("/api/auth/login", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: document.getElementById("si-email").value, password: document.getElementById("si-pw").value }) })
-      .then(function (r) { if (r.ok) start(); else m.textContent = r.status === 401 ? "That email and password don't match." : "Couldn't sign in. Try again."; });
+      .then(function (r) { if (r.ok) start(); else m.textContent = r.status === 401 ? "That email and password don't match." : r.status === 429 ? "Too many tries. Wait a few minutes." : "Couldn't sign in. Try again."; });
   });
   // Email sign-in links (055): offered only when the app can send email.
   if (!DEMO) fetch(API + "/signin-link/available", { credentials: "same-origin" }).then(function (r) { return r.json(); }).then(function (d) { if (d && d.on) document.getElementById("si-link-row").hidden = false; }).catch(function () {});
