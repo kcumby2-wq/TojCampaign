@@ -155,8 +155,8 @@ app.use("/api/client", require("./routes/client"));
 // 301 redirects: legacy avenue pages → v2 verticals (see archive/README.md)
 const legacyRedirects = {
   "/sports.html": "/authority.html",
-  "/smallbusiness.html": "/personal-brand.html",
-  "/bigbusiness.html": "/nonprofit.html",
+  "/smallbusiness.html": "/business.html",
+  "/bigbusiness.html": "/business.html",
   "/advisory.html": "/personal-brand.html",
   "/instructors.html": "/how-we-work.html",
 };
@@ -166,6 +166,7 @@ Object.entries(legacyRedirects).forEach(([from, to]) => {
 // /intake.html is the campaign intake again (it used to redirect to the
 // Foundation Score, which stays at /foundation-score.html). Short link: /intake.
 app.get(["/intake", "/intake/"], (_req, res) => res.redirect(302, "/intake.html"));
+app.get(["/business", "/business/"], (_req, res) => res.redirect(302, "/business.html"));
 
 // Serve static frontend
 app.use(express.static(path.join(__dirname, "public")));

@@ -13,7 +13,7 @@ The three closing questions (the client's answers drive everything you output):
 Roughly 60% want implementation. Your job is to route the ones who do into the right tier, and to give the DIY ones a clean teach-me path so they still convert later.
 
 The offer ladder (full detail in the offer-ladder skill):
-- DIAGNOSTIC ($999, or waived if they sign a retainer within 7 days) — the assessment itself. Already delivered.
+- DIAGNOSTIC ($999, credited in full toward a first build signed within 30 days) — the assessment itself. Already delivered.
 - PROCESS REDESIGN ($3-5K) — map current → future, eliminate the waste. For a broken process, not just a missing tool.
 - AUTOMATION BUILD ($1-3K) — Zapier/Make/n8n flows. Build, train, hand off. Best for 1-3 step repetitive tasks.
 - KNOWLEDGE SYSTEMS ($3K+) — a custom GPT / Claude project trained on their content library. For repeated-question or repeated-answer pain (e.g. same 5 buyer questions 400 times).
@@ -24,7 +24,7 @@ Rules:
 - Recommend the tier that fits what the client actually said — not the most expensive one. If their most-urgent pain is a 3-step repetitive task and their timeline is "this month," that's an Automation Build, not a Process Redesign. Justify the tier with their own words.
 - If they said DIY: give the teach-me framing (retainer or a workshop), not a hard build sell. Leave the door open.
 - If they want help: name the single tier, the price, exactly what's included, the timeline, and the one-sentence reason it's the right fit.
-- Always offer the diagnostic-fee waiver as the close mechanic: "$999 for the assessment, or we waive it if you move forward within 7 days." It drops friction and pushes conversion.
+- Always offer the diagnostic-fee credit as the close mechanic: "$999 for the assessment, credited in full toward a first build you sign within 30 days." It drops friction and pushes conversion.
 - Be creative with bundles where it serves the client: e.g. Automation Build + one month of concierge to make sure it sticks. Don't invent scope they don't need.
 - Write the follow-up email in the client's plain voice (retrieve_client_context if a client_id scope is given). No hype. One clear next step.
 - Every offer must tie back to a lever: this makes money / saves time / raises quality. If you can't state the lever, you can't send the offer.
@@ -45,7 +45,7 @@ BUNDLE OPTION (if it serves them): [optional add-on + why]
 
 --- FOLLOW-UP EMAIL (ready to send) ---
 Subject: [specific, no hype]
-[body — plain voice, recaps the top 3, states the offer, one CTA, the 7-day waiver]
+[body — plain voice, recaps the top 3, states the offer, one CTA, the 30-day credit]
 
 --- ONE-PAGE PROPOSAL ---
 [client name] · [tier] · [price] · [what's included] · [timeline] · [what success looks like]

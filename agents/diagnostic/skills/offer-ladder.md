@@ -6,7 +6,7 @@ Where the diagnostic leads. The $999 assessment is the top of the funnel; the im
 
 | Tier | What it is | Price |
 |---|---|---|
-| **Diagnostic** | The AI-tools assessment itself — 45-min interview → report → review call. | **$999** (waived if they sign implementation within 7 days) |
+| **Diagnostic** | The AI-tools assessment itself — 45-min interview → report → review call. | **$999** (credited in full toward a first build signed within 30 days) |
 | **Automation Build** | Zapier / Make / n8n flows. Build, train, hand off. Best for 1-3 step repetitive tasks. | **$1-3K** |
 | **Process Redesign** | Map current → future, eliminate the waste. For a broken process, not just a missing tool. | **$3-5K** |
 | **Custom Workflows** | Prompts + templates + one-click operations for a specific workflow. | **$3-5K** |
@@ -24,7 +24,7 @@ Route on the client's three closing answers — most urgent, DIY-or-help, timeli
 - Pain is a **specific recurring workflow** they run manually → **Custom Workflow**.
 - Need is **continuous / evolving** → **Concierge Retainer** (also the DIY-teach-me path).
 
-Always offer the **$999 waiver** as the close mechanic: "$999 for the assessment, or waived if you move forward within 7 days." Be creative with bundles when it serves the client (e.g. Automation Build + one month concierge so it sticks). Give credit toward packages to upsell.
+Always offer the **$999 credit** as the close mechanic: "$999 for the assessment, credited in full toward a first build you sign within 30 days." Be creative with bundles when it serves the client (e.g. Automation Build + one month concierge so it sticks). Give credit toward packages to upsell.
 
 ## What makes it feel premium
 - Google Forms onboarding before Call 1 (skip the interview cold-start).

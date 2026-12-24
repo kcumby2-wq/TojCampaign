@@ -4,20 +4,20 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>TOJ Campaign — Build the business that doesn't collapse when you step away.</title>
-  <meta name="description" content="TOJ Campaign builds the operating system underneath your business. Personal brand, non-profit, or a career in sport — start with your Foundation Score&trade;, delivered as your Operational Transcript&trade;." />
+  <meta name="description" content="Missed calls, slow quotes, customers who go quiet. TOJ Campaign finds the one place your business leaks, fixes it in the tools you already use, and trains your team to run it. Plano, Texas." />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="TOJ Campaign" />
   <meta property="og:url" content="https://tojcampaign.com/" />
   <meta property="og:title" content="TOJ Campaign — Build the business that doesn't collapse when you step away." />
-  <meta property="og:description" content="One standard, three verticals — Personal Brand, Non-profit, Authority. Start with your Foundation Score; get a written Operational Transcript inside 72 business hours." />
-  <meta property="og:image" content="https://tojcampaign.com/og/og-master.png" />
+  <meta property="og:description" content="We install the way customers come in, the way work gets done and the way you follow up. Then we hand you the keys." />
+  <meta property="og:image" content="https://tojcampaign.com/og/og-business.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="TOJ Campaign — one standard, three verticals. Start with your Foundation Score." />
+  <meta property="og:image:alt" content="TOJ Campaign." />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:image" content="https://tojcampaign.com/og/og-master.png" />
-  <meta name="twitter:title" content="TOJ Campaign — The operating system underneath your business." />
-  <meta name="twitter:description" content="One standard, three verticals. Start with your Foundation Score; written report in 72 business hours." />
+  <meta name="twitter:image" content="https://tojcampaign.com/og/og-business.png" />
+  <meta name="twitter:title" content="TOJ Campaign: build the business that doesn't collapse when you step away." />
+  <meta name="twitter:description" content="Fix one problem for $499. It comes off the price of your build." />
   <link rel="icon" href='data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="20" fill="%231A1613"/><text x="50" y="66" font-family="Georgia" font-size="52" font-weight="600" fill="%23F5F1EA" text-anchor="middle">T</text></svg>' />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -182,7 +182,7 @@
     .verticals-head { max-width: 44rem; margin: 0 auto clamp(2.5rem, 5vw, 3.5rem); text-align: center; }
     .verticals-head .eyebrow { margin-bottom: 1rem; }
     .verticals-head h2 { margin-bottom: 1rem; }
-    .verticals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem; }
+    .verticals { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.25rem; }
     @media (max-width: 900px) { .verticals { grid-template-columns: 1fr; } }
     .door {
       display: flex; flex-direction: column;
@@ -209,6 +209,7 @@
     }
     .door-link .arrow { transition: transform 0.18s ease; }
     .door:hover .door-link .arrow { transform: translateX(3px); }
+    .d-business  { --accent: #5E3A56; }
     .d-personal  { --accent: var(--personal); }
     .d-nonprofit { --accent: var(--nonprofit); }
     .d-authority { --accent: var(--authority); }
@@ -455,19 +456,6 @@
     .classifier-note strong { color: var(--ink); font-weight: 600; }
 
     /* ---------- CONNECT ---------- */
-    .connect-head { text-align: center; max-width: 42rem; margin: 0 auto clamp(2.5rem, 5vw, 3.5rem); }
-    .connect-head .eyebrow { margin-bottom: 1rem; }
-    .connect-head h2 { margin-bottom: 1rem; }
-    .connect-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.15rem; }
-    @media (max-width: 980px) { .connect-grid { grid-template-columns: repeat(2, 1fr); } }
-    @media (max-width: 520px) { .connect-grid { grid-template-columns: 1fr; } }
-    .connect-card {
-      padding: 1.75rem 1.5rem; background: #fff;
-      border: 1px solid var(--rule); border-radius: 12px;
-    }
-    .connect-card .eyebrow { color: var(--ink-mute); margin-bottom: 0.85rem; }
-    .connect-card h3 { font-size: 1.1rem; margin-bottom: 0.75rem; }
-    .connect-card p { font-size: 0.88rem; line-height: 1.55; color: var(--ink-mute); }
 
     /* ---------- AUTHORITY CREDENTIALS STRIP ---------- */
     .creds {
@@ -555,11 +543,11 @@
     <div class="top-inner">
       <a href="/" class="brand">TOJ Campaign <span>&mdash; Trail of Joy</span></a>
       <nav class="primary">
-        <a href="#verticals">Verticals</a>
-        <a href="#what-is-toj">What is TOJ</a>
-        <a href="#standard">The Standard</a>
+        <a href="#verticals">Who we help</a>
+        <a href="#tiers">What it costs</a>
+        <a href="#standard">How we score it</a>
         <a href="/intake.html">Start a campaign</a>
-        <a href="/foundation-score.html" class="nav-cta">Get your score</a>
+        <a href="/business.html" class="nav-cta">Fix one problem</a>
       </nav>
     </div>
   </header>
@@ -574,51 +562,46 @@
         so the work keeps moving when you're not the one holding it up.
       </p>
       <p class="lede reveal">
-        Whether you're building a personal brand, a non-profit, or a career in sport, we start
-        with your Foundation Score &mdash; a written report on the five things that make or
-        break the business, delivered as your <em>Operational Transcript</em>&trade;
-        <span style="color: var(--ink-mute); font-weight: 400;">(the graded document you can hand a partner, an investor, or your future self).</span>
+        Tell us the one thing that keeps slipping: calls nobody answers, quotes nobody
+        follows up on, customers who go quiet. We find what it costs you, fix it inside
+        the tools you already pay for, and train your team to run it.
       </p>
       <div class="hero-cta reveal">
-        <a href="/foundation-score.html" class="btn score-btn">Get your Foundation Score <span class="arrow">→</span></a>
-        <a href="/intake.html" class="hero-text-link">Start a campaign &rarr;</a>
-        <span class="sep">&middot;</span>
-        <a href="/sample-transcript.html" class="hero-text-link">See a sample Operational Transcript &rarr;</a>
-        <span class="sep">&middot;</span>
-        <button type="button" class="hero-text-link" onclick="document.getElementById('ideas-modal').classList.add('open');">3 free ideas &rarr;</button>
+        <a href="/business.html" class="btn score-btn">Fix one problem &middot; $499 <span class="arrow">→</span></a>
+        <a href="/brand-pulse.html" class="btn ghost">Free 60-second check</a>
+        <button type="button" class="hero-text-link" onclick="document.getElementById('ideas-modal').classList.add('open');">Ask for 3 free ideas &rarr;</button>
       </div>
       <div class="hero-facts reveal">
-        <span class="fact"><strong>8&ndash;12 min</strong> intake</span>
-        <span class="fact"><strong>72 business hours</strong> to written report</span>
-        <span class="fact">Delivered <strong>by proposal</strong> &mdash; no obligation</span>
+        <span class="fact"><strong>$499</strong> for our first three business clients</span>
+        <span class="fact"><strong>Comes off</strong> the price of your build</span>
+        <span class="fact"><strong>You own it.</strong> It lives in your accounts</span>
       </div>
     </div>
   </section>
-
-  <!-- ============ FOUNDATION SCORE PROMISE BAR ============ -->
-  <div class="score-bar">
-    <div class="score-bar-inner">
-      <div class="score-badge"><span class="score-dot"></span>Foundation Score</div>
-      <div class="pillars-label">
-        Scored across <strong>five pillars</strong>: Brand Identity &middot; Operational Health &middot; Revenue Architecture &middot; Content &amp; Credibility &middot; Growth Readiness
-      </div>
-      <a href="/foundation-score.html" style="color: var(--score); font-weight: 600; font-size: 0.82rem;">Start yours &rarr;</a>
-    </div>
-  </div>
 
   <!-- ============ VERTICAL DOORS ============ -->
   <section id="verticals">
     <div class="container">
       <div class="verticals-head reveal">
-        <div class="eyebrow">Three doors. One operating system.</div>
-        <h2>Which one describes what you're building?</h2>
+        <div class="eyebrow">Who we help</div>
+        <h2>Which one sounds like you?</h2>
         <p class="lede" style="margin: 0 auto;">
-          The same standard runs underneath all three &mdash; the Operational Transcript, the
-          five pillars, the seven-phase build. Only the door changes.
+          We look at the same five things in every business. What we install depends on yours.
         </p>
       </div>
 
       <div class="verticals">
+        <a href="/business.html" class="door d-business reveal">
+          <div class="door-eyebrow">Business</div>
+          <h3>Your customers shouldn't wait on you.</h3>
+          <p>
+            Companies with a phone, a schedule and customers. We fix the place where
+            calls, quotes, renewals or repeat visits slip, and leave your team running it.
+          </p>
+          <div class="door-niches">For: Insurance agencies &middot; Home services &middot; Events and venues &middot; Other local companies</div>
+          <span class="door-link">Open the Business door <span class="arrow">→</span></span>
+        </a>
+
         <a href="/personal-brand.html" class="door d-personal reveal">
           <div class="door-eyebrow">Personal Brand</div>
           <h3>Your business runs on your reputation.</h3>
@@ -647,16 +630,15 @@
           <div class="door-eyebrow">Authority</div>
           <h3>Your growth depends on documented performance.</h3>
           <p>
-            Youth athletes, youth programs, and creators whose next step requires
-            evidence a decision-maker can trust. Coaches don't act on hype. We build
-            the transcript, the media, and the proof.
+            Athletes, programs, experts and creators whose next step takes evidence a
+            decision-maker can trust. We build the record, the media and the proof.
           </p>
-          <div class="door-niches">For: Youth Programs &middot; Individual Athletes &middot; Creators</div>
+          <div class="door-niches">For: Athletes &middot; Youth programs &middot; Coaches, authors and experts</div>
           <span class="door-link">Open the Authority door <span class="arrow">→</span></span>
         </a>
       </div>
       <p class="verticals-note reveal" style="text-align:center; max-width:44rem; margin:1.75rem auto 0; color:var(--ink-mute); font-size:0.95rem;">
-        <strong style="color:var(--ink);">Not sure which door is yours?</strong> Start with the Foundation Score &mdash; the intake sorts the vertical for you, and the report tells you which lane your operation actually belongs in. <a href="/foundation-score.html" style="color:var(--score); font-weight:600;">Get your score &rarr;</a>
+        <strong style="color:var(--ink);">Not sure?</strong> Take the free 60-second check. It shows which of the five parts of your business is holding the others back. <a href="/brand-pulse.html" style="color:#8a5f22; font-weight:600;">Start the check &rarr;</a>
       </p>
     </div>
   </section>
@@ -666,21 +648,20 @@
     <div class="container">
       <div class="wit-intro reveal">
         <div class="eyebrow">What is Trail of Joy</div>
-        <h2>Not an agency. <em>An operating system</em> with ownership built in.</h2>
+        <h2>Not an agency. <em>We install the system,</em> then hand you the keys.</h2>
         <p class="lede">
-          Trail of Joy is an AI-powered business operating system that gives operators,
-          organizations, and athletes the infrastructure to launch, automate, and scale.
+          Trail of Joy builds the way customers come in, the way the work gets done and the
+          way you follow up. Some of it is people and checklists. Some of it is AI.
         </p>
         <p class="wit-def">
-          Every business deployed on Trail of Joy inherits four built-in layers &mdash; and every
-          client who works with us <strong>joins the trail.</strong> The route below isn't a
-          r&eacute;sum&eacute;. It's the path any operation walks from raw work to a running system.
+          Every client walks the same path, from work that lives in one person's head to a
+          system the whole team can run.
         </p>
       </div>
 
       <div class="trail-wrap reveal">
         <div class="eyebrow trail-head" style="color: var(--ink-mute);">The route every client walks</div>
-        <div class="trail-sub">From the field to the system &mdash; the stages an operation passes through once it's on the Trail of Joy.</div>
+        <div class="trail-sub">From the field to the system.</div>
         <svg class="trail-svg" viewBox="0 0 900 340" role="img" aria-label="A dotted trail rising left to right through client-journey stages, ending at the Trail of Joy node.">
           <defs>
             <linearGradient id="trailGrad" x1="0" y1="1" x2="1" y2="0">
@@ -719,14 +700,14 @@
         </svg>
         <div class="trail-legend">
           <span><span class="tl-dot way"></span> Client-journey stage</span>
-          <span><span class="tl-dot end"></span> On the Trail &mdash; running system, ownership inherited</span>
+          <span><span class="tl-dot end"></span> On the Trail: it runs, and it's yours</span>
         </div>
       </div>
 
       <div class="layers-head reveal">
-        <div class="eyebrow">Inherited from day one</div>
-        <h3>Four layers, built in. Not bolted on.</h3>
-        <p>Every business deployed on the Trail inherits these automatically &mdash; no client assembles them by hand.</p>
+        <div class="eyebrow">What every build includes</div>
+        <h3>Four things you keep.</h3>
+        <p>They stay with you after we're done.</p>
       </div>
       <div class="layers">
         <div class="layer l-automation reveal">
@@ -735,7 +716,7 @@
             <svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M22 12h-4M6 12H2M19.07 4.93l-2.83 2.83M7.76 16.24l-2.83 2.83M19.07 19.07l-2.83-2.83M7.76 7.76L4.93 4.93"/></svg>
           </div>
           <h4>Automation</h4>
-          <p>AI agents and repeatable workflows that run the operational work &mdash; intake, follow-up, delivery, reporting &mdash; without the founder in the loop.</p>
+          <p>Replies, reminders and reports that go out without you. A person approves anything a customer sees until you say otherwise.</p>
         </div>
         <div class="layer l-ownership reveal">
           <span class="l-num">02</span>
@@ -743,29 +724,29 @@
             <svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 4v6c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6z"/><path d="M9 12l2 2 4-4"/></svg>
           </div>
           <h4>Ownership</h4>
-          <p>Verifiable provenance for every record of value the business produces &mdash; so the work, and the credit for it, provably belongs to the operator.</p>
+          <p>It's built in your accounts, under your name. If you stop working with us, it keeps running.</p>
         </div>
         <div class="layer l-economy reveal">
           <span class="l-num">03</span>
           <div class="layer-ico">
             <svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 14l3-4 3 3 5-6"/></svg>
           </div>
-          <h4>Economy</h4>
-          <p>A value layer that quantifies and routes worth across every interaction &mdash; revenue splits, referrals, and contribution tracked, not guessed.</p>
+          <h4>Numbers</h4>
+          <p>What came in, who sent it, and what happened next. Counted, not guessed.</p>
         </div>
         <div class="layer l-credibility reveal">
           <span class="l-num">04</span>
           <div class="layer-ico">
             <svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a7 7 0 0 0-4 12.7V17a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2v-2.3A7 7 0 0 0 12 2z"/><path d="M9 22h6M10 19v3M14 19v3"/></svg>
           </div>
-          <h4>Credibility</h4>
-          <p>Physical-to-digital anchoring that bridges real-world events &mdash; games, shoots, deliveries &mdash; to records that can be verified, not just claimed.</p>
+          <h4>Proof</h4>
+          <p>A record of the work you did, kept in a way you can show a customer, a partner or a lender.</p>
         </div>
       </div>
 
       <div class="wit-close reveal">
-        <p>You don't buy a website. You get put on a system &mdash; and the further down the trail you go, the more the four layers do for you.</p>
-        <a href="#verticals" class="btn-light">See where you fall on the trail &rarr;</a>
+        <p>We start with one problem. If fixing it works, we fix the next one.</p>
+        <a href="/business.html" class="btn-light">See how it works &rarr;</a>
       </div>
     </div>
   </section>
@@ -774,46 +755,43 @@
   <section id="standard">
     <div class="container">
       <div class="standard-head reveal">
-        <div class="eyebrow">The Standard</div>
-        <h2>Five pillars. Taught once. Applied everywhere.</h2>
+        <div class="eyebrow">How we score it</div>
+        <h2>Five parts of your business, each with a score.</h2>
         <p class="lede">
-          The Standard is the same on every vertical. What changes downstream is the terminology
-          and the tier &mdash; never the rigor, never the structure, never the pillars themselves.
+          We call it the Standard. It's the same five parts for everybody, so you can see
+          which one is holding the others back.
         </p>
       </div>
       <div class="pillar-grid">
         <div class="pillar reveal">
           <span class="num">Pillar 01</span>
           <h4>Brand Identity</h4>
-          <p>How clearly the client has defined who they are, who they serve, and what differentiates them. Graded on clarity, consistency, and positioning.</p>
+          <p>Can a stranger say what you do, who it's for and why you're different?</p>
         </div>
         <div class="pillar reveal">
           <span class="num">Pillar 02</span>
           <h4>Operational Health</h4>
-          <p>The infrastructure running the business &mdash; intake, delivery, fulfillment, communication. Graded on systematization and repeatable process.</p>
+          <p>Would the work still get done if you took two weeks off?</p>
         </div>
         <div class="pillar reveal">
           <span class="num">Pillar 03</span>
           <h4>Revenue Architecture</h4>
-          <p>How the client earns &mdash; service lines, pricing structure, revenue recovery. Graded on diversification, pricing integrity, and leakage.</p>
+          <p>What do you sell, is it priced right, and where does money slip away?</p>
         </div>
         <div class="pillar reveal">
           <span class="num">Pillar 04</span>
           <h4>Content &amp; Credibility</h4>
-          <p>The media, proof, and public presence that earns trust before a conversation starts. Graded on consistency, verification, and alignment.</p>
+          <p>When people look you up, does what they find earn their trust?</p>
         </div>
         <div class="pillar reveal">
           <span class="num">Pillar 05</span>
           <h4>Growth Readiness</h4>
-          <p>Whether the operation can absorb increased demand without breaking. Graded on capacity, delegation, and infrastructure scalability.</p>
+          <p>If twice as many customers showed up next month, could you keep up?</p>
         </div>
       </div>
-      <div class="pillar-note reveal">
-        <strong>Note:</strong> Pillar names are canonical. Terminology adapts per lane (&ldquo;Athlete Brand Identity&rdquo; in Authority, &ldquo;Service Line Clarity&rdquo; in Personal Brand, &ldquo;Program Standard&rdquo; in Non-profit). The five pillars themselves do not change.
-      </div>
       <div class="standard-cta">
-        <a href="/foundation-score.html" class="btn score-btn">Start your Foundation Score <span class="arrow">→</span></a>
-        <p>Intake takes 8&ndash;12 minutes. Written report returned within 72 business hours.</p>
+        <a href="/brand-pulse.html" class="btn score-btn">Score yourself free <span class="arrow">→</span></a>
+        <p>Takes 60 seconds. Personal brand, non-profit or athlete? <a href="/foundation-score.html" style="text-decoration:underline;">Start a Foundation Score</a> and get a written report in 72 business hours.</p>
       </div>
     </div>
   </section>
@@ -823,27 +801,24 @@
     <div class="container">
       <div class="transcript-grid">
         <div class="transcript-copy reveal">
-          <div class="eyebrow">The universal artifact</div>
+          <div class="eyebrow">What you get in writing</div>
           <h2>The Operational Transcript&trade;.</h2>
           <p>
-            Same template across all three verticals. The structure does not differ. Every
-            transcript follows the same sequence, whether it's for a trainer, a non-profit
-            director, a youth athlete, or a creator building a career.
+            It's a written report on your business: your five scores, the reason for each one,
+            and what to fix first. You can hand it to a partner, a lender or your own team.
           </p>
           <p>
-            The lane treatment differs &mdash; the color of the side tab, the terminology in the
-            text (&ldquo;service line&rdquo; for Personal Brand, &ldquo;program&rdquo; for Non-profit,
-            &ldquo;athlete brand&rdquo; for Authority). The structure is identical.
+            <a href="/sample-transcript.html" style="color:#8a5f22; font-weight:600;">Read a sample report &rarr;</a>
           </p>
         </div>
         <div class="transcript-structure reveal">
-          <div class="eyebrow">Transcript structure</div>
+          <div class="eyebrow">What's inside</div>
           <div class="flow">
             <div class="flow-step"><span class="label">Executive summary</span></div>
-            <div class="flow-step"><span class="label">Five-pillar radar</span></div>
-            <div class="flow-step"><span class="label">Service-line health</span></div>
-            <div class="flow-step"><span class="label">Revenue recovery opportunities</span></div>
-            <div class="flow-step"><span class="label">Roster / portfolio</span></div>
+            <div class="flow-step"><span class="label">Your five scores</span></div>
+            <div class="flow-step"><span class="label">How each service is doing</span></div>
+            <div class="flow-step"><span class="label">Where money is slipping away</span></div>
+            <div class="flow-step"><span class="label">Your customers or programs</span></div>
             <div class="flow-step"><span class="label">Path forward</span></div>
             <div class="flow-step"><span class="label">Ranked action plan</span></div>
           </div>
@@ -856,61 +831,50 @@
   <section class="tiers" id="tiers">
     <div class="container">
       <div class="tiers-head reveal">
-        <div class="eyebrow">How we engage</div>
-        <h2>Three tiers. One ladder.</h2>
+        <div class="eyebrow">What it costs</div>
+        <h2>Start small. Go further if it works.</h2>
         <p class="lede" style="margin: 0 auto;">
-          Every engagement runs the same standard. The difference is how much of the
-          operating system we install, and how long we stay to run it with you.
+          What you pay for the first look comes off the price of the build.
         </p>
       </div>
 
       <div class="tier-grid">
-        <div class="tier reveal">
-          <div class="tier-eyebrow">Entry</div>
-          <h3>Foundation Score</h3>
-          <p class="tier-what">
-            A scored diagnostic across the five pillars, delivered as your Operational
-            Transcript.
-          </p>
-          <ul>
-            <li>Numerical score per pillar with written narrative</li>
-            <li>Ranked list of the gaps to close first</li>
-            <li>Specific recommendation for what to build next</li>
-            <li>Booked consult inside the deliverable</li>
-          </ul>
-          <div class="tier-meta">Delivered within 72 business hours</div>
-        </div>
-
         <div class="tier featured reveal">
-          <div class="tier-eyebrow">Core &middot; Most engagements</div>
-          <h3>One complete system</h3>
-          <p class="tier-what">
-            The full build in a single engagement: setup, site, and operating system,
-            installed together.
-          </p>
+          <div class="tier-eyebrow">Start here</div>
+          <h3>One problem &middot; $499</h3>
+          <p class="tier-what">For our first three business clients. We take the one thing that keeps slipping and show you what it costs.</p>
           <ul>
-            <li>Phase 1 &mdash; Tech setup &amp; brand foundation</li>
-            <li>Phase 2 &mdash; Website pages &amp; discoverability</li>
-            <li>Phase 3 &mdash; Operating system built inside your business</li>
-            <li>Full handoff with documentation</li>
+            <li>A call about how it works today</li>
+            <li>The last 30 days, counted from your own records</li>
+            <li>What to fix, and what to leave alone</li>
+            <li>A set price to fix it</li>
           </ul>
-          <div class="tier-meta">Delivered by proposal &middot; scoped to your Foundation Score</div>
+          <div class="tier-meta"><a href="/business.html" style="text-decoration:underline;">Fix one problem &rarr;</a></div>
         </div>
 
         <div class="tier reveal">
-          <div class="tier-eyebrow">Premium</div>
-          <h3>Core + managed growth</h3>
-          <p class="tier-what">
-            Everything in Core, plus the reporting, optimization, and growth arm running
-            on retainer.
-          </p>
+          <div class="tier-eyebrow">The whole business</div>
+          <h3>Full assessment &middot; $999</h3>
+          <p class="tier-what">All five parts of your business, scored, with a written report and a ranked plan.</p>
           <ul>
-            <li>All Core deliverables</li>
-            <li>Ongoing reporting rhythm</li>
-            <li>Optimization against your five pillars</li>
-            <li>Per additional skill or growth goal you add</li>
+            <li>Five scores, with the reason for each</li>
+            <li>Three to seven fixes, ranked</li>
+            <li>What each one should cost to run</li>
+            <li>A call to walk through it</li>
           </ul>
-          <div class="tier-meta">Recurring &middot; base + per goal</div>
+          <div class="tier-meta">Comes off a build you sign within 30 days</div>
+        </div>
+
+        <div class="tier reveal">
+          <div class="tier-eyebrow">After the build</div>
+          <h3>Monthly &middot; $1,200</h3>
+          <p class="tier-what">For businesses that want new work every month. You don't need it to keep what we built.</p>
+          <ul>
+            <li>Two calls a month</li>
+            <li>New fixes, built and tested</li>
+            <li>The same numbers, reported every month</li>
+          </ul>
+          <div class="tier-meta">Bigger jobs are quoted first</div>
         </div>
       </div>
     </div>
@@ -919,8 +883,8 @@
   <!-- ============ AUTHORITY CREDENTIALS STRIP ============ -->
   <div class="creds">
     <div class="creds-inner">
-      <div class="eyebrow">The systems in the field</div>
-      <h4>The operating systems behind TOJ Campaign are already in use with active clients across youth sport, creator work, and independent operators.</h4>
+      <div class="eyebrow">Who we've built for</div>
+      <h4>We started in youth sports and with independent operators. When a client has numbers and says yes to sharing them, we'll publish the results here.</h4>
       <div class="creds-list">
         <span>Tournament Circuits</span>
         <span class="sep">&middot;</span>
@@ -937,38 +901,6 @@
     </div>
   </div>
 
-  <!-- ============ HOW THE THREE CONNECT ============ -->
-  <section id="connect">
-    <div class="container">
-      <div class="connect-head reveal">
-        <div class="eyebrow">How the three connect</div>
-        <h2>Three front doors. One nervous system underneath.</h2>
-      </div>
-      <div class="connect-grid">
-        <div class="connect-card reveal">
-          <div class="eyebrow">Brand level</div>
-          <h3>Equal visual weight.</h3>
-          <p>All three verticals are visible on this homepage with equal weight. The Standard is taught once, on the hub &mdash; not re-explained on every vertical page.</p>
-        </div>
-        <div class="connect-card reveal">
-          <div class="eyebrow">Intake level</div>
-          <h3>One Foundation Score.</h3>
-          <p>The same intake runs for a Trainer, a non-profit director, and a youth-sport parent. Only the pillar-level questions and the Core proposal vary by vertical.</p>
-        </div>
-        <div class="connect-card reveal">
-          <div class="eyebrow">Product level</div>
-          <h3>Same transcript. Every time.</h3>
-          <p>Same Operational Transcript template across all three verticals. Lane color and terminology adapt. The structure &mdash; every section, every pillar, every action plan &mdash; stays identical.</p>
-        </div>
-        <div class="connect-card reveal">
-          <div class="eyebrow">Credibility level</div>
-          <h3>Authority feeds the other two.</h3>
-          <p>Authority is the credibility engine. Its proof strip appears on the Personal Brand and Non-profit vertical pages &mdash; the same operating systems supporting athlete clients power the other verticals.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
   <!-- ============ WEEKLY LETTER ============ -->
   <section class="letter">
     <div class="container">
@@ -977,8 +909,8 @@
       <p>
         No drip funnel. No upsell sequence. Reply directly and Kyron reads it.
       </p>
-      <form onsubmit="event.preventDefault(); this.querySelector('.note').textContent = 'You are in. The next letter arrives Sunday.'; this.querySelector('input').value=''; return false;">
-        <input type="email" required placeholder="you@yourbusiness.com" />
+      <form data-letter>
+        <input type="email" name="email" required placeholder="you@yourbusiness.com" aria-label="Your email" />
         <button type="submit">Subscribe</button>
         <div class="note" style="width: 100%; text-align: center; margin-top: 0.85rem; font-size: 0.78rem; color: var(--ink-mute);">Under 400 words. Unsubscribe closes the loop &mdash; no chase sequence.</div>
       </form>
@@ -991,11 +923,12 @@
       <div class="footer-grid">
         <div class="footer-brand">
           <div class="fbrand">TOJ Campaign</div>
-          <p>Trail of Joy Management Corp. We build the operating system underneath your business.</p>
+          <p>Trail of Joy Management Corp. We install the system your business runs on, then hand you the keys.</p>
         </div>
         <div class="footer-col">
-          <h5>Verticals</h5>
+          <h5>Who we help</h5>
           <ul>
+            <li><a href="/business.html">Business</a></li>
             <li><a href="/personal-brand.html">Personal Brand</a></li>
             <li><a href="/nonprofit.html">Non-profit</a></li>
             <li><a href="/authority.html">Authority</a></li>
@@ -1005,15 +938,16 @@
           <h5>The System</h5>
           <ul>
             <li><a href="#what-is-toj">What is Trail of Joy</a></li>
-            <li><a href="#verticals">The three verticals</a></li>
-            <li><a href="#standard">The Standard</a></li>
-            <li><a href="#transcript">The Transcript</a></li>
-            <li><a href="#connect">How the three connect</a></li>
+            <li><a href="#tiers">What it costs</a></li>
+            <li><a href="#standard">How we score it</a></li>
+            <li><a href="#transcript">The written report</a></li>
           </ul>
         </div>
         <div class="footer-col">
           <h5>Start here</h5>
           <ul>
+            <li><a href="/business.html">Fix one problem</a></li>
+            <li><a href="/brand-pulse.html">Free 60-second check</a></li>
             <li><a href="/foundation-score.html">Foundation Score</a></li>
             <li><a href="/intake.html">Start a campaign</a></li>
             <li><a href="/how-we-work.html">How we work</a></li>
@@ -1038,15 +972,16 @@
       <button type="button" onclick="document.getElementById('ideas-modal').classList.remove('open');" aria-label="Close" style="position: absolute; top: 0.85rem; right: 0.85rem; background: transparent; border: 0; font-size: 1.4rem; cursor: pointer; color: var(--ink-mute); line-height: 1;">&times;</button>
       <div style="font-size: 0.72rem; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--score); margin-bottom: 0.75rem;">Free &middot; No obligation</div>
       <h3 style="font-family: 'Fraunces', Georgia, serif; font-size: 1.5rem; margin-bottom: 0.5rem; color: var(--ink);">Get 3 ideas you can use this week.</h3>
-      <p style="color: var(--ink-mute); font-size: 0.92rem; margin-bottom: 1.5rem;">Tell us what you're building. Kyron reads it and sends back three specific, vertical-matched ideas &mdash; not a sales sequence.</p>
-      <form id="ideas-form" onsubmit="event.preventDefault(); document.getElementById('ideas-form').style.display='none'; document.getElementById('ideas-ok').style.display='block'; return false;" style="display: flex; flex-direction: column; gap: 0.85rem;">
+      <p style="color: var(--ink-mute); font-size: 0.92rem; margin-bottom: 1.5rem;">Tell us what you're building. Kyron reads it and sends back three ideas for your business. No sales sequence.</p>
+      <form id="ideas-form" data-ideas style="display: flex; flex-direction: column; gap: 0.85rem;">
         <label style="display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.8rem; color: var(--ink-soft); font-weight: 500;">Email
-          <input type="email" required placeholder="you@yourbusiness.com" style="padding: 0.75rem 0.85rem; font-size: 0.95rem; border: 1px solid var(--rule); border-radius: 8px; background: var(--parchment); color: var(--ink); font-family: inherit;" />
+          <input type="email" name="email" required placeholder="you@yourbusiness.com" style="padding: 0.75rem 0.85rem; font-size: 0.95rem; border: 1px solid var(--rule); border-radius: 8px; background: var(--parchment); color: var(--ink); font-family: inherit;" />
         </label>
         <label style="display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.8rem; color: var(--ink-soft); font-weight: 500;">What are you building?
-          <textarea required rows="3" placeholder="One line about your business, your customer, and what's stuck." style="padding: 0.75rem 0.85rem; font-size: 0.95rem; border: 1px solid var(--rule); border-radius: 8px; background: var(--parchment); color: var(--ink); font-family: inherit; resize: vertical;"></textarea>
+          <textarea name="idea" required maxlength="1500" rows="3" placeholder="One line about your business, your customer, and what's stuck." style="padding: 0.75rem 0.85rem; font-size: 0.95rem; border: 1px solid var(--rule); border-radius: 8px; background: var(--parchment); color: var(--ink); font-family: inherit; resize: vertical;"></textarea>
         </label>
         <button type="submit" style="padding: 0.9rem 1rem; background: var(--ink); color: var(--parchment); border: 0; border-radius: 8px; font-weight: 600; cursor: pointer; font-family: inherit; font-size: 0.95rem; margin-top: 0.25rem;">Send me 3 ideas &rarr;</button>
+        <div data-err role="alert" style="font-size: 0.85rem; color: #8f2d1e;"></div>
         <div style="font-size: 0.75rem; color: var(--ink-mute); text-align: center;">No drip funnel. No sales sequence. Reply to unsubscribe with a word.</div>
       </form>
       <div id="ideas-ok" style="display: none;">
@@ -1061,8 +996,8 @@
   <!-- ============ STICKY CTA ============ -->
   <div id="sticky-cta" aria-hidden="true">
     <div class="sticky-inner">
-      <span class="sticky-label">Ready to see the five things that make or break your business?</span>
-      <a href="/foundation-score.html" class="btn score-btn">Get your Foundation Score <span class="arrow">→</span></a>
+      <span class="sticky-label">What keeps slipping when you step away?</span>
+      <a href="/business.html" class="btn score-btn">Fix one problem &middot; $499 <span class="arrow">→</span></a>
     </div>
   </div>
   <style>
@@ -1083,8 +1018,7 @@
         { id: 'what-is-toj', color: '#B8843B' },
         { id: 'standard',    color: '#B8843B' },
         { id: 'transcript',  color: '#2F5D4E' },
-        { id: 'tiers',       color: '#1E3A5F' },
-        { id: 'connect',     color: '#2F5D4E' }
+        { id: 'tiers',       color: '#1E3A5F' }
       ];
 
       function currentColor() {
@@ -1120,5 +1054,7 @@
     })();
   </script>
 
+  <script src="/js/home-forms.js" defer></script>
+<script src="/js/count.js"></script>
 </body>
 </html>
