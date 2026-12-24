@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /app/
+Disallow: /api/
+
+Sitemap: https://www.tojcampaign.com/sitemap.xml

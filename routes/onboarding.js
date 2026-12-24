@@ -37,6 +37,8 @@ const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 const { ingestOnce, payloadToProse } = require("../utils/embed");
+const mailer = require("../utils/mailer");
+const push = require("../utils/push");
 
 const router = express.Router();
 const H = require("../utils/pylon-http");
@@ -152,7 +154,42 @@ function validEmail(s) {
 }
 // Staff only. Being signed in is not enough: the email must be on ADMIN_EMAILS
 // and the account must not be self-registered (utils/staff.js).
-const { requireStaff: requireAdmin } = require("../utils/staff");
+const { requireStaff: requireAdmin, staffEmails } = require("../utils/staff");
+
+// TOJ's own requests (the Business page, 3 free ideas, the campaign intake)
+// tell staff by push and email that one came in. The push is fixed words. The
+// email carries the answers, never for a minor. At most 20 an hour, so a busy
+// form can't use up the day's mail; the row is in the Intake CRM either way.
+// Never throws.
+const ALERT_FOR = { "business-v1": "New business request", "ideas-v1": "Someone asked for 3 free ideas", "campaign-v1": "New campaign intake" };
+let alerts = [];
+function alertStaff(row) {
+  try {
+    const title = ALERT_FOR[row.intake_version];
+    if (!title || row.audience !== "business" || row.branch !== "trail-of-joy" || row.is_minor) return false;
+    const now = Date.now();
+    alerts = alerts.filter((t) => now - t < 60 * H.MINUTE);
+    if (alerts.length >= 20) return false;
+    alerts.push(now);
+    const to = [...staffEmails()];
+    if (!to.length) return false;
+    push.notifySoon(to, { title, body: "It's in the Intake CRM.", url: "/admin/intake-crm.html", tag: `onboarding-${row.id}` });
+    const flat = (v) => (typeof v === "string" ? v : JSON.stringify(v)).replace(/\s+/g, " ").slice(0, 1500);
+    const lines = Object.entries(row.payload || {})
+      .filter(([, v]) => v !== null && v !== "")
+      .slice(0, 60)
+      .map(([k, v]) => `${k.replace(/_/g, " ").slice(0, 60)}: ${flat(v)}`);
+    const text = [title, "", `Email: ${row.contact_email || "none"}`, `Phone: ${row.contact_phone || "none"}`, "", ...lines, "", "Someone typed this into a public form. Check it before you act on it."].join("\n");
+    mailer
+      .sendMail({ to, subject: title, text, pool: "other" })
+      .then((r) => { if (!r.sent) console.warn(`[onboarding] alert email not sent (${r.reason})`); })
+      .catch((e) => console.warn("[onboarding] alert email failed:", mailer.errorCode(e)));
+    return true;
+  } catch (e) {
+    console.warn("[onboarding] alert failed:", e && e.message);
+    return false;
+  }
+}
 
 // A guardian's link is a key to a minor's consent, so only its hash is kept
 // (migration 057) and the link itself is shown once, to the staff who made it.
@@ -302,6 +339,7 @@ router.post("/", formLimit, async (req, res) => {
     console.log(
       `[ONBOARDING] Supabase · ${audience}${branch ? "/" + branch : ""} · minor=${is_minor} · consent=${consent_status} · id=${data.id}`
     );
+    alertStaff(data);
     // embedded_queued stays in the reply for the sites that post here; it's
     // always false now (staff add an intake to memory).
     return res.json({
@@ -589,5 +627,6 @@ router.post("/consent/:token", async (req, res) => {
 router._normalizeBranch = normalizeBranch;
 router._branchesFor = branchesFor;
 router._VALID_BRANCHES = VALID_BRANCHES;
+router._alertStaff = alertStaff;
 
 module.exports = router;

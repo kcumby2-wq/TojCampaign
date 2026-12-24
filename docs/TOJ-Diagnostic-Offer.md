@@ -9,7 +9,7 @@
 
 ## 0. The one-paragraph pitch
 
-A 45-minute discovery call, an AI notetaker, and a Claude analysis produce a report that names 3-7 tools to reclaim 5-10 hours a week. Worst case the owner gets a free-feeling interview that names their bottlenecks. Best case they buy the build. The diagnostic is $999 (waived if they move to implementation within 7 days). It's the top of a ladder that climbs to a full operating brain — and TOJ already built one for itself, so the proof isn't a promise.
+A 45-minute discovery call, an AI notetaker, and a Claude analysis produce a report that names 3-7 tools to reclaim 5-10 hours a week. Worst case the owner gets a free-feeling interview that names their bottlenecks. Best case they buy the build. The diagnostic is $999 (credited in full toward a first build signed within 30 days). It's the top of a ladder that climbs to a full operating brain — and TOJ already built one for itself, so the proof isn't a promise.
 
 ---
 
@@ -27,7 +27,7 @@ The $999 assessment, as originally sketched, is a **bottom-of-market entry produ
 
 | Tier | Product | Price | Maps to |
 |---|---|---|---|
-| **T0 · Diagnostic** | Operating Brain Diagnostic (the AI-tools assessment) | **$999** (waived if they sign within 7 days) | the 45-min → report → review-call motion |
+| **T0 · Diagnostic** | Operating Brain Diagnostic (the AI-tools assessment) | **$999** (credited in full toward a first build signed within 30 days) | the 45-min → report → review-call motion |
 | **T1 · Foundation** | Process Redesign / Automation Build — 3-5 tools or flows shipped | **$1-5K** | quick wins from the report, built |
 | **T2 · Operating Brain** | Full skills library + infra scaffolding + commercial-terms doc | **$15-30K** | the Hooks pattern (skills + infra + contract) |
 | **T3 · Concierge** | Ongoing AI operator | **$1,200-3,000/mo** | two calls/mo + Voxer + 12-bh response |
@@ -125,7 +125,7 @@ With Hooks as proof, drop door-knocking to the bottom. Lead with:
 The **Pipeline Hunter** agent drafts all of these.
 
 ### Move 3 — Bundle the diagnostic into the retainer sale
-"$999 for the diagnostic, OR waived if you sign the retainer within 7 days." Drops friction, pushes conversion past 60%, and retainer LTV dwarfs the one-time fee.
+"$999 for the diagnostic, credited in full toward a first build you sign within 30 days." Drops friction, pushes conversion past 60%, and retainer LTV dwarfs the one-time fee.
 
 ---
 

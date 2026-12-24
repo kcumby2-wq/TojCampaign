@@ -69,6 +69,7 @@
       if (didFinish) return;
       didFinish = true;
       if (result && result.ok) {
+        if (window.tojCount) window.tojCount("intake_sent");
         // Success — remember the ID for reference and clear the draft.
         try {
           sessionStorage.setItem("toj-fs-last-id", result.foundation_score_id || "");

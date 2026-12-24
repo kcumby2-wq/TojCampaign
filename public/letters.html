@@ -80,16 +80,17 @@
   <main>
     <div class="eyebrow">The Weekly Letter</div>
     <h1>One letter. Every Sunday. Written by Kyron.</h1>
-    <p class="lede">One pattern we saw this week across the three verticals, one thing we're testing inside the operation, and one idea you can use in your own work &mdash; whether you ever hire us or not.</p>
+    <p class="lede">One pattern we saw this week across the businesses we work with, one thing we're testing inside the operation, and one idea you can use in your own work &mdash; whether you ever hire us or not.</p>
 
     <div class="card">
       <h2>Get it in your inbox.</h2>
       <p>No drip funnel. No upsell sequence. Reply directly and Kyron reads it.</p>
-      <form id="sub" onsubmit="event.preventDefault(); document.getElementById('ok').classList.add('show'); this.querySelector('input').value=''; return false;">
-        <input type="email" required placeholder="you@yourbusiness.com" />
+      <form id="sub" data-letter>
+        <input type="email" name="email" required placeholder="you@yourbusiness.com" aria-label="Your email" />
         <button type="submit">Subscribe</button>
       </form>
-      <div class="success" id="ok"><strong>You're in.</strong> The next letter arrives this Sunday. Watch for a note from <em>hello@tojcampaign.com</em>.</div>
+      <div class="success" id="ok" role="status"><strong>You're on the list.</strong> The next letter comes from <em>hello@tojcampaign.com</em>.</div>
+      <p data-letter-err role="alert" style="color:#8f2d1e;font-size:0.9rem;"></p>
 
       <div class="promise">
         <strong>The promise:</strong>
@@ -105,10 +106,10 @@
     <div class="sample">
       <h2>What a letter looks like.</h2>
       <div class="letter">
-        <div class="date">Letter No. 04 &middot; Sunday</div>
+        <div class="date">An example</div>
         <h3>The regulars aren't leaving because you're bad.</h3>
-        <p>Ran the retention numbers for three small operators this week. Two of them thought they had a service problem. They didn't. They had a silence problem &mdash; the gap between a customer's last visit and the next reason to come back was too long, and something else filled it.</p>
-        <p>What we're testing: a weekly, one-line touchpoint tied to something the customer actually did last time. Not a promo. Not a newsletter. A specific breadcrumb back to the relationship. Early read: reactivation up, unsubscribes flat.</p>
+        <p>When regulars stop coming, most owners look for a service problem. Often it's a silence problem. The gap between a customer's last visit and the next reason to come back got too long, and something else filled it.</p>
+        <p>Something to try: one line a week, tied to what that customer actually did last time. Not a promo. Not a newsletter. Just a reason to remember you.</p>
         <p><strong>What you can use:</strong> before you spend a dollar on new customers this month, count how many days pass on average between your regulars' visits &mdash; and whether anything from you shows up in that gap. If the answer is nothing, that's the leak.</p>
         <p style="color: var(--ink-mute); font-size: 0.85rem; margin-top: 1rem;">&mdash; Kyron</p>
       </div>
@@ -118,5 +119,7 @@
   <footer>
     &copy; 2026 Trail of Joy Management Corp. &middot; <a href="/">TOJ Campaign</a> &middot; <a href="/how-we-work.html">How we work</a> &middot; <a href="/brand-pulse.html">Brand Pulse</a>
   </footer>
+  <script src="/js/home-forms.js" defer></script>
+<script src="/js/count.js"></script>
 </body>
 </html>
