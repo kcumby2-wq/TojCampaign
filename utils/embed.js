@@ -11,10 +11,11 @@
 //   ingestClientDocument(sb, {   → Promise<{ok, document_id, chunks}>
 //     client_id, source_type, source_ref, title, content, metadata
 //   })
+//   ingestOnce(sb, doc)          → the same, or { ok: false, error: "already_added" }
 //
-// Ingest is fire-and-forget from the caller's perspective: intake responds
-// to the client immediately, embedding happens on the request that follows.
-// Failures are logged, never thrown — the intake save is the source of truth.
+// Nothing a public form sends is ingested by itself. Staff add it, with
+// ingestOnce (routes/intake.js, routes/onboarding.js). Database and Voyage
+// failures come back as { ok: false }, never thrown.
 
 const VOYAGE_URL = "https://api.voyageai.com/v1/embeddings";
 const MODEL = "voyage-3";
@@ -92,10 +93,14 @@ async function ingestClientDocument(sb, doc) {
     .select()
     .single();
   if (dErr) return { ok: false, error: dErr.message };
+  return embedDocument(sb, { id: docRow.id, client_id, content });
+}
 
+// Chunk, embed and store one saved client_documents row.
+async function embedDocument(sb, { id, client_id, content }) {
   const chunks = chunkText(content);
   if (chunks.length === 0) {
-    return { ok: true, document_id: docRow.id, chunks: 0 };
+    return { ok: true, document_id: id, chunks: 0 };
   }
 
   let vectors;
@@ -103,12 +108,12 @@ async function ingestClientDocument(sb, doc) {
     vectors = await embed(chunks);
   } catch (e) {
     console.error("[embed] Voyage call failed:", e.message);
-    return { ok: false, error: "embed_failed", document_id: docRow.id };
+    return { ok: false, error: "embed_failed", document_id: id };
   }
 
   const rows = chunks.map((chunk_text, i) => ({
     client_id,
-    document_id: docRow.id,
+    document_id: id,
     chunk_index: i,
     chunk_text,
     embedding: vectors[i],
@@ -116,9 +121,29 @@ async function ingestClientDocument(sb, doc) {
   const { error: eErr } = await sb.from("client_embeddings").insert(rows);
   if (eErr) {
     console.error("[embed] chunk insert failed:", eErr.message);
-    return { ok: false, error: eErr.message, document_id: docRow.id };
+    return { ok: false, error: eErr.message, document_id: id };
   }
-  return { ok: true, document_id: docRow.id, chunks: chunks.length };
+  return { ok: true, document_id: id, chunks: chunks.length };
+}
+
+// Add a document to memory once per source_type + source_ref. If an earlier try
+// saved it but couldn't embed it, this finishes that one instead.
+async function ingestOnce(sb, doc) {
+  const { data: docs, error } = await sb
+    .from("client_documents")
+    .select("id,client_id")
+    .eq("source_type", doc.source_type)
+    .eq("source_ref", doc.source_ref)
+    .limit(1);
+  if (error) return { ok: false, error: error.message };
+  if (!docs.length) return ingestClientDocument(sb, doc);
+  const { data: chunks, error: cErr } = await sb.from("client_embeddings").select("id").eq("document_id", docs[0].id).limit(1);
+  if (cErr) return { ok: false, error: cErr.message };
+  if (chunks.length) return { ok: false, error: "already_added", document_id: docs[0].id };
+  // Finish with today's text, not the first try's: consent may have changed.
+  const { error: uErr } = await sb.from("client_documents").update({ content: doc.content, metadata: doc.metadata || {} }).eq("id", docs[0].id);
+  if (uErr) return { ok: false, error: uErr.message };
+  return embedDocument(sb, { id: docs[0].id, client_id: docs[0].client_id, content: doc.content });
 }
 
 module.exports = {
@@ -126,6 +151,7 @@ module.exports = {
   chunkText,
   payloadToProse,
   ingestClientDocument,
+  ingestOnce,
   EMBED_DIM,
   MODEL,
 };

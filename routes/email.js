@@ -62,11 +62,21 @@ async function syncToMailchimp(email, name = "") {
   }
 }
 
-// Public email capture from landing pages
+const EMAIL = /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/;
+
+// Public email capture from landing pages. Anyone can post here, so only plain
+// text of a sensible length is kept. (An email that wasn't text used to throw
+// inside this async handler, which stops the whole server.)
 router.post("/capture", formLimit, async (req, res) => {
-  const { pageId, email, name } = req.body;
+  const body = req.body && typeof req.body === "object" ? req.body : {};
+  const { pageId } = body;
+  const email = typeof body.email === "string" ? body.email.trim() : body.email;
+  const name = typeof body.name === "string" ? body.name.trim().slice(0, 120) : "";
   if (!pageId || !email) {
     return res.status(400).json({ error: "pageId and email are required" });
+  }
+  if (typeof email !== "string" || email.length > 254 || !EMAIL.test(email)) {
+    return res.status(400).json({ error: "invalid_email", message: "Please enter a valid email." });
   }
 
   const subscribers = loadJson(SUBSCRIBERS_FILE);
@@ -77,7 +87,7 @@ router.post("/capture", formLimit, async (req, res) => {
   }
 
   const existing = subscribers.find(
-    (s) => s.pageId === pageId && s.email.toLowerCase() === email.toLowerCase()
+    (s) => s.pageId === pageId && String(s.email).toLowerCase() === email.toLowerCase()
   );
   if (existing) {
     return res.json({ success: true, duplicate: true, message: "Already subscribed" });
@@ -88,7 +98,7 @@ router.post("/capture", formLimit, async (req, res) => {
     pageId,
     ownerEmail: page.ownerEmail,
     email,
-    name: name || "",
+    name,
     source: req.get("referer") || "landing-page",
     createdAt: new Date().toISOString(),
   };

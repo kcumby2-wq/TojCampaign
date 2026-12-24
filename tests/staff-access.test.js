@@ -125,6 +125,7 @@ const STAFF_ROUTES = [
   ["GET", "/api/onboarding/list"],
   ["GET", "/api/onboarding/stats"],
   ["PATCH", "/api/onboarding/some-id", { status: "contacted" }],
+  ["POST", "/api/onboarding/some-id/ingest"],
   ["GET", "/api/intake"],
   ["POST", "/api/intake/transcript", { foundation_score_id: "x" }],
   ["GET", "/api/waitlist/list"],

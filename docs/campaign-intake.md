@@ -19,7 +19,7 @@ Foundation Score itself is unchanged at `/foundation-score.html` (and
 | Send | `public/js/onboarding-submit.js` | Posts to `POST /api/onboarding` as `audience: business`, `branch: trail-of-joy`, `intake_version: campaign-v1`, `source: /intake.html`. |
 | Store | `routes/onboarding.js` | Saves the row to `onboarding_intakes` (Supabase; `db/onboarding_intakes.json` in dev). Status starts at `new`. |
 | Review | `public/admin/intake-crm.html` | Staff only. Campaign rows show a Campaign chip and an **Answers** button: the 31 answers by topic, and **Copy for TOJ**, which copies them as numbered Markdown to paste after the TOJ prompt. |
-| Agents | `routes/onboarding.js`, `utils/embed.js` | Adult intakes are embedded to the agent RAG as before, minus every `contact_*` key. |
+| Agents | `routes/onboarding.js`, `utils/embed.js` | Nothing reaches the agents by itself. Staff press **Add to AI memory** on the row (`POST /api/onboarding/:id/ingest`), which leaves out every `contact_*` key. |
 
 Required to send: questions 1, 2, 4, 5, 6, 9 (brand name), 15 (releases), 21,
 27, 28 (production budget) and 29, plus name, email, preferred contact and the

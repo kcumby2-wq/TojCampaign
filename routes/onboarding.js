@@ -16,6 +16,7 @@
 //   GET  /list             admin — the Intake CRM table
 //   GET  /stats            admin — the CRM rollup cards
 //   PATCH /:id             admin — status / assigned_agent / consent updates
+//   POST /:id/ingest       admin — add one intake to the agents' memory
 //
 // CHILD-SAFETY (load-bearing — do not weaken without the data-handling review):
 //   * A minor's intake may be STORED (Supabase is the private store, outside
@@ -23,13 +24,17 @@
 //     client_embeddings) unless guardian consent is c3+ (named-internal or
 //     named-public). Below that, the row sits in the CRM for a human to work,
 //     and nothing about the minor reaches an agent.
+//   * Nobody's intake is embedded by itself, an adult's or a minor's, and not
+//     when a guardian grants consent either: the form is public and says only
+//     what someone typed. Staff read it, then add it (POST /:id/ingest), and
+//     the consent rule above is checked again at that moment.
 //   * consent_status starts 'pending' for minors, 'not_required' for adults.
 
 const express = require("express");
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
-const { ingestClientDocument, payloadToProse } = require("../utils/embed");
+const { ingestOnce, payloadToProse } = require("../utils/embed");
 
 const router = express.Router();
 const H = require("../utils/pylon-http");
@@ -147,13 +152,16 @@ function validEmail(s) {
 // and the account must not be self-registered (utils/staff.js).
 const { requireStaff: requireAdmin } = require("../utils/staff");
 
-// Embed an intake row into the agent RAG — GATED. A minor's row embeds only at
-// c3+ (named); only c4 puts the name into the vector store. Shared by the public
-// submit path and the guardian-consent grant path. Fire-and-forget; failures log.
-function ingestIntakeRow(sb, row) {
-  if (!sb || !row) return;
-  const mayEmbed = !row.is_minor || EMBED_OK_MINOR_LEVELS.has(row.consent_level);
-  if (!mayEmbed) return;
+// May staff add this row to the agents' memory? A minor's only with consent
+// granted at c3 or c4; nobody's once consent is taken back.
+function mayEmbed(row) {
+  if (row.consent_status === "revoked") return false;
+  return !row.is_minor || (row.consent_status === "granted" && EMBED_OK_MINOR_LEVELS.has(row.consent_level));
+}
+
+// Embed an intake row into the agent RAG, for POST /:id/ingest only (mayEmbed
+// is checked there). Only c4 puts a minor's name into the vector store.
+function ingestIntakeRow(sb, row, by) {
   const publicNamed = row.is_minor && row.consent_level === "c4";
   const nameLine =
     !row.is_minor || publicNamed ? `Subject: ${row.subject_name || "n/a"}\n` : "";
@@ -164,7 +172,7 @@ function ingestIntakeRow(sb, row) {
     (row.branch ? `Branch: ${row.branch}\n` : "") +
     nameLine +
     payloadToProse(row.payload || {}, { omit: CONTACT_KEYS });
-  ingestClientDocument(sb, {
+  return ingestOnce(sb, {
     client_id: row.id, // client_documents.client_id doubles as the intake scope id
     source_type: "onboarding_intake",
     source_ref: row.id,
@@ -175,30 +183,17 @@ function ingestIntakeRow(sb, row) {
       branch: row.branch,
       intake_version: row.intake_version,
       is_minor: row.is_minor,
+      approved_by: by,
     },
-  })
-    .then((r) => {
-      console.log(
-        `[onboarding][RAG] ${row.id} → ${r.ok ? `${r.chunks} chunks` : `FAIL ${r.error}`}`
-      );
-      if (r.ok) sb.from("onboarding_intakes").update({ embedded: true }).eq("id", row.id).then(() => {});
-    })
-    .catch((e) => console.error("[onboarding][RAG] crashed:", e.message));
+  });
 }
 
-// Decide consent_status + whether we may embed, given minor flag + level.
+// The consent_status a new row starts with, given the minor flag + level.
 function resolveConsent(isMinor, level) {
-  if (!isMinor) return { consent_status: "not_required", mayEmbed: true };
-  // minor:
-  if (!level || !EMBED_OK_MINOR_LEVELS.has(level)) {
-    // c0/c1/c2/none → stored, worked by a human, never sent to an agent.
-    return {
-      consent_status: level === "c0" ? "pending" : "pending",
-      mayEmbed: false,
-    };
-  }
+  if (!isMinor) return "not_required";
+  // c0/c1/c2/none → stored, worked by a human, never sent to an agent.
   // c3 / c4 — guardian has granted named use.
-  return { consent_status: "granted", mayEmbed: true };
+  return level && EMBED_OK_MINOR_LEVELS.has(level) ? "granted" : "pending";
 }
 
 // =====================================================================
@@ -254,7 +249,7 @@ router.post("/", formLimit, async (req, res) => {
   if (is_minor && !guardian_email) {
     return res.status(400).json({ error: "guardian_email_required_for_minor" });
   }
-  const { consent_status, mayEmbed } = resolveConsent(is_minor, consent_level);
+  const consent_status = resolveConsent(is_minor, consent_level);
 
   const ip = req.headers["x-forwarded-for"] || req.socket.remoteAddress || null;
   const user_agent = (req.headers["user-agent"] || "").slice(0, 300);
@@ -299,12 +294,13 @@ router.post("/", formLimit, async (req, res) => {
     console.log(
       `[ONBOARDING] Supabase · ${audience}${branch ? "/" + branch : ""} · minor=${is_minor} · consent=${consent_status} · id=${data.id}`
     );
-    setImmediate(() => ingestIntakeRow(sb, data));
+    // embedded_queued stays in the reply for the sites that post here; it's
+    // always false now (staff add an intake to memory).
     return res.json({
       ok: true,
       id: data.id,
       consent_status,
-      embedded_queued: mayEmbed,
+      embedded_queued: false,
     });
   }
 
@@ -316,8 +312,6 @@ router.post("/", formLimit, async (req, res) => {
   console.log(
     `[ONBOARDING] JSON · ${audience}${branch ? "/" + branch : ""} · minor=${is_minor} · consent=${consent_status} · id=${entry.id}`
   );
-  // No embedding without Supabase (RAG lives in Supabase). That's fine — the
-  // JSON path is the dev/degraded path; embedding resumes on the Supabase path.
   return res.json({
     ok: true,
     id: entry.id,
@@ -447,6 +441,34 @@ router.patch("/:id", requireAdmin, async (req, res) => {
 });
 
 // =====================================================================
+//  POST /:id/ingest  (admin) — staff have read this intake: add it to the
+//  memory the agents read when they're opened on it. Once per intake.
+// =====================================================================
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+router.post("/:id/ingest", requireAdmin, async (req, res) => {
+  if (!UUID.test(req.params.id)) return res.status(404).json({ error: "not_found" });
+  const sb = getSupabase();
+  if (!sb) return res.status(503).json({ error: "supabase_unavailable" });
+  try {
+    const { data: row, error } = await sb.from("onboarding_intakes").select("*").eq("id", req.params.id).maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!row) return res.status(404).json({ error: "not_found" });
+    if (!mayEmbed(row)) return res.status(409).json({ error: "consent_needed" });
+
+    const r = await ingestIntakeRow(sb, row, req.session.userEmail);
+    console.log(`[onboarding][RAG] ${row.id} → ${r.ok ? `${r.chunks} chunks` : `FAIL ${r.error}`}`);
+    // Added before counts as added: the row's mark may have been missed then.
+    if (!r.ok && r.error !== "already_added") return res.status(502).json(r);
+    const { data: entry, error: uErr } = await sb.from("onboarding_intakes").update({ embedded: true }).eq("id", row.id).select().single();
+    if (uErr) throw new Error(uErr.message);
+    res.json({ ok: true, entry });
+  } catch (e) {
+    console.error("[onboarding] ingest failed:", e.message);
+    res.status(500).json({ error: "storage_error" });
+  }
+});
+
+// =====================================================================
 //  Guardian consent — PUBLIC, token-gated (no admin session).
 //  The operator shares /consent.html?token=… with the guardian.
 //  GET  /consent/:token  → minimal summary for the consent page
@@ -505,12 +527,7 @@ router.post("/consent/:token", async (req, res) => {
       .select()
       .single();
     if (error || !data) return res.status(404).json({ error: "not_found" });
-    setImmediate(() => ingestIntakeRow(sb, data)); // embeds now if c3+
-    return res.json({
-      ok: true,
-      consent_level: level,
-      embedded_queued: EMBED_OK_MINOR_LEVELS.has(level),
-    });
+    return res.json({ ok: true, consent_level: level, embedded_queued: false });
   }
   const list = loadJson();
   const i = list.findIndex((r) => r.consent_token === token);
