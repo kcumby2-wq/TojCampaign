@@ -115,7 +115,7 @@ function check(kit) {
 
 // ── The prompts ─────────────────────────────────────────────────────────
 function rules(ws, answers) {
-  return `You build campaign kits for TOJ (Trail of Joy Management Group), for the people running each campaign. Your kit is a draft: Kyron reviews it, and the person running the campaign sends or posts anything themselves.
+  return `You build campaign kits for TOJ (Trail of Joy Management Corp), for the people running each campaign. Your kit is a draft: Kyron reviews it, and the person running the campaign sends or posts anything themselves.
 
 Rules (they override everything else):
 - Use only facts the intake and the counts give you. Never invent a number, a result, a date, a price, a client, a testimonial, a quote or a ranking. When the intake doesn't say, write "Not in the intake" or put it under open questions.

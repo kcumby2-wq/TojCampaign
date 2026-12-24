@@ -93,7 +93,7 @@ function brainFiles(build, { by = "TOJ" } = {}) {
 
   const claude = `# ${name} Operating Brain (v1.0)
 
-You are the operating brain for **${name}**${where ? `, based in ${where}` : ""}. You are operated by **Kyron Cumby** of **Trail of Joy Management Group, LLC (TOJ)**.
+You are the operating brain for **${name}**${where ? `, based in ${where}` : ""}. You are operated by **Kyron Cumby** of **Trail of Joy Management Corp (TOJ)**.
 
 **Lane:** ${lane.label} (${lane.for}).
 **Status:** ${build.stage === "running" ? "Running on the Trail of Joy" : "Systemized — systems being installed"} (${prog.live} of ${prog.total} systems live). Built in the TOJ app on ${today} from the approved Foundation Score and Operational Transcript.
