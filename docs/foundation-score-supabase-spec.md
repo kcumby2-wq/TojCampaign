@@ -93,8 +93,9 @@ Server logic:
    values (..., ..., ..., ..., 'founding', 99, 'pilot')
    on conflict (email) do nothing;
    ```
-   For a client on file, the score is saved for staff to read and its text is
-   not added to the client's memory.
+   Every score is saved for staff to read, and its text stays out of the
+   client's memory until staff add it with
+   `POST /api/intake/foundation-score/:id/ingest`.
 3. Insert the intake row:
    ```
    insert into foundation_scores (client_id, vertical, intake_payload,

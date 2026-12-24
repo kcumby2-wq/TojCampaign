@@ -12,6 +12,18 @@ const path = require("path");
 const router = express.Router();
 
 const { ROLES } = require("../utils/staff");
+const H = require("../utils/pylon-http");
+
+const PASSWORD_MIN = 10; // the same as the invite flows (routes/team.js, routes/workspaces.js)
+
+// Sign-in: 20 tries per visitor per 15 minutes, the same as an invite link,
+// and 30 per account from one connection, for someone who goes straight to
+// Render and makes up a new visitor address each time. The account count is
+// kept per connection so nobody can lock the owner out from somewhere else.
+const LOGIN_WINDOW = 15 * H.MINUTE;
+const loginLimit = H.limitPublic(20, LOGIN_WINDOW);
+const accountTries = H.windowLimiter(30, LOGIN_WINDOW);
+const registerLimit = H.limitPublic(10, 60 * H.MINUTE);
 
 const USERS_FILE = path.join(__dirname, "..", "db", "users.json");
 
@@ -76,13 +88,13 @@ function isValidEmail(s) {
 // POST /api/auth/register
 // Open on purpose (the page builder signs creators up here), so a new account
 // is a 'creator' — never staff, never a client-portal login.
-router.post("/register", async (req, res) => {
+router.post("/register", registerLimit, async (req, res) => {
   const email = (req.body?.email || "").toString().trim().toLowerCase();
-  const password = req.body?.password || "";
+  const password = String(req.body?.password || "");
   if (!isValidEmail(email))
     return res.status(400).json({ error: "invalid_email" });
-  if (password.length < 6)
-    return res.status(400).json({ error: "password_too_short" });
+  if (password.length < PASSWORD_MIN)
+    return res.status(400).json({ error: "password_too_short", min: PASSWORD_MIN, message: `Use at least ${PASSWORD_MIN} characters.` });
 
   const hash = await bcrypt.hash(password, 10);
   const sb = getSupabase();
@@ -116,11 +128,13 @@ router.post("/register", async (req, res) => {
 });
 
 // POST /api/auth/login
-router.post("/login", async (req, res) => {
+// Any length: accounts made before the 10-character minimum still sign in.
+router.post("/login", loginLimit, async (req, res) => {
   const email = (req.body?.email || "").toString().trim().toLowerCase();
-  const password = req.body?.password || "";
+  const password = String(req.body?.password || "");
   if (!email || !password)
     return res.status(400).json({ error: "missing_credentials" });
+  if (accountTries(email.slice(0, 254) + "|" + H.visitorKey(H.peer(req)))) return H.tooMany(res, LOGIN_WINDOW);
 
   const sb = getSupabase();
   let user = null;
@@ -156,5 +170,8 @@ router.post("/login", async (req, res) => {
 router.post("/logout", (req, res) => {
   req.session.destroy(() => res.json({ success: true }));
 });
+
+// Tests start each case with a clean count.
+router._resetLimits = () => [loginLimit, accountTries, registerLimit].forEach((l) => l.reset());
 
 module.exports = router;

@@ -226,9 +226,13 @@
       window.scrollTo(0,0);
     }
     var t=setTimeout(finish,8000); // never leave the family hanging
+    // Turned away, so nothing was saved: say so, and keep their answers.
+    function busy(){if(done)return;done=true;
+      document.getElementById('submitBtn').disabled=false;
+      showErr('We\'re getting a lot of forms from this network. Your answers are still here: please wait a few minutes and send again.');
+    }
     fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
-      .then(function(r){return r.json().catch(function(){return{};})})
-      .then(function(){clearTimeout(t);finish();})
+      .then(function(r){clearTimeout(t);if(r.status===429)busy();else finish();})
       .catch(function(){clearTimeout(t);finish();});
   });
 })();

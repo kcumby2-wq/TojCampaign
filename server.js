@@ -26,6 +26,14 @@ const { initializeSchedulers } = require("./utils/reportScheduler");
   );
 })();
 
+// Sign-ins are signed with SESSION_SECRET. Production doesn't start without it:
+// Render keeps the last good deploy running, and this says why. (Render sets
+// NODE_ENV=production itself.) Anywhere else, a random one per start.
+if (process.env.NODE_ENV === "production" && !String(process.env.SESSION_SECRET || "").trim()) {
+  console.error("[session] SESSION_SECRET is not set. Set it to a long random value; the server won't start in production without it.");
+  process.exit(1);
+}
+
 const app = express();
 // Render (and Vercel's rewrite before it) proxies every request: trust one
 // hop so req.secure reflects HTTPS and the session cookie can be Secure.
@@ -84,7 +92,7 @@ app.use((req, res, next) => {
 // Falls back to the in-memory store (dev / not-yet-configured) with a warning.
 let sessionStoreKind = "memory";
 const sessionOpts = {
-  secret: process.env.SESSION_SECRET || "toj-dev-secret-change-me",
+  secret: process.env.SESSION_SECRET || require("crypto").randomBytes(32).toString("hex"),
   resave: false,
   saveUninitialized: false,
   cookie: sessionCookie(), // 1 week, httpOnly, Secure over HTTPS (utils/session-cookie.js)
@@ -143,7 +151,6 @@ app.use("/api/onboarding", require("./routes/onboarding"));
 app.use("/api/waitlist", require("./routes/waitlist"));
 app.use("/api/admin", require("./routes/admin"));
 app.use("/api/client", require("./routes/client"));
-app.use("/api", require("./routes/phase1"));
 
 // 301 redirects: legacy avenue pages → v2 verticals (see archive/README.md)
 const legacyRedirects = {
@@ -283,126 +290,24 @@ app.get("/api/me", async (req, res) => {
   res.json({ authenticated: false });
 });
 
-// Public landing page renderer
+// Public landing page renderer. Published pages only; a draft is a 404, the
+// same as a page that isn't there. Values are escaped in utils/landing-page.js.
 app.get("/pages/:slug", (req, res) => {
   const fs = require("fs");
-  const pagesFile = path.join(__dirname, "db", "landing_pages.json");
-  
+  const read = (file) => JSON.parse(fs.readFileSync(path.join(__dirname, "db", file), "utf8"));
+
   try {
-    const pages = JSON.parse(fs.readFileSync(pagesFile, "utf8"));
-    const page = pages.find((p) => p.slug === req.params.slug);
-    
+    const page = read("landing_pages.json").find((p) => p.slug === req.params.slug && p.published === true);
     if (!page) {
       return res.status(404).send("<h1>Landing page not found</h1>");
     }
 
-    const templatesFile = path.join(__dirname, "db", "templates_data.json");
-    const templates = JSON.parse(fs.readFileSync(templatesFile, "utf8"));
-    const template = templates.find((t) => t.id === page.templateId);
-
+    const template = read("templates_data.json").find((t) => t.id === page.templateId);
     if (!template) {
       return res.status(404).send("<h1>Template not found</h1>");
     }
 
-    // Render the landing page with customizations
-    let html = template.html;
-    if (page.customizations.featuresList) {
-      const features = page.customizations.featuresList
-        .split(",")
-        .map((s) => s.trim())
-        .filter(Boolean)
-        .map((item) => `<li>${item}</li>`)
-        .join("");
-      html = html.replace(/{{featuresList}}/g, features);
-    }
-    if (page.customizations.linksGrid) {
-      let linksHtml = "";
-      try {
-        const links = JSON.parse(page.customizations.linksGrid);
-        linksHtml = links
-          .map(
-            (l) =>
-              `<a class='link-card' href='${l.url}' target='_blank' rel='noopener'><h3>${l.title}</h3><p>${l.description || ""}</p></a>`
-          )
-          .join("");
-      } catch {
-        linksHtml = "";
-      }
-      html = html.replace(/{{linksGrid}}/g, linksHtml);
-    }
-    Object.entries(page.customizations).forEach(([key, value]) => {
-      html = html.replace(new RegExp(`{{${key}}}`, "g"), value);
-    });
-
-    const fullPage = `
-      <!DOCTYPE html>
-      <html>
-      <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
-        <title>${page.pageTitle}</title>
-        <style>${template.css}</style>
-      </head>
-      <body>
-        ${html}
-        <section style="max-width:760px;margin:24px auto;padding:20px;background:#fff;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.08);font-family:system-ui,sans-serif;">
-          <h3 style="margin:0 0 8px 0;">Join updates</h3>
-          <p style="margin:0 0 12px 0;color:#6b7280;">Get creator updates and offers by email.</p>
-          <form id="emailCaptureForm" style="display:flex;gap:8px;flex-wrap:wrap;">
-            <input id="captureName" type="text" placeholder="Your name" style="flex:1;min-width:140px;padding:10px;border:1px solid #d1d5db;border-radius:8px;">
-            <input id="captureEmail" type="email" required placeholder="you@example.com" style="flex:2;min-width:180px;padding:10px;border:1px solid #d1d5db;border-radius:8px;">
-            <button type="submit" style="padding:10px 16px;border:0;border-radius:8px;background:#111827;color:#fff;font-weight:600;">Subscribe</button>
-          </form>
-          <p id="emailCaptureMsg" style="margin-top:10px;font-size:13px;color:#2563eb;"></p>
-        </section>
-        <script>
-          // Track page view
-          fetch("/api/analytics/track", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              pageId: "${page.id}",
-              utm_source: new URLSearchParams(window.location.search).get("utm_source"),
-              utm_medium: new URLSearchParams(window.location.search).get("utm_medium"),
-              utm_content: new URLSearchParams(window.location.search).get("utm_content"),
-              utm_campaign: new URLSearchParams(window.location.search).get("utm_campaign")
-            })
-          }).catch(e => console.log("Analytics:", e));
-
-          const emailForm = document.getElementById("emailCaptureForm");
-          emailForm?.addEventListener("submit", async (e) => {
-            e.preventDefault();
-            const msg = document.getElementById("emailCaptureMsg");
-            const email = document.getElementById("captureEmail").value;
-            const name = document.getElementById("captureName").value;
-            try {
-              const res = await fetch("/api/email/capture", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ pageId: "${page.id}", email, name }),
-              });
-              const data = await res.json();
-              if (!res.ok) {
-                msg.textContent = data.error || "Subscription failed";
-                msg.style.color = "#dc2626";
-                return;
-              }
-              msg.textContent = data.duplicate
-                ? "You're already subscribed."
-                : "Thanks for subscribing.";
-              msg.style.color = "#2563eb";
-              emailForm.reset();
-            } catch {
-              msg.textContent = "Could not subscribe right now.";
-              msg.style.color = "#dc2626";
-            }
-          });
-        </script>
-      </body>
-      </html>
-    `;
-
-    res.send(fullPage);
+    res.send(require("./utils/landing-page").renderLandingPage(page, template));
   } catch (e) {
     res.status(500).send("<h1>Error loading landing page</h1>");
   }

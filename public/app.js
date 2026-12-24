@@ -28,7 +28,7 @@ async function api(path, opts = {}) {
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data.error || data.errors?.join(", ") || `Error ${res.status}`);
+    throw new Error(data.message || data.error || data.errors?.join(", ") || `Error ${res.status}`);
   }
   return data;
 }

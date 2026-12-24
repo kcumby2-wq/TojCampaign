@@ -15,10 +15,6 @@ function loadJson(filePath) {
   }
 }
 
-function saveJson(filePath, data) {
-  fs.writeFileSync(filePath, JSON.stringify(data, null, 2));
-}
-
 router.get("/templates", (req, res) => {
   const userEmail = req.session?.userEmail;
   if (!userEmail) return res.status(401).json({ error: "Not authenticated" });
@@ -54,20 +50,12 @@ router.post("/purchase", (req, res) => {
     return res.json({ success: true, purchase: alreadyOwned, duplicate: true });
   }
 
-  // Simulated payment confirmation for MVP
-  const purchase = {
-    id: Math.random().toString(36).slice(2),
-    userEmail,
-    templateId,
-    amountCents: template.priceCents || 0,
-    purchasedAt: new Date().toISOString(),
-    status: "paid",
-  };
-
-  purchases.push(purchase);
-  saveJson(PURCHASES_FILE, purchases);
-
-  res.json({ success: true, purchase });
+  // There's no Stripe checkout for templates yet, so none can be bought. When
+  // there is, the purchase is recorded in Stripe's verified webhook, never here.
+  res.status(503).json({
+    error: "checkout_not_available",
+    message: "Templates aren't on sale yet. Nothing was charged.",
+  });
 });
 
 module.exports = router;

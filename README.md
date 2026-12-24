@@ -51,7 +51,7 @@ toj-csv-app/
    ```
 5. Open `http://localhost:3000` in your browser.
 
-Requires Node 18+ (for the built-in `fetch` / `URL` APIs used and for `--watch` mode if you run `npm run dev`).
+Requires Node 22 (the version Vercel, Render and CI use).
 
 ---
 
@@ -115,17 +115,6 @@ They also auto-detect `psql` from common PostgreSQL install paths on Windows.
 
 `npm run db:smoke` should finish with PASS notices and no uncaught exceptions.
 
-### API negative contract check
-
-Run the Phase 1 negative Postman collection in one command:
-
-```bash
-npm run api:negative
-```
-
-This script starts the server, waits for `http://localhost:3000`, runs Newman against
-`docs/phase1/postman/SubjectMedia-Phase1-negative.postman_collection.json`, and then stops the server.
-
 ### CI verification policy
 
 Use this command for CI-safe verification aligned to production risk:
@@ -138,7 +127,6 @@ It runs:
 
 ```bash
 npm run db:smoke
-npm run api:negative
 npm run audit:prod
 ```
 

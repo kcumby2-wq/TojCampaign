@@ -504,8 +504,8 @@
               <input type="email" class="form-input" id="liteRegEmail" required>
             </div>
             <div class="form-group">
-              <label class="form-label">Password (min 6 chars)</label>
-              <input type="password" class="form-input" id="liteRegPassword" minlength="6" required>
+              <label class="form-label">Password (min 10 chars)</label>
+              <input type="password" class="form-input" id="liteRegPassword" minlength="10" required>
             </div>
             <button class="btn primary" type="submit" style="width:100%;">Create Account</button>
           </form>
@@ -677,7 +677,7 @@
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        err.textContent = data.error || 'Login failed';
+        err.textContent = data.message || data.error || 'Login failed';
         return;
       }
       window.location.reload();
@@ -697,7 +697,7 @@
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        err.textContent = data.error || 'Registration failed';
+        err.textContent = data.message || data.error || 'Registration failed';
         return;
       }
       window.location.reload();
@@ -793,12 +793,13 @@
           <div class="page-item-left">
             <div class="page-item-title">${page.pageTitle}</div>
             <div class="page-item-meta">
-              Created ${new Date(page.createdAt).toLocaleDateString()} • ${page.clicks} clicks
+              ${page.published === true ? 'Published' : 'Draft'} • Created ${new Date(page.createdAt).toLocaleDateString()} • ${page.clicks} clicks
             </div>
           </div>
           <div class="page-item-right">
             <button class="btn secondary" onclick="editPage('${page.id}')">Edit</button>
-            <button class="btn secondary" onclick="viewPage('${page.slug}')">Preview</button>
+            <button class="btn secondary" onclick="setPublished('${page.id}', ${page.published !== true})">${page.published === true ? 'Unpublish' : 'Publish'}</button>
+            ${page.published === true ? `<button class="btn secondary" onclick="viewPage('${page.slug}')">View</button>` : ''}
             <button class="btn danger" onclick="deletePage('${page.id}')">Delete</button>
           </div>
         </div>
@@ -933,7 +934,7 @@
 
       const data = await res.json();
       if (!res.ok) {
-        alert(data.error || 'Purchase failed');
+        alert(data.message || data.error || 'Purchase failed');
         return;
       }
 
@@ -1042,6 +1043,22 @@
       renderPages();
     }
 
+    // A draft isn't on the web: its address answers "not found" until this.
+    async function setPublished(pageId, published) {
+      const res = await fetch(`/api/pages/${pageId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ published })
+      });
+      if (!res.ok) {
+        alert('Could not save that. Try again.');
+        return;
+      }
+      const updated = await res.json();
+      allPages = allPages.map(p => (p.id === updated.id ? updated : p));
+      renderPages();
+    }
+
     async function deletePage(pageId) {
       if (!confirm('Delete this page?')) return;
 
@@ -1085,6 +1102,8 @@
         await loadUserPlan();
         closeModal('upgradeModal');
         alert(`You've been upgraded to ${plan}!`);
+      } else {
+        alert(result.message || 'That plan is not available yet.');
       }
     }
 

@@ -54,6 +54,7 @@ tabs.forEach(t => {
     mode = t.dataset.mode;
     btn.textContent = mode === "login" ? "Log in" : "Register";
     pw.autocomplete = mode === "login" ? "current-password" : "new-password";
+    pw.minLength = mode === "login" ? 6 : 10; // older accounts may have shorter ones
     document.getElementById("msg").className = "msg";
   });
 });
@@ -74,7 +75,7 @@ document.getElementById("authForm").addEventListener("submit", async e => {
       }),
     });
     const d = await r.json();
-    if (!r.ok) throw new Error(d.error || "Failed");
+    if (!r.ok) throw new Error(d.message || d.error || "Failed");
     msg.className = "msg ok";
     msg.textContent = "Signed in as " + d.email + ". Redirecting…";
     // ?next=/admin/... sends you back where you came from (same-site paths only).

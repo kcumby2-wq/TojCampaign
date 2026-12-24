@@ -32,6 +32,10 @@ const crypto = require("crypto");
 const { ingestClientDocument, payloadToProse } = require("../utils/embed");
 
 const router = express.Router();
+const H = require("../utils/pylon-http");
+// Higher than the other forms: at an event, many families send this one from
+// the same Wi-Fi.
+const formLimit = H.limitPublic(60, 10 * H.MINUTE);
 
 const DB_DIR = path.join(__dirname, "..", "db");
 const FILE = path.join(DB_DIR, "onboarding_intakes.json");
@@ -206,7 +210,7 @@ function resolveConsent(isMinor, level) {
 //    payload{}, intake_version?, source?
 //  }
 // =====================================================================
-router.post("/", async (req, res) => {
+router.post("/", formLimit, async (req, res) => {
   const raw = req.body || {};
 
   const audience = (raw.audience || "").toString();

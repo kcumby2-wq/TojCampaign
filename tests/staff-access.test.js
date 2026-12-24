@@ -178,7 +178,7 @@ test("stranger who self-registers: 403 everywhere, not staff, no portal", async 
   const s = client();
   const reg = await s.req("POST", "/api/auth/register", {
     email: "stranger@evil.test",
-    password: "123456",
+    password: "stranger-pass-1",
   });
   assert.equal(reg.status, 200);
   const stored = readUsers().find((u) => u.email === "stranger@evil.test");
@@ -197,7 +197,7 @@ test("signing up with a listed staff email that has no account does NOT make you
   const s = client();
   const reg = await s.req("POST", "/api/auth/register", {
     email: "OPS@toj.test",
-    password: "123456",
+    password: "stranger-pass-1",
   });
   assert.equal(reg.status, 200);
   await expectAll(s, [403], "listed email, self-registered");
@@ -250,17 +250,17 @@ test("staff promotes accounts: 'staff' needs the list too; 'client' opens the po
   assert.equal(bad.status, 400, "legacy 'admin' can't be assigned");
   const ok = await k.req("PATCH", "/api/admin/users/role", { email: "ops@toj.test", role: "staff" });
   assert.equal(ok.status, 200);
-  const ops = await login("ops@toj.test", "123456");
+  const ops = await login("ops@toj.test", "stranger-pass-1");
   assert.equal((await ops.req("GET", "/api/onboarding/list")).status, 200);
 
   // The stranger gets role 'staff' but is not on ADMIN_EMAILS → still 403.
   await k.req("PATCH", "/api/admin/users/role", { email: "stranger@evil.test", role: "staff" });
-  const s1 = await login("stranger@evil.test", "123456");
+  const s1 = await login("stranger@evil.test", "stranger-pass-1");
   assert.equal((await s1.req("GET", "/api/onboarding/list")).status, 403);
 
   // Made a client → portal opens, admin stays closed.
   await k.req("PATCH", "/api/admin/users/role", { email: "stranger@evil.test", role: "client" });
-  const s2 = await login("stranger@evil.test", "123456");
+  const s2 = await login("stranger@evil.test", "stranger-pass-1");
   const portal = await s2.req("GET", "/api/client/me");
   assert.ok(![401, 403].includes(portal.status), "client portal gate passes");
   assert.equal((await s2.req("GET", "/api/admin/users")).status, 403);

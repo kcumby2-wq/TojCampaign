@@ -3,6 +3,8 @@ const fs = require("fs");
 const path = require("path");
 
 const router = express.Router();
+const H = require("../utils/pylon-http");
+const formLimit = H.limitPublic(12, 10 * H.MINUTE);
 const SUBSCRIBERS_FILE = path.join(__dirname, "..", "db", "email_subscribers.json");
 const PAGES_FILE = path.join(__dirname, "..", "db", "landing_pages.json");
 
@@ -61,7 +63,7 @@ async function syncToMailchimp(email, name = "") {
 }
 
 // Public email capture from landing pages
-router.post("/capture", async (req, res) => {
+router.post("/capture", formLimit, async (req, res) => {
   const { pageId, email, name } = req.body;
   if (!pageId || !email) {
     return res.status(400).json({ error: "pageId and email are required" });
