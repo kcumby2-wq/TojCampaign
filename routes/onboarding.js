@@ -17,6 +17,8 @@
 //   GET  /stats            admin — the CRM rollup cards
 //   PATCH /:id             admin — status / assigned_agent / consent updates
 //   POST /:id/ingest       admin — add one intake to the agents' memory
+//   POST /:id/consent-link admin — make the guardian's one-time consent link
+//   GET, POST /consent/:token   public — what that link opens
 //
 // CHILD-SAFETY (load-bearing — do not weaken without the data-handling review):
 //   * A minor's intake may be STORED (Supabase is the private store, outside
@@ -152,6 +154,15 @@ function validEmail(s) {
 // and the account must not be self-registered (utils/staff.js).
 const { requireStaff: requireAdmin } = require("../utils/staff");
 
+// A guardian's link is a key to a minor's consent, so only its hash is kept
+// (migration 057) and the link itself is shown once, to the staff who made it.
+const hashToken = (token) => crypto.createHash("sha256").update(token, "utf8").digest("hex");
+
+// A row as the CRM gets it: whether a link is out, never the token or its hash.
+function forStaff({ consent_token, consent_token_hash, ...row }) {
+  return { ...row, consent_link: !!consent_token_hash };
+}
+
 // May staff add this row to the agents' memory? A minor's only with consent
 // granted at c3 or c4; nobody's once consent is taken back.
 function mayEmbed(row) {
@@ -271,9 +282,6 @@ router.post("/", formLimit, async (req, res) => {
     status: "new",
     assigned_agent: null,
     embedded: false,
-    // Minors get a one-time consent token so a guardian can grant a visibility
-    // level from a public link (see /consent/:token). Adults don't need one.
-    consent_token: is_minor ? crypto.randomBytes(24).toString("hex") : null,
     source,
     ip: typeof ip === "string" ? ip.slice(0, 100) : null,
     user_agent,
@@ -344,7 +352,7 @@ router.get("/list", requireAdmin, async (req, res) => {
       q = q.eq("consent_status", consent);
     const { data, error } = await q;
     if (error) return res.status(500).json({ error: "storage_error" });
-    return res.json({ entries: data, backend: "supabase" });
+    return res.json({ entries: data.map(forStaff), backend: "supabase" });
   }
 
   let list = loadJson().slice().reverse();
@@ -352,7 +360,7 @@ router.get("/list", requireAdmin, async (req, res) => {
   if (branch) list = list.filter((r) => normalizeBranch(r.branch) === branch);
   if (status) list = list.filter((r) => r.status === status);
   if (consent) list = list.filter((r) => r.consent_status === consent);
-  res.json({ entries: list.slice(0, limit), backend: "json" });
+  res.json({ entries: list.slice(0, limit).map(forStaff), backend: "json" });
 });
 
 // =====================================================================
@@ -430,14 +438,14 @@ router.patch("/:id", requireAdmin, async (req, res) => {
       .select()
       .single();
     if (error) return res.status(500).json({ error: "storage_error" });
-    return res.json({ ok: true, entry: data });
+    return res.json({ ok: true, entry: forStaff(data) });
   }
   const list = loadJson();
   const i = list.findIndex((r) => r.id === id);
   if (i < 0) return res.status(404).json({ error: "not_found" });
   list[i] = { ...list[i], ...patch, updated_at: new Date().toISOString() };
   saveJson(list);
-  res.json({ ok: true, entry: list[i] });
+  res.json({ ok: true, entry: forStaff(list[i]) });
 });
 
 // =====================================================================
@@ -461,7 +469,7 @@ router.post("/:id/ingest", requireAdmin, async (req, res) => {
     if (!r.ok && r.error !== "already_added") return res.status(502).json(r);
     const { data: entry, error: uErr } = await sb.from("onboarding_intakes").update({ embedded: true }).eq("id", row.id).select().single();
     if (uErr) throw new Error(uErr.message);
-    res.json({ ok: true, entry });
+    res.json({ ok: true, entry: forStaff(entry) });
   } catch (e) {
     console.error("[onboarding] ingest failed:", e.message);
     res.status(500).json({ error: "storage_error" });
@@ -469,8 +477,48 @@ router.post("/:id/ingest", requireAdmin, async (req, res) => {
 });
 
 // =====================================================================
+//  POST /:id/consent-link  (admin) — make the link a guardian opens to give
+//  consent. It comes back this once; making another replaces it.
+// =====================================================================
+router.post("/:id/consent-link", requireAdmin, async (req, res) => {
+  const id = req.params.id;
+  const token = crypto.randomBytes(24).toString("hex");
+  const patch = { consent_token_hash: hashToken(token) };
+  const link = "/consent.html?token=" + token;
+  // Only a minor still waiting on a guardian has a use for one.
+  const none = () => res.status(409).json({ error: "no_consent_needed" });
+  res.set("Cache-Control", "no-store");
+
+  const sb = getSupabase();
+  if (sb) {
+    if (!UUID.test(id)) return res.status(404).json({ error: "not_found" });
+    const { data, error } = await sb
+      .from("onboarding_intakes")
+      .update(patch)
+      .eq("id", id)
+      .eq("is_minor", true)
+      .eq("consent_status", "pending")
+      .select()
+      .maybeSingle();
+    if (error) {
+      console.error("[onboarding] consent link failed:", error.message);
+      return res.status(500).json({ error: "storage_error" });
+    }
+    if (!data) return none();
+    return res.json({ ok: true, link, entry: forStaff(data) });
+  }
+  const list = loadJson();
+  const i = list.findIndex((r) => r.id === id);
+  if (i < 0) return res.status(404).json({ error: "not_found" });
+  if (!list[i].is_minor || list[i].consent_status !== "pending") return none();
+  list[i] = { ...list[i], ...patch, updated_at: new Date().toISOString() };
+  saveJson(list);
+  res.json({ ok: true, link, entry: forStaff(list[i]) });
+});
+
+// =====================================================================
 //  Guardian consent — PUBLIC, token-gated (no admin session).
-//  The operator shares /consent.html?token=… with the guardian.
+//  Staff make the link (above) and send it to the guardian.
 //  GET  /consent/:token  → minimal summary for the consent page
 //  POST /consent/:token  → guardian grants a visibility level (c1/c3/c4)
 // =====================================================================
@@ -483,11 +531,11 @@ router.get("/consent/:token", async (req, res) => {
     const { data } = await sb
       .from("onboarding_intakes")
       .select("id,audience,branch,subject_name,is_minor,consent_status,consent_level")
-      .eq("consent_token", token)
+      .eq("consent_token_hash", hashToken(token))
       .maybeSingle();
     row = data || null;
   } else {
-    row = loadJson().find((r) => r.consent_token === token) || null;
+    row = loadJson().find((r) => r.consent_token_hash === hashToken(token)) || null;
   }
   if (!row) return res.status(404).json({ error: "not_found" });
   // First name only — minimize PII exposed on a public page.
@@ -514,7 +562,7 @@ router.post("/consent/:token", async (req, res) => {
   const patch = {
     consent_level: level,
     consent_status: "granted",
-    consent_token: null, // one-time: burn the token after use
+    consent_token_hash: null, // one-time: burn the token after use
   };
   if (guardian_name) patch.guardian_name = guardian_name;
 
@@ -523,14 +571,14 @@ router.post("/consent/:token", async (req, res) => {
     const { data, error } = await sb
       .from("onboarding_intakes")
       .update(patch)
-      .eq("consent_token", token)
+      .eq("consent_token_hash", hashToken(token))
       .select()
       .single();
     if (error || !data) return res.status(404).json({ error: "not_found" });
     return res.json({ ok: true, consent_level: level, embedded_queued: false });
   }
   const list = loadJson();
-  const i = list.findIndex((r) => r.consent_token === token);
+  const i = list.findIndex((r) => r.consent_token_hash === hashToken(token));
   if (i < 0) return res.status(404).json({ error: "not_found" });
   list[i] = { ...list[i], ...patch, updated_at: new Date().toISOString() };
   saveJson(list);
