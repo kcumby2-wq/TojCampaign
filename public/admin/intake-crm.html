@@ -85,8 +85,8 @@
   .chip.c-revoked { background: #3b5069; }
 
   select.inline { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; padding: 0.28rem 0.4rem; border: 1px solid var(--rule-strong); border-radius: 6px; background: var(--parchment); color: var(--ink); }
-  a.agent-link { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.06em; color: var(--score); white-space: nowrap; }
-  a.agent-link:hover { text-decoration: underline; }
+  .agent-link { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.06em; color: var(--score); white-space: nowrap; }
+  .agent-link:hover { text-decoration: underline; }
   button.consent-copy { background: none; border: none; cursor: pointer; padding: 0; }
   button.consent-copy:hover { text-decoration: underline; }
 
@@ -308,6 +308,31 @@
     return out + '</select>';
   }
 
+  // Make the guardian consent link for a pending-minor row and copy it. The
+  // server keeps only its hash, so this is the one time it can be shown.
+  function consentLink(id, btn) {
+    var r = cache.find(function (x) { return x.id === id; });
+    if (!r) return;
+    if (r.consent_link && !confirm('This guardian already has a link out. Make a new one? The old link will stop working.')) return;
+    btn.disabled = true;
+    fetch('/api/onboarding/' + encodeURIComponent(id) + '/consent-link', { method: 'POST', credentials: 'same-origin' })
+      .then(function (x) { return x.json(); })
+      .catch(function () { return {}; })
+      .then(function (out) {
+        btn.disabled = false;
+        if (!out || !out.link) {
+          alert(out && out.error === 'no_consent_needed' ? 'This one isn\'t waiting on a guardian any more. Refresh the page.' : 'Couldn\'t make the link. Try again in a minute.');
+          return;
+        }
+        var link = location.origin + out.link;
+        var i = cache.findIndex(function (x) { return x.id === id; });
+        if (i >= 0) cache[i] = out.entry;
+        var byHand = function () { window.prompt('Copy this consent link now. It won\'t be shown again:', link); render(); };
+        if (!navigator.clipboard || !navigator.clipboard.writeText) return byHand();
+        navigator.clipboard.writeText(link).then(function () { btn.textContent = 'Copied ✓'; setTimeout(render, 1600); }).catch(byHand);
+      });
+  }
+
   // Agents know an intake's answers only once staff add them. The server checks
   // the same consent rule (routes/onboarding.js, mayEmbed).
   function memoryCell(r) {
@@ -364,10 +389,9 @@
       var agentCell;
       if (canAgent) {
         agentCell = '<a class="agent-link" href="/admin/agents.html?client='+encodeURIComponent(r.id)+'&audience='+encodeURIComponent(r.audience)+'">Open →</a>' + memoryCell(r);
-      } else if (r.consent_token) {
-        agentCell = '<button class="agent-link consent-copy" data-token="'+esc(r.consent_token)+'" title="Copy the guardian consent link">Consent link ⧉</button>';
       } else {
-        agentCell = '<span class="sub2" title="Guardian consent required first">consent first</span>';
+        agentCell = '<button class="agent-link consent-copy" type="button" data-id="'+escHtml(r.id)+'" title="Make the link a guardian opens to give consent, and copy it">'+(r.consent_link ? 'New consent link ⧉' : 'Consent link ⧉')+'</button>' +
+          (r.consent_link ? '<div class="sub2">A link is out</div>' : '');
       }
       var campaign = isCampaign(r);
       var p = r.payload || {};
@@ -422,16 +446,8 @@
       btn.addEventListener('click', function () { addToMemory(btn.getAttribute('data-id'), btn); });
     });
 
-    // Copy the guardian consent link for a pending-minor row.
     box.querySelectorAll('.consent-copy').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var link = location.origin + '/consent.html?token=' + btn.getAttribute('data-token');
-        var orig = btn.textContent;
-        var done = function () { btn.textContent = 'Copied ✓'; setTimeout(function () { btn.textContent = orig; }, 1600); };
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(link).then(done).catch(function () { window.prompt('Copy this consent link:', link); });
-        } else { window.prompt('Copy this consent link:', link); }
-      });
+      btn.addEventListener('click', function () { consentLink(btn.getAttribute('data-id'), btn); });
     });
   }
 

@@ -96,6 +96,11 @@ const minor = (more) =>
     ...more,
   });
 const add = (id, as = "staff") => post(`/${id}/ingest`, null, as);
+// Give a guardian's consent the way it happens: staff make the link, they open it.
+const consent = async (id, consent_level) => {
+  const { link } = (await post(`/${id}/consent-link`, null, "staff")).body;
+  return post("/consent/" + link.split("token=")[1], { consent_level });
+};
 const docs = () => sb.tables.client_documents;
 const chunks = () => sb.tables.client_embeddings;
 const row = (id) => sb.tables.onboarding_intakes.find((r) => r.id === id);
@@ -121,7 +126,7 @@ test("a minor's stay out whatever consent level the form claims", async () => {
 
 test("a guardian's consent doesn't add anything by itself", async () => {
   const { body } = await minor();
-  const c = await post("/consent/" + row(body.id).consent_token, { consent_level: "c4" });
+  const c = await consent(body.id, "c4");
   assert.equal(c.status, 200);
   assert.equal(c.body.embedded_queued, false);
   assert.equal(row(body.id).consent_status, "granted");
@@ -152,14 +157,14 @@ test("a minor's needs consent granted at c3 or c4; only c4 carries the name", as
   assert.equal((await add(pending)).body.error, "consent_needed");
 
   const priv = (await minor()).body.id;
-  await post("/consent/" + row(priv).consent_token, { consent_level: "c1" });
+  await consent(priv, "c1");
   assert.equal((await add(priv)).status, 409, "granted, but private");
   assert.equal(docs().length, 0);
 
   const named = {};
   for (const level of ["c3", "c4"]) {
     const id = (await minor()).body.id;
-    await post("/consent/" + row(id).consent_token, { consent_level: level });
+    await consent(id, level);
     assert.equal((await add(id)).status, 200, level);
     named[level] = /Test Kid/.test(docs().find((d) => d.client_id === id).content);
   }

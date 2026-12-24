@@ -183,7 +183,7 @@ test("a campaign intake is stored as TOJ's own business intake for the CRM", asy
   assert.equal(row.intake_version, "campaign-v1");
   assert.equal(row.subject_name, "Acme Sports");
   assert.equal(row.is_minor, false);
-  assert.equal(row.consent_token, null);
+  assert.ok(!("consent_token" in row));
   assert.equal(row.contact_email, "pat@example.com");
   assert.equal(row.status, "new");
   assert.equal(row.source, "/intake.html");
