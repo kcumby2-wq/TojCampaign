@@ -654,6 +654,11 @@
     let activeMarketplaceCategory = 'all';
     let userPlan = { plan: 'free', pagesLimit: 2 };
 
+    // For anything a person typed, before it goes into the page's HTML.
+    // Strangers fill in some of it: the sign-up form's name and email, and the
+    // utm_source on a link. In an onclick, pass it through JSON.stringify first.
+    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
     function switchLiteAuth(mode) {
       const isLogin = mode === 'login';
       document.getElementById('liteLoginForm').classList.toggle('hidden', !isLogin);
@@ -791,7 +796,7 @@
       container.innerHTML = allPages.map(page => `
         <div class="page-item">
           <div class="page-item-left">
-            <div class="page-item-title">${page.pageTitle}</div>
+            <div class="page-item-title">${esc(page.pageTitle)}</div>
             <div class="page-item-meta">
               ${page.published === true ? 'Published' : 'Draft'} • Created ${new Date(page.createdAt).toLocaleDateString()} • ${page.clicks} clicks
             </div>
@@ -799,7 +804,7 @@
           <div class="page-item-right">
             <button class="btn secondary" onclick="editPage('${page.id}')">Edit</button>
             <button class="btn secondary" onclick="setPublished('${page.id}', ${page.published !== true})">${page.published === true ? 'Unpublish' : 'Publish'}</button>
-            ${page.published === true ? `<button class="btn secondary" onclick="viewPage('${page.slug}')">View</button>` : ''}
+            ${page.published === true ? `<button class="btn secondary" onclick="viewPage(${esc(JSON.stringify(page.slug))})">View</button>` : ''}
             <button class="btn danger" onclick="deletePage('${page.id}')">Delete</button>
           </div>
         </div>
@@ -837,7 +842,7 @@
         .sort((a, b) => b[1] - a[1])
         .map(([source, count]) => {
           const width = Math.round((count / total) * 100);
-          return `<div style="margin-bottom:8px;"><div style="font-size:12px;">${source} (${count})</div><div style="height:8px;background:#e5e7eb;border-radius:999px;"><div style="height:8px;width:${width}%;background:#667eea;border-radius:999px;"></div></div></div>`;
+          return `<div style="margin-bottom:8px;"><div style="font-size:12px;">${esc(source)} (${count})</div><div style="height:8px;background:#e5e7eb;border-radius:999px;"><div style="height:8px;width:${width}%;background:#667eea;border-radius:999px;"></div></div></div>`;
         })
         .join('') || '<p style="font-size:13px;color:#666;">No source data yet.</p>';
 
@@ -849,7 +854,7 @@
       `;
 
       document.getElementById('analyticsTopPages').innerHTML = (data.topPages || [])
-        .map((p) => `<div class="mini-list-item"><div><strong>${p.title}</strong><div style="font-size:12px;color:#666;">/${p.slug}</div></div><span class="chip">${p.clicks} clicks</span></div>`)
+        .map((p) => `<div class="mini-list-item"><div><strong>${esc(p.title)}</strong><div style="font-size:12px;color:#666;">/${esc(p.slug)}</div></div><span class="chip">${p.clicks} clicks</span></div>`)
         .join('') || '<p style="font-size:13px;color:#666;">No page performance yet.</p>';
 
       updateTabCounts();
@@ -864,8 +869,8 @@
         ? subscribers.slice(0, 20).map((s) => `
           <div class="subscriber-card">
             <div style="display:flex; justify-content:space-between; gap:8px; align-items:center;">
-              <div><div class="subscriber-email">${s.email}</div><div class="subscriber-meta">${s.name || 'No name'} • ${new Date(s.createdAt).toLocaleString()}</div></div>
-              <span class="chip">Page ${s.pageId.slice(0, 6)}</span>
+              <div><div class="subscriber-email">${esc(s.email)}</div><div class="subscriber-meta">${esc(s.name || 'No name')} • ${new Date(s.createdAt).toLocaleString()}</div></div>
+              <span class="chip">Page ${esc(String(s.pageId).slice(0, 6))}</span>
             </div>
           </div>
         `).join('')
@@ -998,11 +1003,11 @@
         <div class="form-group">
           <label class="form-label">${field.label}</label>
           ${field.type === 'textarea' ? `
-            <textarea class="form-input" id="field_${key}" rows="4">${page.customizations[key] || field.default}</textarea>
+            <textarea class="form-input" id="field_${key}" rows="4">${esc(page.customizations[key] || field.default)}</textarea>
           ` : field.type === 'color' ? `
-            <input type="color" class="form-input" id="field_${key}" value="${page.customizations[key] || field.default}">
+            <input type="color" class="form-input" id="field_${key}" value="${esc(page.customizations[key] || field.default)}">
           ` : `
-            <input type="${field.type}" class="form-input" id="field_${key}" value="${page.customizations[key] || field.default}">
+            <input type="${field.type}" class="form-input" id="field_${key}" value="${esc(page.customizations[key] || field.default)}">
           `}
         </div>
       `).join('');
@@ -1068,7 +1073,7 @@
     }
 
     function viewPage(slug) {
-      window.open(`/pages/${slug}`, '_blank');
+      window.open(`/pages/${encodeURIComponent(slug)}`, '_blank');
     }
 
     function showUpgradeModal() {

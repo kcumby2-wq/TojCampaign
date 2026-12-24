@@ -149,7 +149,8 @@
     <strong>Child-safety gate is live.</strong> A minor's intake is stored for a
     human to work but is <strong>never sent to an agent</strong> until a guardian
     grants named consent (c3/c4). Rows tagged <span class="chip c-pending" style="vertical-align:middle;">pending</span>
-    need a guardian consent step before any agent touches them.
+    need a guardian consent step before any agent touches them. Nobody's answers,
+    adult or minor, reach an agent until you press <strong>Add to AI memory</strong>.
   </div>
 
   <div class="stat-row">
@@ -307,6 +308,41 @@
     return out + '</select>';
   }
 
+  // Agents know an intake's answers only once staff add them. The server checks
+  // the same consent rule (routes/onboarding.js, mayEmbed).
+  function memoryCell(r) {
+    if (r.embedded) return '<div class="sub2">In AI memory</div>';
+    var ok = r.consent_status !== 'revoked' && (!r.is_minor || (r.consent_status === 'granted' && (r.consent_level === 'c3' || r.consent_level === 'c4')));
+    if (!ok) return '<div class="sub2" title="Needs a guardian\'s consent at c3 or c4">Not for AI memory</div>';
+    return '<div><button class="btn small memory-btn" type="button" data-id="'+escHtml(r.id)+'">Add to AI memory</button></div>';
+  }
+  // What will be added, for staff to read first: the answers, no contact details.
+  function answersPreview(r) {
+    var p = r.payload || {};
+    var lines = Object.keys(p).filter(function (k) { return k.indexOf('contact_') !== 0 && p[k] !== null && p[k] !== ''; })
+      .map(function (k) { return k.replace(/_/g, ' ') + ': ' + (typeof p[k] === 'object' ? JSON.stringify(p[k]) : p[k]); });
+    var text = lines.join('\n') || '(no answers)';
+    return text.length > 1500 ? text.slice(0, 1500) + '\n… and more' : text;
+  }
+  function addToMemory(id, btn) {
+    var r = cache.find(function (x) { return x.id === id; });
+    if (!r || !confirm('Add these answers to AI memory? Your agents will be able to quote them.\n\n' + answersPreview(r))) return;
+    btn.disabled = true; btn.textContent = 'Adding…';
+    fetch('/api/onboarding/' + encodeURIComponent(id) + '/ingest', { method: 'POST', credentials: 'same-origin' })
+      .then(function (x) { return x.json(); })
+      .catch(function () { return {}; })
+      .then(function (out) {
+        if (out && out.entry) {
+          var i = cache.findIndex(function (x) { return x.id === id; });
+          if (i >= 0) cache[i] = out.entry;
+          render();
+          return;
+        }
+        btn.disabled = false; btn.textContent = 'Add to AI memory';
+        alert(out && out.error === 'consent_needed' ? 'This one needs a guardian\'s consent first.' : 'Couldn\'t add it. Try again in a minute.');
+      });
+  }
+
   function render() {
     var rows = filtered();
     var box = document.getElementById('rows-body');
@@ -327,7 +363,7 @@
       var canAgent = !(r.is_minor && r.consent_status === 'pending');
       var agentCell;
       if (canAgent) {
-        agentCell = '<a class="agent-link" href="/admin/agents.html?client='+encodeURIComponent(r.id)+'&audience='+encodeURIComponent(r.audience)+'">Open →</a>';
+        agentCell = '<a class="agent-link" href="/admin/agents.html?client='+encodeURIComponent(r.id)+'&audience='+encodeURIComponent(r.audience)+'">Open →</a>' + memoryCell(r);
       } else if (r.consent_token) {
         agentCell = '<button class="agent-link consent-copy" data-token="'+esc(r.consent_token)+'" title="Copy the guardian consent link">Consent link ⧉</button>';
       } else {
@@ -380,6 +416,10 @@
 
     box.querySelectorAll('.answers-btn').forEach(function (btn) {
       btn.addEventListener('click', function () { openAnswers(btn.getAttribute('data-id'), btn); });
+    });
+
+    box.querySelectorAll('.memory-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () { addToMemory(btn.getAttribute('data-id'), btn); });
     });
 
     // Copy the guardian consent link for a pending-minor row.

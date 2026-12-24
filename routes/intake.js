@@ -16,7 +16,7 @@
 const express = require("express");
 const fs = require("fs");
 const path = require("path");
-const { ingestClientDocument, payloadToProse } = require("../utils/embed");
+const { ingestOnce, payloadToProse } = require("../utils/embed");
 const router = express.Router();
 const H = require("../utils/pylon-http");
 const legacyLimit = H.limitPublic(12, 10 * H.MINUTE);
@@ -282,15 +282,6 @@ router.post("/foundation-score/:id/ingest", requireAdmin, async (req, res) => {
     if (!score) return res.status(404).json({ error: "not_found" });
     if (!score.client_id) return res.status(409).json({ error: "no_client" });
 
-    const { data: added, error: aErr } = await sb
-      .from("client_documents")
-      .select("id")
-      .eq("source_type", "foundation_score")
-      .eq("source_ref", score.id)
-      .limit(1);
-    if (aErr) throw new Error(aErr.message);
-    if (added.length) return res.status(409).json({ error: "already_added", document_id: added[0].id });
-
     const { data: client, error: cErr } = await sb
       .from("clients")
       .select("business_name,operator_name,email")
@@ -298,7 +289,7 @@ router.post("/foundation-score/:id/ingest", requireAdmin, async (req, res) => {
       .single();
     if (cErr) throw new Error(cErr.message);
 
-    const r = await ingestClientDocument(sb, {
+    const r = await ingestOnce(sb, {
       client_id: score.client_id,
       source_type: "foundation_score",
       source_ref: score.id,
@@ -311,8 +302,8 @@ router.post("/foundation-score/:id/ingest", requireAdmin, async (req, res) => {
       metadata: { vertical: score.vertical, intake_version: score.intake_version, approved_by: req.session.userEmail },
     });
     console.log(`[RAG] ingest fs=${score.id} → ${r.ok ? `${r.chunks} chunks` : `FAIL ${r.error}`}`);
-    // Saved but not searchable yet: POST /api/rag/backfill finishes the job.
-    if (!r.ok) return res.status(502).json(r);
+    // A 502 is worth another try: it picks up where this one stopped.
+    if (!r.ok) return res.status(r.error === "already_added" ? 409 : 502).json(r);
     res.json(r);
   } catch (e) {
     console.error("[intake] ingest failed:", e.message);
