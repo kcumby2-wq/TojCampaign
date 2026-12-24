@@ -331,7 +331,8 @@ test("staff only: the list carries no contact, links or what anyone wrote", asyn
   const a = list.data.applications[0];
   assert.equal(a.summary, "Photographer · 16 or 17 · Houston, TX");
   assert.equal(a.links, 2);
-  const s = JSON.stringify(list.data);
+  // Without the id and the time: random digits there can read as a phone number.
+  const s = JSON.stringify(list.data, (k, v) => (k === "id" || k === "created_at" ? undefined : v));
   for (const hidden of ["riley@", "dana", "555", "instagram", "Sony", "brother"]) assert.ok(!s.toLowerCase().includes(hidden.toLowerCase()), hidden);
 });
 
