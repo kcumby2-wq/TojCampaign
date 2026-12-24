@@ -123,7 +123,7 @@ ${which === "draft" ? `<div class="strip">Draft. Nobody outside the team sees th
 <h1>Standing of the <em>operation</em></h1>
 <p class="subject"><b>${h(name)}</b> · ${h(lane.label)}</p>
 ${body}
-<div class="foot">© ${new Date(issued || Date.now()).getUTCFullYear()} Trail of Joy Management Group, LLC · Scored against the five pillars of the TOJ Standard. Not a prediction or a guarantee.</div>
+<div class="foot">© ${new Date(issued || Date.now()).getUTCFullYear()} Trail of Joy Management Corp · Scored against the five pillars of the TOJ Standard. Not a prediction or a guarantee.</div>
 </main></body></html>`;
 }
 
