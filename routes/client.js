@@ -83,13 +83,18 @@ router.get("/me", requireSession, async (req, res) => {
     if (cErr) return res.status(500).json({ error: "storage_error" });
     if (!client) return res.status(404).json({ error: "no_client_record" });
 
-    // Latest Foundation Score / Transcript
-    const { data: transcripts } = await sb
-      .from("foundation_scores")
-      .select("*")
-      .eq("client_id", client.id)
-      .order("submitted_at", { ascending: false })
+    // Latest delivered Transcript, or the latest Foundation Score while none
+    // is delivered. Delivered first: anyone can send the public form with this
+    // email, and a new, ungraded score must not hide the client's Transcript.
+    const scores = () => sb.from("foundation_scores").select("*").eq("client_id", client.id);
+    let { data: transcripts } = await scores()
+      .not("transcript_url", "is", null)
+      .order("transcript_delivered_at", { ascending: false })
       .limit(1);
+    if (!transcripts || !transcripts.length)
+      ({ data: transcripts } = await scores()
+        .order("submitted_at", { ascending: false })
+        .limit(1));
     const transcript = transcripts && transcripts[0] ? transcripts[0] : null;
 
     // Recent deliverables
@@ -128,7 +133,7 @@ router.get("/me", requireSession, async (req, res) => {
   const scores = readJson(FS_FILE)
     .filter((r) => r.client_id === client.id)
     .sort((a, b) => (b.submitted_at || "").localeCompare(a.submitted_at || ""));
-  const transcript = scores[0] || null;
+  const transcript = scores.find((r) => r.transcript_url) || scores[0] || null;
 
   const deliverables = readJson(DEL_FILE)
     .filter((r) => r.client_id === client.id)

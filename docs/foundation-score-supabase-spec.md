@@ -80,22 +80,21 @@ body:
   operator_name: string
   business_name: string
 returns:
-  { ok, foundation_score_id, client_id }
+  { ok, foundation_score_id }
 ```
 
 Server logic:
 1. Validate email + vertical.
-2. `upsert` into `clients` by email:
+2. Insert into `clients` when the email is new. The form is public and the
+   email isn't verified, so a client already on file is never changed by it:
    ```
    insert into clients (business_name, operator_name, email, vertical,
                         tier, monthly_price_usd, status)
    values (..., ..., ..., ..., 'founding', 99, 'pilot')
-   on conflict (email) do update set
-     business_name = excluded.business_name,
-     operator_name = excluded.operator_name,
-     updated_at = now()
-   returning id;
+   on conflict (email) do nothing;
    ```
+   For a client on file, the score is saved for staff to read and its text is
+   not added to the client's memory.
 3. Insert the intake row:
    ```
    insert into foundation_scores (client_id, vertical, intake_payload,
@@ -106,7 +105,8 @@ Server logic:
 4. Fire a notification to TOJ (`hello@tojcampaign.com`) via the existing
    `nodemailer` config — a plain text summary + a link to the row in
    Supabase table editor.
-5. Return `{ ok, foundation_score_id, client_id }` to the client.
+5. Return `{ ok, foundation_score_id }`, the same for a new email and one on
+   file.
 
 ### Endpoint 2: TOJ team uploads the finished Transcript
 

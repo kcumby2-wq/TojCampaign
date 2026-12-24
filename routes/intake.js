@@ -126,6 +126,16 @@ router.get("/", requireAdmin, (_req, res) => {
 //  V2: POST /foundation-score
 //  Body: { vertical, intake_version, payload, contact_email,
 //          operator_name, business_name }
+//
+//  Public, and the email isn't verified, so it can start a client record but
+//  never change one. When the email is already a client's:
+//    - the client row stays exactly as it is (name, vertical, tier, price,
+//      status); staff edit those
+//    - the answers are saved for staff to read, and stay out of the client's
+//      memory, which the agents quote from. Staff can add them with
+//      POST /api/rag/ingest once they know who sent them
+//    - the reply is the same as for a new email, with no client id, so the
+//      form can't be used to find out who is a client
 // =====================================================================
 router.post("/foundation-score", async (req, res) => {
   const raw = req.body || {};
@@ -148,25 +158,32 @@ router.post("/foundation-score", async (req, res) => {
   const sb = getSupabase();
 
   if (sb) {
-    // Upsert client
-    const { data: clientRow, error: cErr } = await sb
+    // A new email starts a client. Insert, not upsert: the unique email is
+    // what tells a new client from one on file, even with two sent at once.
+    let onFile = false;
+    let { data: clientRow, error: cErr } = await sb
       .from("clients")
-      .upsert(
-        {
-          email: contact_email,
-          operator_name: operator_name || null,
-          business_name: business_name || null,
-          vertical,
-          tier: "founding",
-          monthly_price_usd: 99,
-          status: "pilot",
-        },
-        { onConflict: "email" }
-      )
-      .select()
+      .insert({
+        email: contact_email,
+        operator_name: operator_name || null,
+        business_name: business_name || null,
+        vertical,
+        tier: "founding",
+        monthly_price_usd: 99,
+        status: "pilot",
+      })
+      .select("id")
       .single();
-    if (cErr) {
-      console.error("[intake] client upsert error", cErr);
+    if (cErr && cErr.code === "23505") {
+      onFile = true;
+      ({ data: clientRow, error: cErr } = await sb
+        .from("clients")
+        .select("id")
+        .eq("email", contact_email)
+        .single());
+    }
+    if (cErr || !clientRow) {
+      console.error("[intake] client save error", cErr);
       return res.status(500).json({ error: "storage_error" });
     }
 
@@ -187,12 +204,12 @@ router.post("/foundation-score", async (req, res) => {
     }
 
     console.log(
-      `[INTAKE v2] Supabase · ${vertical} · ${contact_email} · fs=${fsRow.id}`
+      `[INTAKE v2] Supabase · ${vertical} · ${contact_email} · fs=${fsRow.id}${onFile ? " · client on file, held for staff" : ""}`
     );
 
-    // Fire-and-forget: embed the intake so agents can retrieve it later.
-    // Failure logs but does not affect the intake response.
-    setImmediate(() => {
+    // Fire-and-forget: embed a new client's intake so agents can retrieve it
+    // later. Failure logs but does not affect the intake response.
+    if (!onFile) setImmediate(() => {
       const prose =
         `Vertical: ${vertical}\n` +
         `Operator: ${operator_name || "n/a"}\n` +
@@ -214,22 +231,15 @@ router.post("/foundation-score", async (req, res) => {
         .catch((e) => console.error("[RAG] ingest crashed:", e.message));
     });
 
-    return res.json({
-      ok: true,
-      foundation_score_id: fsRow.id,
-      client_id: clientRow.id,
-    });
+    return res.json({ ok: true, foundation_score_id: fsRow.id });
   }
 
   // ---- JSON fallback ----
   const clients = readJson(CLIENTS_FILE);
   let client = clients.find((c) => c.email === contact_email);
   const now = new Date().toISOString();
-  if (client) {
-    if (operator_name) client.operator_name = operator_name;
-    if (business_name) client.business_name = business_name;
-    client.updated_at = now;
-  } else {
+  // Same rule as above: a client already on file is left as it is.
+  if (!client) {
     client = {
       id: newId(),
       email: contact_email,
@@ -243,8 +253,8 @@ router.post("/foundation-score", async (req, res) => {
       updated_at: now,
     };
     clients.push(client);
+    writeJson(CLIENTS_FILE, clients);
   }
-  writeJson(CLIENTS_FILE, clients);
 
   const scores = readJson(FS_FILE);
   const fs_entry = {
@@ -268,11 +278,7 @@ router.post("/foundation-score", async (req, res) => {
   console.log(
     `[INTAKE v2] JSON · ${vertical} · ${contact_email} · fs=${fs_entry.id}`
   );
-  res.json({
-    ok: true,
-    foundation_score_id: fs_entry.id,
-    client_id: client.id,
-  });
+  res.json({ ok: true, foundation_score_id: fs_entry.id });
 });
 
 // =====================================================================
