@@ -4,19 +4,19 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>The Team — TOJ Campaign</title>
-  <meta name="description" content="The four principals building Trail of Joy Management Group — one operator, one legal officer, one revenue leader, one product architect." />
+  <meta name="description" content="Kyron Cumby, founder of Trail of Joy Management Group, and the standard behind every build." />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="TOJ Campaign" />
   <meta property="og:url" content="https://tojcampaign.com/team.html" />
   <meta property="og:title" content="The Team — TOJ Campaign" />
-  <meta property="og:description" content="Four principals. One standard. The people building Trail of Joy Management Group." />
+  <meta property="og:description" content="Kyron Cumby, founder of Trail of Joy Management Group. One standard on every build." />
   <meta property="og:image" content="https://tojcampaign.com/og/og-master.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta property="og:image:alt" content="TOJ Campaign — one standard, three verticals." />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="The Team — TOJ Campaign" />
-  <meta name="twitter:description" content="Four principals. One standard." />
+  <meta name="twitter:description" content="Kyron Cumby, founder. One standard on every build." />
   <meta name="twitter:image" content="https://tojcampaign.com/og/og-master.png" />
   <link rel="icon" href='data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="20" fill="%231A1613"/><text x="50" y="66" font-family="Georgia" font-size="52" font-weight="600" fill="%23F5F1EA" text-anchor="middle">T</text></svg>' />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -53,8 +53,7 @@
     section { padding: clamp(2rem, 4vw, 3rem) 0; }
     section.principals { padding-top: 0; }
 
-    .principal-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem; }
-    @media (max-width: 800px) { .principal-grid { grid-template-columns: 1fr; } }
+    .principal-grid { display: grid; grid-template-columns: minmax(0, 42rem); gap: 1.5rem; }
 
     .principal {
       background: #fff; border: 1px solid var(--rule); border-radius: 14px;
@@ -66,9 +65,6 @@
       background: var(--accent);
     }
     .principal.op        { --accent: var(--ink); }
-    .principal.legal     { --accent: var(--nonprofit); }
-    .principal.revenue   { --accent: var(--personal); }
-    .principal.product   { --accent: var(--authority); }
 
     .role-tag {
       font-family: 'JetBrains Mono', monospace;
@@ -92,11 +88,6 @@
     }
     .principal .bio { color: var(--ink-soft); font-size: 0.98rem; margin-bottom: 1.25rem; flex: 1; }
     .principal .bio p + p { margin-top: 0.75rem; }
-    .principal .placeholder-note {
-      font-size: 0.75rem; font-style: italic; color: var(--ink-mute);
-      background: var(--parchment); padding: 0.6rem 0.8rem; border-radius: 6px;
-      border-left: 3px solid var(--rule-strong); margin-bottom: 1.1rem;
-    }
     .principal .links {
       margin-top: auto; padding-top: 1rem; border-top: 1px solid var(--rule);
       display: flex; gap: 1rem; align-items: center; flex-wrap: wrap;
@@ -129,11 +120,10 @@
   <section class="hero">
     <div class="container">
       <div class="eyebrow">The team</div>
-      <h1>Four principals. <em>One standard.</em></h1>
+      <h1>One founder. <em>One standard.</em></h1>
       <p class="lede">
-        Trail of Joy Management Group is led by four principals &mdash; one operator, one legal
-        officer, one revenue leader, one product architect. Each owns a functional area.
-        The operator sits on top and holds the standard.
+        Kyron Cumby founded Trail of Joy Management Group. Every build goes through him,
+        so every client gets the same standard.
       </p>
     </div>
   </section>
@@ -168,99 +158,6 @@
           <div class="links">
             <a href="/mission.html">The mission &rarr;</a>
             <a href="mailto:kyron@tojcampaign.com">kyron@tojcampaign.com</a>
-          </div>
-        </article>
-
-        <!-- ===== Legal Officer ===== -->
-        <article class="principal legal">
-          <div class="role-tag">Legal &middot; Structure</div>
-          <h2>[Name]</h2>
-          <div class="title">Chief Legal Officer</div>
-          <div class="creds">
-            <span class="cred">Northwestern Law</span>
-            <span class="cred">Corporate</span>
-            <span class="cred">IP</span>
-          </div>
-          <div class="placeholder-note">
-            Placeholder card. Bio pending &mdash; Kyron to fill.
-          </div>
-          <div class="bio">
-            <p>
-              Owns the legal foundation of Trail of Joy Management Group &mdash; corporate
-              structure, agreements, IP, commercial MSAs, trademark posture, and platform
-              compliance. Every foundational contract, from the Operating Agreement to the
-              first SaaS subscription terms, ships under her review.
-            </p>
-            <p>
-              [Add: 2&ndash;3 sentences of professional history, notable engagements, and
-              why she chose to build Trail of Joy alongside a partner instead of practice
-              alone.]
-            </p>
-          </div>
-          <div class="links">
-            <a href="#" aria-label="LinkedIn placeholder">LinkedIn &rarr;</a>
-          </div>
-        </article>
-
-        <!-- ===== Revenue Officer ===== -->
-        <article class="principal revenue">
-          <div class="role-tag">Revenue &middot; Enterprise</div>
-          <h2>[Name]</h2>
-          <div class="title">Chief Revenue Officer</div>
-          <div class="creds">
-            <span class="cred">20+ years enterprise sales</span>
-            <span class="cred">$5M+ in commissions</span>
-            <span class="cred">Hospitality</span>
-          </div>
-          <div class="placeholder-note">
-            Placeholder card. Bio pending &mdash; Kyron to fill.
-          </div>
-          <div class="bio">
-            <p>
-              Owns Trail of Joy&rsquo;s revenue motion &mdash; pipeline, enterprise accounts,
-              MSA negotiation, and the sales playbook for each vertical. She built her
-              career selling Time Warner Cable into hospitality, closing more than $5M in
-              personal commissions across 20-plus years of enterprise B2B relationships.
-            </p>
-            <p>
-              [Add: 2&ndash;3 sentences of career arc, largest accounts closed, and how
-              her network positions Trail of Joy&rsquo;s SaaS motion for the vertical she
-              leads out of the gate.]
-            </p>
-          </div>
-          <div class="links">
-            <a href="#" aria-label="LinkedIn placeholder">LinkedIn &rarr;</a>
-          </div>
-        </article>
-
-        <!-- ===== Product Officer ===== -->
-        <article class="principal product">
-          <div class="role-tag">Product &middot; Platform</div>
-          <h2>[Name]</h2>
-          <div class="title">Chief Product Officer</div>
-          <div class="creds">
-            <span class="cred">AI / SaaS</span>
-            <span class="cred">Platform architect</span>
-            <span class="cred">LMS &amp; workflow</span>
-          </div>
-          <div class="placeholder-note">
-            Placeholder card. Bio pending &mdash; Kyron to fill.
-          </div>
-          <div class="bio">
-            <p>
-              Owns Trail of Joy&rsquo;s platform &mdash; the universal LMS, SOP library, and
-              workflow automation layer that all three verticals ride on. Currently builds
-              SaaS at an AI company; brings that architecture, that discipline, and that
-              engineering rhythm into TOJ.
-            </p>
-            <p>
-              [Add: 2&ndash;3 sentences on background, notable products shipped, and how
-              she thinks about the LMS + SOP + operating-system spine that every TOJ
-              vertical runs on.]
-            </p>
-          </div>
-          <div class="links">
-            <a href="#" aria-label="LinkedIn placeholder">LinkedIn &rarr;</a>
           </div>
         </article>
 
