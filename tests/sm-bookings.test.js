@@ -1009,7 +1009,9 @@ test("no payment an hour on: one reminder with the request's checkout, in fixed 
   assert.match(m[0].text, /^State: CA$/m);
   assert.match(m[0].text, /Already paid\? Then you're all set\. A payment can take a little while to reach us/);
   assert.match(m[0].text, /Didn't start this booking\? You can ignore this email\./);
-  for (const typed of ["Jamie", "jamie", "Los Angeles", "Lightning", "#11", "Pylon Girls Flag", "roster", "555", "locked in", "didn't go through"]) assert.ok(!m[0].text.includes(typed), `not in it: ${typed}`);
+  // Without the request's id: random digits there can read as a phone number.
+  const words = m[0].text.replaceAll(r.data.id, "");
+  for (const typed of ["Jamie", "jamie", "Los Angeles", "Lightning", "#11", "Pylon Girls Flag", "roster", "555", "locked in", "didn't go through"]) assert.ok(!words.includes(typed), `not in it: ${typed}`);
   assert.ok(rowOf(r.data.id).checkout_reminded_at, "the row says when");
   assert.equal(stripeCalls.length, 1, "Stripe was asked first");
   assert.equal(stripeCalls[0].status, "complete");
