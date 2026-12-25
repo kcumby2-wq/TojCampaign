@@ -293,7 +293,7 @@ test("the demo room is built from made-up data and holds every answer the page r
   const demo = require("../public/admin/demo-room.json");
   assert.match(demo.built_on, /^\d{4}-\d{2}-\d{2}$/);
   const slug = "riverbend";
-  for (const p of ["/mine", "/" + slug, "/" + slug + "/tasks", "/" + slug + "/requests", "/" + slug + "/updates", "/" + slug + "/kit", "/" + slug + "/members", "/" + slug + "/intake"]) assert.equal(demo.get[p] && demo.get[p].s, 200, p);
+  for (const p of ["/mine", "/" + slug, "/" + slug + "/tasks", "/" + slug + "/requests", "/" + slug + "/updates", "/" + slug + "/kit", "/" + slug + "/members", "/" + slug + "/intake", "/" + slug + "/reviews", "/" + slug + "/shoots", "/" + slug + "/board", "/" + slug + "/learn"]) assert.equal(demo.get[p] && demo.get[p].s, 200, p);
   const text = JSON.stringify(demo);
   assert.ok(!/@(?!riverbend\.test|demo\.test)[a-z0-9.-]+\.[a-z]{2,}/i.test(text), "only made-up addresses");
   for (const real of ["Pylon", "Sky", "Little Elm", "TXHS", "Subject", "Hooks", "Raise 365", "Optimum"]) assert.ok(!text.includes(real), "no real partner: " + real);

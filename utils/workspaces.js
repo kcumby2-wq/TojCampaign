@@ -84,13 +84,14 @@ function missing(answers) {
 // The workspaces a signed-in person may open, with their role in each.
 // Staff (Kyron) gets every workspace as owner.
 // Before migration 053 there is no agents switch: the agents run as they did.
-// Newest columns first; an older database (before 054 or 053) falls back to
+// Newest columns first; an older database (before 059, 055, 054 or 053) falls back to
 // what it has. Before 053 there is no agents switch: the agents run as they did.
-const WS_COLS = "slug,name,kind,feeds,status,agents_on,agents_note,theme,emails_on";
+const WS_COLS = "slug,name,kind,feeds,status,agents_on,agents_note,theme,emails_on,studio_on";
+const WS_COLS_055 = "slug,name,kind,feeds,status,agents_on,agents_note,theme,emails_on";
 const WS_COLS_054 = "slug,name,kind,feeds,status,agents_on,agents_note,theme";
 const WS_COLS_053 = "slug,name,kind,feeds,status,agents_on,agents_note";
 const WS_COLS_052 = "slug,name,kind,feeds,status";
-const missingCol = (e) => !!e && (e.code === "42703" || /agents_(on|note)|theme|emails_on/.test(String(e.message || "")));
+const missingCol = (e) => !!e && (e.code === "42703" || /agents_(on|note)|theme|emails_on|studio_on/.test(String(e.message || "")));
 async function workspacesWhere(sb, slugs) {
   const q = (cols) => {
     let b = sb.from("workspaces").select(cols);
@@ -98,6 +99,7 @@ async function workspacesWhere(sb, slugs) {
     return b.order("name");
   };
   let r = await q(WS_COLS);
+  if (r.error && missingCol(r.error)) r = await q(WS_COLS_055);
   if (r.error && missingCol(r.error)) r = await q(WS_COLS_054);
   if (r.error && missingCol(r.error)) r = await q(WS_COLS_053);
   if (r.error && missingCol(r.error)) {
@@ -174,7 +176,7 @@ const canAct = (role) => role === "owner" || role === "lead" || role === "member
 
 // ── Views ───────────────────────────────────────────────────────────────
 function viewWorkspace(w) {
-  return { slug: w.slug, name: w.name, kind: w.kind, kind_label: KINDS[w.kind] || w.kind, feeds: (w.feeds || []).filter((f) => FEEDS[f]), status: w.status, role: w.role || null, agents_on: w.agents_on === true, agents_note: w.role === "owner" ? w.agents_note || null : null, theme: viewTheme(w.theme), emails_on: w.emails_on === true };
+  return { slug: w.slug, name: w.name, kind: w.kind, kind_label: KINDS[w.kind] || w.kind, feeds: (w.feeds || []).filter((f) => FEEDS[f]), status: w.status, role: w.role || null, agents_on: w.agents_on === true, agents_note: w.role === "owner" ? w.agents_note || null : null, theme: viewTheme(w.theme), emails_on: w.emails_on === true, studio_on: w.studio_on === true };
 }
 function viewMember(m) {
   return { id: m.id, email: m.email, name: m.name || null, role: m.role, status: m.status, joined_at: m.joined_at };

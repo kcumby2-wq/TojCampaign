@@ -3,14 +3,18 @@
 Each campaign Kyron runs or supports gets its own corner of the TOJ admin: a **workspace**. The people on it sign in with their own account and see **only that workspace**. Kyron (staff, on `ADMIN_EMAILS`) sees and manages every one.
 
 - Page: `/admin/workspace.html` (and `/admin/join.html` for invite links)
-- API: `routes/workspaces.js`, rules in `utils/workspaces.js`, the kit agent in `utils/workspace-kit.js`
-- Database: migrations `052_workspaces.sql`, `053_workspace_rooms.sql` (the room: plan board, requests, updates, agents switch) and `054_workspace_theme.sql` (the room's look)
+- API: `routes/workspaces.js`, rules in `utils/workspaces.js`, the kit agent in `utils/workspace-kit.js`, the Studio tabs in `routes/workspace-studio.js` and `utils/workspace-studio.js`
+- Database: migrations `052_workspaces.sql`, `053_workspace_rooms.sql` (the room: plan board, requests, updates, agents switch) `054_workspace_theme.sql` (the room's look) and `059_workspace_studio.sql` (the Studio tabs)
 
 ## What a workspace has
 
 | Tab | What it shows | Who can act |
 |---|---|---|
 | Home | What's waiting, the plan and requests, the intake and kit status, agent runs left today | — |
+| Review | Finished videos to watch and answer (059, once the Studio is on) | lead, member answer first; Kyron says yes last, adds videos and takes them down |
+| Footage drop | Shoots the room sent, and where each one is (059) | lead, member send; Kyron moves them along |
+| Creative board | Briefs, shots, references and ideas (059) | lead, member |
+| Learn | What happens to the footage, and six lessons (059) | lead, member |
 | Plan | The tasks both sides work from (053) | lead, member; dropping is for Kyron or whoever added it |
 | Requests | What the room asks Kyron for (053) | lead, member raise and reply; Kyron answers |
 | Queue | The Action Queue items Kyron shared with this workspace | lead, member |
@@ -125,13 +129,31 @@ what a room shows; the tests check it holds only made-up names.
 Before 055 is applied, Home shows only the app's counts, the email switches
 answer "needs the database update", and sign-in links send nothing.
 
+## The Studio in a room (migration 059)
+
+Four tabs where a client and Kyron make video work together: **Review**, **Footage drop**, **Creative board** and **Learn**. It is the client's side of the work. The film Studio in the TOJ app (`docs/studio-films.md`) keeps clearance cards, speaker reviews and takedown requests; nothing moves between the two on its own.
+
+- **The switch** (`workspaces.studio_on`). Off for every room until Kyron turns it on in Team & settings. While it's off only he sees the tabs, members get `409 studio_off`, and what he sets up says nothing in the room's history.
+- **Two yeses.** A video is `review` until the room answers. The room's yes makes it `approved`; only then can Kyron clear it; only then can it be marked posted. The database holds the same order. A yes is for that version, and either side can take it back until it's posted. Kyron can record a yes given another way, with a note saying how it came. Nothing here posts anything.
+- **Consent.** Whoever adds a video says everyone on screen has consent on file; without that it's refused and its file is deleted. A shoot can't be marked *Being cut* or *Delivered* before its consent is checked, and "not sure" is a fine answer when it's sent.
+- **The files.** Videos sit in the private bucket `room-videos` (MP4) and play through links that last an hour. The limit is `ROOM_VIDEO_MAX_MB` (50 if unset, 200 at most); Supabase's own upload limit for the project applies too. Review copies are enough: the master stays in Dropbox, and its folder is written on the card. Footage never comes through the app: a shoot is a Dropbox or Google Drive link.
+- **Taking one down** deletes the file of that video and of every earlier version, for good. The rows and their history stay. The master and anything already posted have to be taken down where they are. If Storage doesn't confirm the delete, nothing is marked removed.
+- **Words.** No athlete's name goes in a title, caption or note. Emails and phone numbers are removed, and a caption with a banned word is refused with the word named.
+- **Learn.** The lessons are in `utils/workspace-studio.js`, in plain words that name no partner. A "do" lesson is done when that person has done it in the room (sent a shoot, left a note at a second in a video). A "write" lesson keeps their own answer, which they and Kyron can read.
+- **Kyron's phone** gets a count and a link when a room sends footage or answers a video, never the room's name.
+
+An upload that's abandoned halfway can leave a file in the bucket with no video on it. Nobody gets a link to it; clear those out in Supabase → Storage.
+
+Before 059 is applied, the room opens as it did, without these tabs.
+
 ## Setting one up
 
 0. The rooms address: `toj-rooms.vercel.app` opens the room page (`/` forwards to `/room`) and the invite page (`/join`) on the same Vercel project as www, and tells search engines not to list it. Sign in there to make invite links: they come out as `https://toj-rooms.vercel.app/join#…`. It is a Vercel address, so there is no DNS to set.
-1. Migrations `052_workspaces.sql`, `053_workspace_rooms.sql`, `054_workspace_theme.sql`, then `055_workspace_reach.sql`, in Supabase (each safe to run twice).
+1. Migrations `052_workspaces.sql`, `053_workspace_rooms.sql`, `054_workspace_theme.sql`, `055_workspace_reach.sql`, then `059_workspace_studio.sql`, in Supabase (each safe to run twice).
 2. Kyron opens `/admin/workspace.html` → *＋ New workspace…* (or the Clients room → Campaign workspaces), names it, and picks its feeds on Team & settings.
 3. Team & settings → *Invite someone* → email, name, role → *Make the link*. Kyron sends the link himself.
 4. Share the items that are theirs from the Action Queue page.
 5. When the partner has agreed to AI, turn the room's agents on (Team & settings → Agents in this room) and write why.
 6. They fill in the intake and build their kit; Kyron reads it, checks what the server flagged, and approves it. The kit's checklist and posts go on the plan.
 7. To send the room's emails: email settings on Render, `WORKSPACE_EMAILS=on`, then the room's switch.
+8. To make video together: open Review, add the first videos, start the Creative board, then turn the Studio on (Team & settings → The Studio in this room).

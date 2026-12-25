@@ -81,8 +81,48 @@ function seed() {
     { id: "n3", workspace: SLUG, label: "Newsletter sign-ups", value: 140, goal: null, retired: false, entered_by: SOCIAL, created_at: at(-4, 10) },
     { id: "n4", workspace: SLUG, label: "Registrations", value: 38, goal: 72, retired: false, entered_by: LEAD, created_at: at(0, 9) },
   ];
+  // The Studio (059): coaches on camera, no players. No video files in a demo.
+  const vid = (n) => "d0000000-0000-4000-8000-00000000000" + n, shoot = (n) => "d1000000-0000-4000-8000-00000000000" + n, card = (n) => "d2000000-0000-4000-8000-00000000000" + n;
+  const review = (n, extra) => ({ id: vid(n), workspace: SLUG, caption: null, set_name: "Coaches' night", saved_to: "/Riverbend/Coaches night", version: 1, replaces: null, object_key: "rooms/riverbend/" + vid(n) + ".mp4", bytes: 9000000, consent_ok: true, status: "review", room_yes_by: null, room_yes_at: null, cleared_by: null, cleared_at: null, posted_at: null, posted_url: null, removed_at: null, created_by: OWNER, created_at: at(-1), updated_at: at(-1), ...extra });
+  const reviews = [
+    review(1, { title: "Meet the coaches: Coach Lee", caption: "Coach Lee on why every practice starts with footwork. Registration is open for ages 8 to 14.", status: "posted", room_yes_by: LEAD, room_yes_at: at(-8), cleared_by: OWNER, cleared_at: at(-8, 17), posted_at: at(-7, 22), created_at: at(-9), updated_at: at(-7, 22) }),
+    review(2, { title: "Skills day: what to bring", caption: "Cleats, water, and the form your family signs at check-in.", status: "replaced", created_at: at(-4), updated_at: at(-2) }),
+    review(3, { title: "Skills day: what to bring", caption: "Cleats, water, and the form your family signs at check-in.", version: 2, replaces: vid(2), created_at: at(-2), updated_at: at(-2) }),
+    review(4, { title: "How flag pulling is taught", caption: "Hips first, then the hand. Two of our coaches show the drill.", created_at: at(-1), updated_at: at(-1) }),
+    review(5, { title: "Coach Lee's warm-up, start to finish", caption: "Ten minutes, five moves, no equipment.", status: "approved", room_yes_by: SOCIAL, room_yes_at: at(0, 8), created_at: at(-3), updated_at: at(0, 8) }),
+  ];
+  const shootRow = (n, extra) => ({ id: shoot(n), workspace: SLUG, shot_on: null, notes: null, releases: "everyone", minors: "no", status: "sent", consent: "not_checked", clips: null, labeled: null, held: null, save_to: null, team_note: null, sent_by: LEAD, created_at: at(-1), updated_at: at(-1), ...extra });
+  const shoots = [
+    shootRow(1, { name: "Coaches' night", source_url: "https://www.dropbox.com/scl/fo/made-up-one", shot_on: day(-12), status: "delivered", consent: "cleared", clips: 46, labeled: 46, held: 0, save_to: "/Riverbend/Coaches night", team_note: "Four videos came out of this one. All in Review.", created_at: at(-11), updated_at: at(-1) }),
+    shootRow(2, { name: "Field walk-through", source_url: "https://drive.google.com/drive/folders/made-up-two", shot_on: day(-3), notes: "The new field from both ends. Parents in the background of a few clips.", releases: "not_everyone", minors: "not_sure", status: "cutting", consent: "some_held", clips: 23, labeled: 23, held: 4, save_to: "/Riverbend/Field walk-through", team_note: "Four clips are held until those parents sign. The other 19 are being cut.", sent_by: SOCIAL, created_at: at(-3), updated_at: at(-1) }),
+  ];
+  const boardRow = (n, extra) => ({ id: card(n), workspace: SLUG, board: "Skills day", body: null, link_url: null, status: "open", created_by: OWNER, created_at: at(-10, 10 + n), updated_at: at(-5), ...extra });
+  const board = [
+    boardRow(1, { kind: "brief", title: "Show a parent what one Saturday here looks like", body: "Coaches, the field and the check-in table. No players on camera. One minute, no music, real sound." }),
+    boardRow(2, { kind: "shot", title: "Wide of the field before anyone arrives", status: "done" }),
+    boardRow(3, { kind: "shot", title: "Hands tying on a flag belt, close" }),
+    boardRow(4, { kind: "shot", title: "Coach Lee setting cones, one long take" }),
+    boardRow(5, { kind: "reference", title: "The quiet open: ten seconds with no talking", body: "Start on the sound of the field, then the first whistle.", created_by: SOCIAL }),
+    boardRow(6, { kind: "idea", title: "End on the sign-up table, not a logo", created_by: LEAD }),
+  ];
+  let sn = 0;
+  const said = (key, id, author, when, extra) => ({ id: "sn" + ++sn, workspace: SLUG, review_id: null, shoot_id: null, board_id: null, [key]: id, kind: "note", answer: null, body: null, at_second: null, author, created_at: when, ...extra });
+  const studioNotes = [
+    said("review_id", vid(1), LEAD, at(-8), { kind: "answer", answer: "approve" }),
+    said("review_id", vid(1), OWNER, at(-8, 17), { kind: "answer", answer: "clear" }),
+    said("review_id", vid(1), OWNER, at(-7, 22), { kind: "event", body: "Marked posted." }),
+    said("review_id", vid(2), LEAD, at(-3, 9), { body: "Hold the water bottle shot one second longer.", at_second: 6 }),
+    said("review_id", vid(2), LEAD, at(-3, 10), { kind: "answer", answer: "changes", body: "Say the form is signed at check-in, not before." }),
+    said("review_id", vid(3), OWNER, at(-2), { kind: "event", body: "Added version 2." }),
+    said("review_id", vid(3), OWNER, at(-2, 16), { body: "Both fixed. The form line is here now.", at_second: 11 }),
+    said("review_id", vid(5), SOCIAL, at(0, 8), { kind: "answer", answer: "approve" }),
+    said("shoot_id", shoot(2), OWNER, at(-1), { kind: "event", body: "Being cut. Some clips held for consent." }),
+    said("board_id", card(5), OWNER, at(-6), { body: "Yes. Real sound carries it." }),
+  ];
+  const lessons = [{ workspace: SLUG, lesson: "write-your-standard", email: LEAD, body: "Feet set before the throw. Every coach teaches it the same way, and a parent can see it from the fence.", created_at: at(-6), updated_at: at(-6) }];
   return fakeSupabase({
-    workspaces: [{ slug: SLUG, name: "Riverbend Flag Club", kind: "partner", feeds: [], status: "active", agents_on: false, emails_on: true, theme: { brand: "toj", accent: "#c89848", headline: "Six spring teams by week 8" }, created_at: at(-20) }],
+    workspace_reviews: reviews, workspace_shoots: shoots, workspace_board_items: board, workspace_studio_notes: studioNotes, workspace_lessons: lessons,
+    workspaces: [{ slug: SLUG, name: "Riverbend Flag Club", kind: "partner", feeds: [], status: "active", studio_on: true, agents_on: false, emails_on: true, theme: { brand: "toj", accent: "#c89848", headline: "Six spring teams by week 8" }, created_at: at(-20) }],
     workspace_members: [
       { id: "dm1", workspace: SLUG, email: LEAD, name: "Dana (club director)", role: "lead", status: "active", emails: "weekly", joined_at: at(-19) },
       { id: "dm2", workspace: SLUG, email: SOCIAL, name: "Sam (social)", role: "member", status: "active", emails: "weekly", joined_at: at(-18) },
@@ -135,7 +175,7 @@ async function main() {
   }
   try {
     await grab("/mine");
-    for (const p of ["", "/tasks", "/requests", "/updates", "/intake", "/kit", "/members", "/queue", "/runs", "/feeds", "/numbers"]) await grab("/" + SLUG + p);
+    for (const p of ["", "/tasks", "/requests", "/updates", "/intake", "/kit", "/members", "/queue", "/runs", "/feeds", "/numbers", "/reviews", "/shoots", "/board", "/learn"]) await grab("/" + SLUG + p);
     const kit = get["/" + SLUG + "/kit"].d;
     for (const v of (kit && kit.versions) || []) if (v && v.id) await grab("/" + SLUG + "/kit/" + v.id);
     for (const t of (get["/" + SLUG + "/tasks"].d.tasks || [])) await grab("/" + SLUG + "/updates?task=" + encodeURIComponent(t.id));
