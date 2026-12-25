@@ -129,6 +129,10 @@ what a room shows; the tests check it holds only made-up names.
 Before 055 is applied, Home shows only the app's counts, the email switches
 answer "needs the database update", and sign-in links send nothing.
 
+## The Studio's front page
+
+`public/creative-studio.html` says what a room is and leads to the demo and the sign-in, both on the rooms address. It's at `www.tojcampaign.com/creative-studio`, and `toj-creative-studio.vercel.app` forwards to it (`vercel.json`; the address is added to the same Vercel project as the rooms). The clip on it is drawn, never footage, and it saves nothing. No partner is named there.
+
 ## The Studio in a room (migration 059)
 
 Four tabs where a client and Kyron make video work together: **Review**, **Footage drop**, **Creative board** and **Learn**. It is the client's side of the work. The film Studio in the TOJ app (`docs/studio-films.md`) keeps clearance cards, speaker reviews and takedown requests; nothing moves between the two on its own.

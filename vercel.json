@@ -15,6 +15,10 @@
   ],
   "redirects": [
     { "source": "/", "has": [{ "type": "host", "value": "toj-rooms.vercel.app" }], "destination": "/room", "permanent": false },
+    { "source": "/", "has": [{ "type": "host", "value": "toj-creative-studio.vercel.app" }], "destination": "/creative-studio.html", "permanent": false },
+    { "source": "/room", "has": [{ "type": "host", "value": "toj-creative-studio.vercel.app" }], "destination": "https://toj-rooms.vercel.app/room", "permanent": false },
+    { "source": "/demo", "has": [{ "type": "host", "value": "toj-creative-studio.vercel.app" }], "destination": "https://toj-rooms.vercel.app/demo", "permanent": false },
+    { "source": "/creative-studio", "destination": "/creative-studio.html", "permanent": false },
     { "source": "/((?!e/).*)", "has": [{ "type": "host", "value": "media.groundfloorsports.com" }], "destination": "/e/find-your-footage", "permanent": false },
     { "source": "/studio", "destination": "/app/#studio", "permanent": false },
     { "source": "/app", "destination": "/app/", "permanent": false },
