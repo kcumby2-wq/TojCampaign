@@ -119,6 +119,23 @@
   ul.plain{list-style:none}
   ul.plain li{padding:6px 0;border-top:1px solid var(--line)}
   ul.plain li:first-child{border-top:0}
+  /* The Studio (059): videos, a shoot's steps, lessons. */
+  .vids{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:14px;margin-bottom:22px;align-items:start}
+  .vid{background:var(--bg-3);border:1px solid var(--line-2);border-radius:14px;overflow:hidden;min-width:0}
+  .vid video,.novid{display:block;width:100%;height:min(62vh,440px);object-fit:contain;background:#000}
+  .novid{height:190px;display:flex;align-items:center;justify-content:center;padding:20px;text-align:center;color:var(--dim);font-size:13.5px}
+  .vid .in{padding:14px} .vid h3{font-size:17px;line-height:1.3;margin:8px 0 4px} .vid textarea{margin-top:10px}
+  .cap{white-space:pre-wrap;overflow-wrap:anywhere} .notes{margin-top:10px;font-size:13.5px} .notes li{overflow-wrap:anywhere}
+  .btn.at{min-height:28px;padding:0 8px;font-family:'JetBrains Mono',monospace;font-size:12px}
+  .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:0 12px;align-items:end}
+  .tick{display:flex;gap:10px;align-items:center;min-height:44px;margin-top:10px;font-weight:600;font-size:14px} .tick input{width:20px;height:20px;flex:none}
+  .steps{list-style:none;display:flex;flex-wrap:wrap;gap:6px 0;margin:10px 0} .steps li{font-size:12.5px;color:var(--dimmer);padding-right:22px;position:relative}
+  .steps li:not(:last-child)::after{content:'→';position:absolute;right:6px;color:var(--dimmer);font-weight:400} .steps .was{color:var(--dim)} .steps .now{color:var(--gold);font-weight:700}
+  .say{margin:8px 0;font-size:14.5px} .item .tags{margin:6px 0} .item details{margin-top:8px} summary{cursor:pointer;line-height:32px} summary.lead{font-size:15px;font-weight:700;color:var(--paper)} .picks{margin:0 0 14px}
+  .path{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:12px} .path li{border-top:3px solid var(--line-2);padding-top:8px} .path .now{border-color:var(--gold)} .path b,.path span{display:block;line-height:1.35}
+  .lesson .how li{overflow-wrap:anywhere} @media (min-width:900px){nav.tabs button{padding:0 9px;font-size:13px}}
+  .lesson>summary{line-height:1.35;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:36px} .lesson .lt{font-size:17px;font-weight:700} .lesson .tag{white-space:nowrap}
+  .why{font-size:15.5px;margin:10px 0;max-width:68ch} .how{padding-left:22px;max-width:68ch} .how li{margin:7px 0;padding-left:4px} .turn{border-top:1px solid var(--line-2);margin-top:14px;padding-top:4px;max-width:760px}
   .linkbox{word-break:break-all;font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg);border:1px solid var(--gold);border-radius:10px;padding:10px;margin-top:8px}
 </style>
 </head>
@@ -187,7 +204,17 @@
     invalid_value: "Use a number of 0 or more.", invalid_goal: "Leave the goal empty or use a number above 0.", too_many_numbers: "A room keeps 8 numbers at most. Take one off first.",
     emails_not_set_up: "Emails need the database update (055) first.", invalid_choice: "Pick weekly or off.", invalid_brand: "Pick how the room is named.", pylon_campaign_name_only: "A room that shows Pylon stops keeps the campaign's name only.",
     invalid_accent: "Use a color like #C89848.", accent_too_dark: "Pick a lighter color: dark text has to read on it.", invalid_reel: "Use an https link to the cut.",
-    theme_not_set_up: "The room's look needs the database update (054) first."
+    theme_not_set_up: "The room's look needs the database update (054) first.",
+    studio_off: "The Studio isn't on in this room yet.", studio_not_set_up: "The Studio needs the database update (059) first.", just_changed: "Someone just changed this. Look again.",
+    pick_a_video: "Pick an MP4 first.", video_too_big: "That file is too big for the room. Export a smaller copy; the master stays in Dropbox.", storage_unavailable: "Video storage isn't answering. Try again in a minute.",
+    not_uploaded: "The video didn't finish uploading. Try again.", already_added: "That video is already here.", consent_needed: "Tick that everyone on screen has consent on file. If you're not sure, don't add it yet.",
+    cant_replace: "That video already has a newer version, or it's posted.", say_what_to_change: "Say what to change.", say_how_they_said_yes: "Write how they said yes, like \u201cby text, Dec 20\u201d.", invalid_answer: "Pick approve, changes or no.",
+    already_posted: "This one is already posted. Ask Kyron on the Requests tab.", not_open: "This version isn't open for answers.", room_first: "The room answers first.", two_yeses: "It needs the room's yes and Kyron's yes first.",
+    take_down_failed: "Storage didn't delete it. Nothing changed; try again.", shoot_name_required: "Give the shoot a name.", footage_link: "Paste a Dropbox or Google Drive link that starts with https://.",
+    say_releases: "Say whether everyone on camera has a signed release. \u201cNot sure\u201d is fine.", say_minors: "Say whether anyone on camera is under 18. \u201cNot sure\u201d is fine.", consent_first: "Check consent before it's cut.",
+    invalid_count: "Use whole numbers.", counts_dont_add_up: "More clips are labeled or held than there are.", held_clips: "Some clips are held, so consent isn't all clear.", not_your_shoot: "Only Kyron or whoever sent it can call it off.",
+    already_cutting: "It's already being cut. Ask Kyron on the Requests tab.", board_required: "Say which shoot or idea it's for.", invalid_kind: "Pick what it is.", invalid_link: "Use a link that starts with https://.",
+    not_your_item: "Only Kyron or whoever added it can change that."
   };
   var SAID = { yes: "Yes", no: "No", park: "Park", back: "Back in the queue", done: "Done", change: "Change" };
   var RUN = { night: "the night shift", morning: "the morning brief", answers: "the answer run", evening: "the evening run", friday: "the Friday review" };
@@ -307,6 +334,7 @@
   // ── Tabs ────────────────────────────────────────────────────────────
   function tabList() {
     var t = [["home", "Home"]];
+    if (studioShown()) t.push(["review", "Review"], ["footage", "Footage drop"], ["board", "Creative board"], ["learn", "Learn"]);
     if (S.over && S.over.rooms) t.push(["plan", "Plan"], ["requests", "Requests"]);
     t.push(["queue", "Queue"]);
     if (S.over && S.over.rooms) t.push(["updates", "Updates"]);
@@ -323,8 +351,12 @@
       // Requests: waiting on Kyron (his view), or answered and back with the room (theirs).
       var rq = S.over && S.over.requests, nq = rq ? (owner() ? rq.open : rq.answered) : 0;
       if (t[0] === "requests" && nq) b.appendChild(el("span", "n", nq));
+      // Review: waiting on Kyron's yes (his view), or on the room's (theirs).
+      var st = S.over && S.over.studio, nv = st && st.ready ? (owner() ? st.approved : st.review) : 0;
+      if (t[0] === "review" && nv) b.appendChild(el("span", "n", nv));
+      if (t[0] === "footage" && owner() && st && st.sent) b.appendChild(el("span", "n", st.sent));
       if (t[0] === "plan" && S.over && S.over.tasks && S.over.tasks.overdue) b.appendChild(el("span", "n", S.over.tasks.overdue));
-      b.addEventListener("click", function () { S.tab = t[0]; tabs(); render(); });
+      b.addEventListener("click", function () { banner(""); go(t[0]); });
       nav.appendChild(b);
     });
     if (!tabList().some(function (t) { return t[0] === S.tab; })) S.tab = "home";
@@ -332,7 +364,7 @@
   function render() {
     clearInterval(S.poll); S.poll = null;
     var m = document.getElementById("main"); m.textContent = "";
-    ({ home: home, plan: plan, requests: requests, queue: queue, updates: updates, intake: intake, kit: kit, events: events, agents: agents, team: team })[S.tab](m);
+    ({ home: home, review: review, footage: footage, board: board, learn: learn, plan: plan, requests: requests, queue: queue, updates: updates, intake: intake, kit: kit, events: events, agents: agents, team: team })[S.tab](m);
   }
   function go(tab) { S.tab = tab; tabs(); render(); }
 
@@ -470,6 +502,11 @@
       if (tab) { var r = el("div", "row"); r.appendChild(btn(label, "small", function () { go(tab); })); c.appendChild(r); }
       cards.appendChild(c);
     }
+    if (studioShown() && (o.studio.on || owner())) {
+      var nv = owner() ? o.studio.approved : o.studio.review;
+      stat(nv, (nv === 1 ? "video waiting" : "videos waiting") + " on your yes", "review", "Open Review");
+      if (o.studio.shoots || o.studio.sent) stat(o.studio.shoots, o.studio.shoots === 1 ? "shoot on the way" : "shoots on the way", "footage", "Open Footage drop");
+    }
     if (o.rooms && !owner() && o.requests.answered) stat(o.requests.answered, o.requests.answered === 1 ? "request Kyron answered" : "requests Kyron answered", "requests", "Read the answers");
     stat(o.queue.waiting_on_you, o.queue.waiting_on_you === 1 ? "item waiting on an answer" : "items waiting on an answer", "queue", "Open the queue");
     var it = o.intake;
@@ -483,11 +520,288 @@
       "This workspace is " + S.ws.name + "'s alone: nobody from another campaign can open it, and you can't see theirs.",
       "Plan: every task for the campaign, on your side or Kyron's, with a date. Either side can add one and mark it done. An approved kit puts its checklist and week-by-week posts here.",
       "Requests: ask Kyron for something here instead of by text. He gets a notification and answers in the room, so the history stays in one place.",
+      "Review, Footage drop, Creative board and Learn: where the videos get made. They show once Kyron turns the Studio on in this room.",
       "Queue: the decisions Kyron shares with you. Your answer goes to his agents on their next run; anything that sends, spends or deletes still waits for Kyron's yes.",
       "Intake, then Kit: answer the intake once, and the kit agent builds your campaign kit (the plan, week-by-week drafts, a checklist, the numbers to watch). It's a draft until Kyron approves it. Nothing in it is sent or posted for you.",
       "Never put an athlete's name, or anyone's email or phone number, in your answers. The server removes contact details anyway."
     ].forEach(function (t) { p.appendChild(el("p", "sub", t)); p.lastChild.style.marginTop = "6px"; });
     m.appendChild(p);
+  }
+
+  // ── The Studio (059): Review, Footage drop, Creative board, Learn ───
+  // Off for a room until Kyron turns it on; until then only he sees the tabs.
+  function studioShown() { return !!(S.over && S.over.studio && S.over.studio.ready); }
+  function studioNote(m) {
+    if (!owner() || (S.over.studio && S.over.studio.on)) return;
+    var b = el("div", "banner warn", "Only you can see this tab. Get it ready, then turn the Studio on in Team & settings. ");
+    b.appendChild(btn("Open settings", "small", function () { go("team"); })); m.appendChild(b);
+  }
+  function sayWords(r) { var w = r && r.data && r.data.words; return r && r.data && r.data.error === "banned_words" && w ? "Say the plain fact in place of: " + w.join(", ") + "." : say(r); }
+  function clock(s) { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
+  function field(label, node, hint) { var w = el("div"); var l = el("label", "lab", label); node.id = node.id || "f" + Math.random().toString(36).slice(2, 9); l.htmlFor = node.id; w.appendChild(l); if (hint) w.appendChild(el("p", "hint", hint)); w.appendChild(node); return w; }
+  function input(ph, max, val) { var i = el("input"); i.type = "text"; i.maxLength = max; i.placeholder = ph || ""; if (val != null) i.value = val; return i; }
+  function area(ph, max, val) { var i = el("textarea"); i.maxLength = max; i.placeholder = ph || ""; if (val != null) i.value = val; return i; }
+  function choose(pairs, val) { var s = el("select"); pairs.forEach(function (p) { var o = el("option", null, p[1]); o.value = p[0]; s.appendChild(o); }); if (val != null) s.value = val; return s; }
+  // For what can't be undone: the first tap asks, the second one does it.
+  function twoTaps(label, sure, run) {
+    var armed = null, b = btn(label, "small danger", function () {
+      if (!armed) { b.textContent = sure; armed = setTimeout(function () { armed = null; b.textContent = label; }, 6000); return; }
+      clearTimeout(armed); armed = null; b.disabled = true; b.textContent = "Deleting…"; run();
+      setTimeout(function () { b.disabled = false; b.textContent = label; }, 4000);
+    });
+    return b;
+  }
+  function outLink(url, label) { var a = el("a", null, label || url); if (/^https:\/\//.test(url)) { a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer"; } return a; }
+  var ANSWER_WORD = { approve: "approved it", changes: "asked for changes", no: "said no", clear: "said yes to post it" };
+  // What people said on a video, a shoot or a board item, oldest first.
+  function noteList(list, onTime) {
+    var ul = el("ul", "plain notes");
+    (list || []).forEach(function (n) {
+      var li = el("li"), head = el("div", "hint", (n.by || "Someone") + (n.kind === "answer" ? " " + ANSWER_WORD[n.answer] : "") + " · " + fmt(n.created_at));
+      li.appendChild(head);
+      if (n.body) {
+        var line = el("div", n.kind === "event" ? "sub" : null);
+        if (n.at_second != null) { var t = btn(clock(n.at_second), "small at", onTime ? function () { onTime(n.at_second); } : null); t.setAttribute("aria-label", "Go to " + clock(n.at_second)); line.appendChild(t); line.appendChild(document.createTextNode(" ")); }
+        line.appendChild(document.createTextNode(n.body)); li.appendChild(line);
+      }
+      ul.appendChild(li);
+    });
+    return ul;
+  }
+  function plainNotes(kind, id, list, act, tab) {
+    var det = el("details"); det.style.marginTop = "8px";
+    det.appendChild(el("summary", "sub", "Notes" + (list.length ? " (" + list.length + ")" : "")));
+    if (list.length) det.appendChild(noteList(list)); else det.appendChild(el("p", "sub", "Nothing yet."));
+    if (act) {
+      var inp = area("Write a note. No athlete names.", 2000); inp.style.minHeight = "60px"; inp.setAttribute("aria-label", "Note"); det.appendChild(inp);
+      var r = el("div", "row"); r.appendChild(btn("Post", "small primary", function () { api("POST", "/" + S.ws.slug + "/" + kind + "/" + id + "/notes", { body: inp.value }).then(function (a) { if (a.status !== 201) return banner(say(a), "bad"); banner("Posted.", "ok"); go(tab); }); })); det.appendChild(r);
+    }
+    return det;
+  }
+  function load(m, path, tab, draw) {
+    m.appendChild(el("p", "sub", "Loading…"));
+    api("GET", "/" + S.ws.slug + path).then(function (r) { if (S.tab !== tab) return; m.textContent = ""; if (r.status !== 200) return banner(say(r), "bad"); studioNote(m); draw(r.data); });
+  }
+
+  // Review: watch each video, answer it.
+  var REV_TAG = { review: " warn", approved: " ok", cleared: " ok", posted: " ok", changes: " bad", no: " bad" };
+  function review(m) {
+    load(m, "/reviews", "review", function (d) {
+      var all = d.reviews || [];
+      var top = el("section", "panel"); top.appendChild(el("h2", null, "Review"));
+      top.appendChild(el("p", "sub", owner() ? "The room answers first, then you. Nothing here posts anything: mark a video posted once it's up." : "Watch each video and answer it. A yes is for that exact version, and you can take it back any time before it's posted. Kyron says yes last, then it goes out."));
+      m.appendChild(top);
+      if (d.owner) m.appendChild(addVideo(all, d.max_mb));
+      var groups = [["review", owner() ? "Waiting on the room" : "Waiting on you"], ["changes", "Changes asked"], ["approved", owner() ? "Waiting on your yes" : "Waiting on Kyron's yes"], ["cleared", "Cleared to post"], ["posted", "Posted"], ["no", "Not going out"]];
+      if (owner()) groups.unshift(groups.splice(2, 1)[0]);
+      var any = false;
+      groups.forEach(function (g) {
+        var list = all.filter(function (x) { return x.status === g[0]; });
+        if (!list.length) return;
+        any = true;
+        var s = el("div", "sec"); s.appendChild(el("h2", null, g[1])); s.appendChild(el("span", "sub", list.length + (list.length === 1 ? " video" : " videos"))); m.appendChild(s);
+        var grid = el("div", "vids"); list.forEach(function (x) { grid.appendChild(videoCard(x, d)); }); m.appendChild(grid);
+      });
+      if (!any) m.appendChild(el("p", "sub", owner() ? "No videos yet. Add the first one above." : "No videos yet. The next one shows here when it's ready."));
+      var old = all.filter(function (x) { return x.status === "replaced" || x.status === "removed"; });
+      if (old.length) { var o = el("details", "panel"); o.appendChild(el("summary", "sub", "Older versions and taken down (" + old.length + ")")); old.forEach(function (x) { var i = el("article", "item"); i.appendChild(el("h3", null, x.title + " · v" + x.version)); i.appendChild(el("p", "sub", x.status_label)); i.appendChild(noteList(x.notes)); o.appendChild(i); }); m.appendChild(o); }
+    });
+  }
+  function videoCard(x, d) {
+    var c = el("article", "vid"), v = null;
+    if (x.url) { v = document.createElement("video"); v.src = x.url + "#t=0.1"; v.controls = true; v.preload = "metadata"; v.playsInline = true; v.setAttribute("playsinline", ""); v.setAttribute("aria-label", x.title); c.appendChild(v); }
+    else c.appendChild(el("div", "novid", DEMO ? "In a real room, the video plays here." : "This video isn't loading right now. Reload the page in a minute."));
+    var b = el("div", "in"); c.appendChild(b);
+    var tags = el("div", "tags"); tags.appendChild(el("span", "tag" + (x.status === "approved" && owner() ? " warn" : x.status === "review" && owner() ? "" : REV_TAG[x.status] || ""), x.status === "review" && !owner() ? "Waiting on you" : x.status === "approved" && owner() ? "Waiting on your yes" : x.status_label));
+    if (x.set_name) tags.appendChild(el("span", "tag", x.set_name)); if (x.version > 1) tags.appendChild(el("span", "tag", "Version " + x.version)); b.appendChild(tags);
+    b.appendChild(el("h3", null, x.title));
+    if (x.caption) b.appendChild(el("p", "cap", x.caption));
+    if (x.saved_to) b.appendChild(el("p", "hint", "Saved in Dropbox: " + x.saved_to));
+    if (x.posted_url) { var pu = el("p", "sub"); pu.appendChild(outLink(x.posted_url, "See the post ↗")); b.appendChild(pu); }
+    if (x.notes.length) b.appendChild(noteList(x.notes, v ? function (s) { v.currentTime = s; v.play().catch(function () {}); } : null));
+    function done(r, ok) { if (r.status >= 300) return banner(sayWords(r), "bad"); banner(ok, "ok"); refreshThen("review"); }
+    var base = "/" + S.ws.slug + "/reviews/" + x.id;
+    if (d.can_act && ["review", "approved", "changes", "no", "cleared"].indexOf(x.status) >= 0) {
+      var note = area("What do you see, and what do you want?", 2000); note.style.minHeight = "64px"; note.setAttribute("aria-label", "Note on " + x.title); b.appendChild(note);
+      var r = el("div", "row");
+      var at = null, atBtn = btn("Note at 0:00", "small", function () { api("POST", base + "/notes", { body: note.value, at_second: v ? Math.floor(v.currentTime) : null }).then(function (a) { done(a, "Note added."); }); });
+      if (v) v.addEventListener("timeupdate", function () { at = Math.floor(v.currentTime); atBtn.textContent = "Note at " + clock(at); }); else atBtn.textContent = "Add the note";
+      r.appendChild(atBtn); b.appendChild(r);
+      var a = el("div", "row"), send = function (answer, ok) { return function () { api("POST", base + "/answer", { answer: answer, note: note.value }).then(function (z) { done(z, ok); }); }; };
+      if (owner()) { if (x.status !== "approved" && x.status !== "cleared") a.appendChild(btn("They said yes another way", "small", send("approve", "Recorded. Now it waits on your yes."))); }
+      else if (x.status !== "approved" && x.status !== "cleared") a.appendChild(btn("Approve", "primary", send("approve", "Approved. Kyron's yes is next.")));
+      if (owner() && x.status === "approved") a.appendChild(btn("Yes, it can be posted", "primary", function () { api("POST", base + "/clear", {}).then(function (z) { done(z, "Cleared to post."); }); }));
+      if (x.status !== "changes") a.appendChild(btn("Ask for changes", owner() ? "small" : "", send("changes", "Sent. A new version will show here.")));
+      if (x.status !== "no") a.appendChild(btn("No", "danger" + (owner() ? " small" : ""), send("no", "Recorded. It won't go out.")));
+      b.appendChild(a);
+    }
+    if (d.owner) {
+      if (x.status === "cleared") {
+        var url = input("https:// link to the post (optional)", 500); url.setAttribute("aria-label", "Link to the post");
+        var pr = el("div", "row"); pr.appendChild(url); pr.appendChild(btn("Mark it posted", "small primary", function () { api("POST", base + "/posted", { url: url.value.trim() || null }).then(function (z) { done(z, "Marked posted."); }); })); b.appendChild(pr);
+      }
+      var td = el("details"); td.appendChild(el("summary", "sub", "Take it down"));
+      td.appendChild(el("p", "hint", "Deletes this video's file and every earlier version of it from the room, for good. The master in Dropbox" + (x.status === "posted" ? " and the post itself stay up: take those down yourself." : " stays: remove that yourself if consent was pulled.")));
+      td.appendChild(twoTaps("Delete it from the room", "Tap again to delete it for good", function () { api("POST", base + "/remove", {}).then(function (z) { done(z, z.data && z.data.was_posted ? "Deleted from the room. The post is still up: take it down where it was posted." : "Deleted from the room."); }); })); b.appendChild(td);
+    }
+    return c;
+  }
+  // Kyron adds a finished video: the file goes straight to private storage.
+  function addVideo(all, maxMb) {
+    var f = el("details", "panel"); f.open = !all.length; f.appendChild(el("summary", "lead", "Add a video for the room to review"));
+    var file = el("input"); file.type = "file"; file.accept = "video/mp4,.mp4";
+    var title = input("Quiet feet over the hurdles", 120), cap = area("The caption it will post with", 600), set = input("Session 1", 80), to = input("/Client/Session 1", 200);
+    var open = all.filter(function (x) { return ["review", "approved", "changes", "no", "cleared"].indexOf(x.status) >= 0; });
+    var rep = choose([["", "No, it's a new video"]].concat(open.map(function (x) { return [x.id, x.title + " (v" + x.version + ")"]; })));
+    rep.addEventListener("change", function () { var o = open.find(function (x) { return x.id === rep.value; }); if (o) { if (!title.value) title.value = o.title; if (!cap.value) cap.value = o.caption || ""; } });
+    f.appendChild(field("The video", file, "An MP4 up to " + maxMb + " MB. A smaller copy is fine: the master stays in Dropbox."));
+    f.appendChild(field("Title", title, "What's in it. No athlete's name.")); f.appendChild(field("Caption", cap));
+    f.appendChild(field("Which shoot", set)); f.appendChild(field("Where the master is saved", to, "The Dropbox folder. The room sees this.")); f.appendChild(field("Does it replace one?", rep));
+    var ok = el("input"); ok.type = "checkbox"; ok.id = "vid-ok"; var ol = el("label", "tick"); ol.htmlFor = "vid-ok"; ol.appendChild(ok); ol.appendChild(document.createTextNode("Everyone on screen has consent on file")); f.appendChild(ol);
+    var r = el("div", "row"), say2 = el("p", "msg"); say2.setAttribute("role", "status");
+    var go2 = btn("Add it", "primary", function () {
+      var x = file.files && file.files[0];
+      if (!x) return banner(MSG.pick_a_video, "bad"); if (!title.value.trim()) return banner(MSG.title_required, "bad"); if (!ok.checked) return banner(MSG.consent_needed, "bad");
+      go2.disabled = true; say2.textContent = "Starting…";
+      var stop = function (t) { go2.disabled = false; say2.textContent = ""; banner(t, "bad"); };
+      api("POST", "/" + S.ws.slug + "/reviews/upload", { bytes: x.size }).then(function (u) {
+        if (u.status !== 200) return stop(say(u));
+        var q = new XMLHttpRequest(); q.open("PUT", u.data.signed_url); q.setRequestHeader("Content-Type", "video/mp4");
+        q.upload.onprogress = function (e) { if (e.lengthComputable) say2.textContent = "Uploading " + Math.round(e.loaded / e.total * 100) + "%"; };
+        q.onerror = function () { stop("The upload was cut off. Try again."); };
+        q.onload = function () {
+          if (q.status >= 300) return stop("Storage didn't take the file. It has to be an MP4 up to " + maxMb + " MB.");
+          api("POST", "/" + S.ws.slug + "/reviews", { id: u.data.id, title: title.value, caption: cap.value, set_name: set.value, saved_to: to.value, consent_ok: ok.checked, replaces: rep.value || null }).then(function (a) { if (a.status !== 201) return stop(sayWords(a)); banner("Added. It's waiting on the room.", "ok"); refreshThen("review"); });
+        };
+        q.send(x);
+      });
+    });
+    r.appendChild(go2); f.appendChild(r); f.appendChild(say2);
+    return f;
+  }
+
+  // Footage drop: send a shoot in, watch it move.
+  var SHOOT_STEPS = ["sent", "received", "labeled", "cutting", "delivered"];
+  function footage(m) {
+    load(m, "/shoots", "footage", function (d) {
+      if (d.can_act) m.appendChild(shootForm(d));
+      var open = (d.shoots || []).filter(function (s) { return s.status !== "dropped" && s.status !== "delivered"; }), done = (d.shoots || []).filter(function (s) { return open.indexOf(s) < 0; });
+      var s = el("div", "sec"); s.appendChild(el("h2", null, "On the way")); m.appendChild(s);
+      if (!open.length) m.appendChild(el("p", "sub", "Nothing on the way. A shoot shows here as soon as it's sent."));
+      open.forEach(function (x) { m.appendChild(shootCard(x, d)); });
+      if (done.length) { var c = el("details", "panel"); c.style.marginTop = "14px"; c.appendChild(el("summary", "sub", "Delivered and called off (" + done.length + ")")); done.forEach(function (x) { c.appendChild(shootCard(x, d)); }); m.appendChild(c); }
+    });
+  }
+  function shootForm(d) {
+    var f = el("section", "panel"); f.appendChild(el("h2", null, "Send a shoot"));
+    f.appendChild(el("p", "sub", "Put every clip in one Dropbox or Google Drive folder and send the link. Only clips of people who said yes get cut."));
+    var name = input("Session 11, Saturday morning", 120), url = input("https:// link to the folder", 500), on = el("input"); on.type = "date";
+    var rel = choose([["", "Pick one"]].concat(Object.keys(d.words.releases).map(function (k) { return [k, d.words.releases[k]]; }))), min = choose([["", "Pick one"]].concat(Object.keys(d.words.minors).map(function (k) { return [k, d.words.minors[k]]; }))), notes = area("What's in it, and what you'd love to see from it. No athlete names.", 600);
+    f.appendChild(field("What to call it", name)); f.appendChild(field("The folder's link", url));
+    var two = el("div", "two"); two.appendChild(field("Signed releases", rel)); two.appendChild(field("Anyone under 18?", min)); two.appendChild(field("Filmed on (optional)", on)); f.appendChild(two); f.appendChild(field("Notes (optional)", notes));
+    var r = el("div", "row"); r.appendChild(btn("Send it", "primary", function () {
+      api("POST", "/" + S.ws.slug + "/shoots", { name: name.value, source_url: url.value, releases: rel.value, minors: min.value, shot_on: on.value || null, notes: notes.value }).then(function (a) { if (a.status !== 201) return banner(say(a), "bad"); banner(owner() ? "Added." : "Sent. Kyron gets a notification, and you'll see each step here.", "ok"); refreshThen("footage"); });
+    })); f.appendChild(r);
+    return f;
+  }
+  function shootCard(x, d) {
+    var c = el("article", "item"); c.appendChild(el("h3", null, x.name));
+    c.appendChild(el("p", "hint", "Sent by " + (x.by === "You" ? "you" : x.by || "someone") + " · " + fmt(x.created_at) + (x.shot_on ? " · filmed " + day(x.shot_on) : "")));
+    if (x.status === "dropped") c.appendChild(el("p", "sub", "Called off."));
+    else {
+      var ol = el("ol", "steps"), at = SHOOT_STEPS.indexOf(x.status);
+      SHOOT_STEPS.forEach(function (k, i) { var li = el("li", i < at || x.status === "delivered" ? "was" : i === at ? "now" : null, d.words.status[k]); if (i === at) li.setAttribute("aria-current", "step"); ol.appendChild(li); }); c.appendChild(ol);
+      var bits = []; if (x.clips != null) bits.push(x.clips + (x.clips === 1 ? " clip" : " clips")); if (x.labeled != null) bits.push(x.labeled + " labeled"); if (x.held) bits.push(x.held + " held for consent");
+      var t = el("div", "tags"); t.appendChild(el("span", "tag" + ({ cleared: " ok", some_held: " warn" }[x.consent] || ""), x.consent_label)); bits.forEach(function (b) { t.appendChild(el("span", "tag", b)); }); c.appendChild(t);
+    }
+    if (x.team_note) c.appendChild(el("p", "say", x.team_note));
+    if (x.notes) c.appendChild(el("p", "sub", x.notes));
+    if (x.save_to) c.appendChild(el("p", "hint", "Finished videos go in Dropbox: " + x.save_to));
+    var l = el("p", "sub"); l.appendChild(outLink(x.source_url, "Open the footage ↗")); c.appendChild(l);
+    if (owner()) c.appendChild(el("p", "hint", "What they told you. Signed releases: " + x.releases_label.toLowerCase() + ". Anyone under 18: " + x.minors_label.toLowerCase() + "."));
+    if (d.owner && x.status !== "dropped") c.appendChild(shootDesk(x, d));
+    if (d.can_act && (x.mine || d.owner) && ["sent", "received", "labeled"].indexOf(x.status) >= 0) { var r = el("div", "row"); r.appendChild(btn("Call it off", "small danger", function () { api("POST", "/" + S.ws.slug + "/shoots/" + x.id + "/drop", {}).then(function (a) { if (a.status !== 200) return banner(say(a), "bad"); banner("Called off.", "ok"); refreshThen("footage"); }); })); c.appendChild(r); }
+    c.appendChild(plainNotes("shoots", x.id, x.notes_list, d.can_act, "footage"));
+    return c;
+  }
+  // Kyron's side of a shoot: where it is, what was found, where it goes.
+  function shootDesk(x, d) {
+    var f = el("details"); f.appendChild(el("summary", "sub", "Update it"));
+    var st = choose(SHOOT_STEPS.map(function (k) { return [k, d.words.status[k]]; }), x.status), co = choose(Object.keys(d.words.consent).map(function (k) { return [k, d.words.consent[k]]; }), x.consent);
+    var num = function (v) { var i = input("", 6, v == null ? "" : v); i.inputMode = "numeric"; return i; }, cl = num(x.clips), la = num(x.labeled), he = num(x.held), to = input("/Client/Session 11", 200, x.save_to || ""), no = area("What the room should know", 600, x.team_note || "");
+    var g = el("div", "two"); [["Where it is", st], ["Consent", co], ["Clips", cl], ["Labeled", la], ["Held for consent", he]].forEach(function (p) { g.appendChild(field(p[0], p[1])); }); f.appendChild(g);
+    f.appendChild(field("Dropbox folder for the finished videos", to)); f.appendChild(field("Note to the room", no));
+    var r = el("div", "row"); r.appendChild(btn("Save it", "primary small", function () { api("PATCH", "/" + S.ws.slug + "/shoots/" + x.id, { status: st.value, consent: co.value, clips: cl.value, labeled: la.value, held: he.value, save_to: to.value, team_note: no.value }).then(function (a) { if (a.status !== 200) return banner(say(a), "bad"); banner("Saved.", "ok"); refreshThen("footage"); }); })); f.appendChild(r);
+    return f;
+  }
+
+  // Creative board: the brief, the shots, what it should feel like.
+  function board(m) {
+    load(m, "/board", "board", function (d) {
+      var live = (d.items || []).filter(function (i) { return i.status !== "dropped"; }), names = [];
+      live.slice().reverse().forEach(function (i) { if (names.indexOf(i.board) < 0) names.push(i.board); });
+      if (names.indexOf(S.board) < 0) S.board = names[0] || null;
+      if (d.can_act) m.appendChild(boardForm(d, names));
+      if (!names.length) { m.appendChild(el("p", "sub", "Nothing on the board yet. Start with the brief: what this shoot is for, in two lines.")); return; }
+      if (names.length > 1) { var pick = el("div", "row picks"); names.forEach(function (n) { var b = btn(n, "small" + (n === S.board ? " primary" : ""), function () { S.board = n; go("board"); }); b.setAttribute("aria-pressed", n === S.board ? "true" : "false"); pick.appendChild(b); }); m.appendChild(pick); }
+      var s = el("div", "sec"); s.appendChild(el("h2", null, S.board)); m.appendChild(s);
+      Object.keys(d.kinds).forEach(function (k) {
+        var list = live.filter(function (i) { return i.board === S.board && i.kind === k; }); if (!list.length) return;
+        var p = el("section", "panel"); p.appendChild(el("h2", null, d.kinds[k]));
+        if (k === "shot") p.appendChild(el("p", "sub", list.filter(function (i) { return i.status === "done"; }).length + " of " + list.length + " got"));
+        list.forEach(function (i) { p.appendChild(boardCard(i, d)); }); m.appendChild(p);
+      });
+      var gone = (d.items || []).filter(function (i) { return i.status === "dropped" && i.board === S.board; });
+      if (gone.length) { var g = el("details", "panel"); g.appendChild(el("summary", "sub", "Dropped (" + gone.length + ")")); gone.forEach(function (i) { g.appendChild(boardCard(i, d)); }); m.appendChild(g); }
+    });
+  }
+  function boardForm(d, names) {
+    var f = el(names.length ? "details" : "section", "panel"); f.appendChild(names.length ? el("summary", "lead", "Add to the board") : el("h2", null, "Start a board"));
+    var b = input("Saturday's shoot", 80, S.board || ""), dl = el("datalist"); dl.id = "board-names"; names.forEach(function (n) { var o = el("option"); o.value = n; dl.appendChild(o); }); b.setAttribute("list", "board-names");
+    var k = choose([["brief", "The brief"], ["shot", "A shot to get"], ["reference", "A reference"], ["idea", "An idea"]], names.length ? "shot" : "brief"), t = input("In a line", 160), w = area("More, if it needs it. No athlete names.", 1500), l = input("https:// link (optional)", 500);
+    var g = el("div", "two"); g.appendChild(field("Which shoot or idea", b)); g.appendChild(field("What is it", k)); f.appendChild(g); f.appendChild(dl); f.appendChild(field("Title", t)); f.appendChild(field("Details", w)); f.appendChild(field("Link", l));
+    var r = el("div", "row"); r.appendChild(btn("Add it", "primary", function () { api("POST", "/" + S.ws.slug + "/board", { board: b.value, kind: k.value, title: t.value, body: w.value, link_url: l.value.trim() || null }).then(function (a) { if (a.status !== 201) return banner(say(a), "bad"); S.board = a.data.item.board; banner("On the board.", "ok"); go("board"); }); })); f.appendChild(r);
+    return f;
+  }
+  function boardCard(i, d) {
+    var c = el("article", "item"); var set = function (st, ok) { return function () { api("PATCH", "/" + S.ws.slug + "/board/" + i.id, { status: st }).then(function (a) { if (a.status !== 200) return banner(say(a), "bad"); banner(ok, "ok"); go("board"); }); }; };
+    if (i.kind === "shot" && i.status === "done") { var t = el("div", "tags"); t.appendChild(el("span", "tag ok", "Got it")); c.appendChild(t); }
+    c.appendChild(el("h3", null, i.title)); if (i.body) c.appendChild(el("p", "cap", i.body));
+    if (i.link_url) { var l = el("p", "sub"); l.appendChild(outLink(i.link_url, "Open the link ↗")); c.appendChild(l); }
+    c.appendChild(el("p", "hint", "Added by " + (i.by === "You" ? "you" : i.by || "someone")));
+    if (d.can_act) {
+      var r = el("div", "row");
+      if (i.kind === "shot" && i.status === "open") r.appendChild(btn("Got it", "small primary", set("done", "Got it.")));
+      if (i.kind === "shot" && i.status === "done") r.appendChild(btn("Not yet", "small", set("open", "Back on the list.")));
+      if (i.status === "dropped") { if (i.mine || d.owner) r.appendChild(btn("Put it back", "small", set("open", "Back on the board."))); }
+      else if (i.mine || d.owner) r.appendChild(btn("Drop it", "small danger", set("dropped", "Dropped. It's at the bottom if you need it back.")));
+      if (r.childNodes.length) c.appendChild(r);
+    }
+    c.appendChild(plainNotes("board", i.id, i.notes, d.can_act, "board"));
+    return c;
+  }
+
+  // Learn: what happens to your footage, and how to do more of it yourself.
+  function learn(m) {
+    load(m, "/learn", "learn", function (d) {
+      var p = el("section", "panel"); p.appendChild(el("h2", null, "What happens to your footage")); p.appendChild(el("p", "sub", "Every step, who does it, and what's there right now."));
+      var ol = el("ol", "path"); d.path.forEach(function (s) { var li = el("li", s.now ? "now" : null); li.appendChild(el("b", null, s.step)); li.appendChild(el("span", "sub", (s.side === "room" ? (owner() ? "The room" : "You") : (owner() ? "You" : "Kyron's side")) + (s.now ? " · " + s.now + " here now" : ""))); ol.appendChild(li); }); p.appendChild(ol); m.appendChild(p);
+      var n = d.lessons.filter(function (l) { return l.done; }).length, s = el("div", "sec"); s.appendChild(el("h2", null, "Lessons")); s.appendChild(el("span", "sub", n + " of " + d.lessons.length + " done. Each one ends with a step you do on your own work.")); m.appendChild(s);
+      var first = d.lessons.find(function (l) { return !l.done; });
+      d.lessons.forEach(function (l) { m.appendChild(lessonCard(l, d, l === first)); });
+    });
+  }
+  function lessonCard(l, d, open) {
+    var c = el("details", "panel lesson"); c.open = !!open; var h = el("summary"); h.appendChild(el("span", "lt", l.title)); h.appendChild(el("span", "tag" + (l.done ? " ok" : ""), l.done ? "Done" : l.minutes + " min")); c.appendChild(h);
+    c.appendChild(el("p", "why", l.why)); var ol = el("ol", "how"); l.steps.forEach(function (s) { ol.appendChild(el("li", null, s)); }); c.appendChild(ol);
+    var t = el("div", "turn"); t.appendChild(el("h3", null, "Your turn")); t.appendChild(el("p", null, l.turn.ask)); c.appendChild(t);
+    if (l.turn.kind === "do") { var r = el("div", "row"); if (l.done) t.appendChild(el("p", "sub", "You've done this one in the room.")); r.appendChild(btn(l.turn.tab === "footage" ? "Go to Footage drop" : "Go to Review", l.done ? "small" : "primary", function () { go(l.turn.tab); })); t.appendChild(r); }
+    else if (d.can_act) {
+      var a = area("", 2000, l.answer || ""); a.setAttribute("aria-label", "Your answer: " + l.title); t.appendChild(a);
+      var r2 = el("div", "row"); r2.appendChild(btn(l.done ? "Save the change" : "Save it", "primary", function () { api("PUT", "/" + S.ws.slug + "/learn/" + l.key, { body: a.value }).then(function (z) { if (z.status !== 200) return banner(sayWords(z), "bad"); banner("Saved. Kyron can read it.", "ok"); go("learn"); }); })); t.appendChild(r2);
+    }
+    if (l.team.length) { var q = el("details"); q.appendChild(el("summary", "sub", "What the room wrote (" + l.team.length + ")")); l.team.forEach(function (w) { var i = el("div", "item"); i.appendChild(el("p", "hint", w.by + " · " + fmt(w.at))); i.appendChild(el("p", "cap", w.body)); q.appendChild(i); }); c.appendChild(q); }
+    return c;
   }
 
   // ── Queue ───────────────────────────────────────────────────────────
@@ -1134,6 +1448,14 @@
       }));
       lk.appendChild(lr);
       m.appendChild(lk);
+
+      // The Studio (059): off until Kyron turns it on.
+      var sd = el("section", "panel"); sd.appendChild(el("h2", null, "The Studio in this room")); var sr = S.over && S.over.studio && S.over.studio.ready;
+      sd.appendChild(el("p", "sub", !sr ? "Needs the database update (059) first." : S.ws.studio_on ? "On: everyone here sees Review, Footage drop, Creative board and Learn." : "Off: only you see Review, Footage drop, Creative board and Learn. Add the first videos and the brief, then turn it on."));
+      if (sr) { var sdr = el("div", "row"); sdr.appendChild(btn(S.ws.studio_on ? "Turn the Studio off" : "Turn the Studio on", S.ws.studio_on ? "danger" : "primary", function () {
+        api("PATCH", "/" + S.ws.slug + "/studio", { on: !S.ws.studio_on }).then(function (a) { banner(a.status === 200 ? (a.data.studio_on ? "The Studio is on for everyone in this room." : "The Studio is off. Only you see its tabs.") : say(a), a.status === 200 ? "ok" : "bad"); if (a.status === 200) refreshThen("team"); });
+      })); sd.appendChild(sdr); }
+      m.appendChild(sd);
 
       // The room's emails (055): off until Kyron turns them on.
       var es = el("section", "panel"); es.appendChild(el("h2", null, "Emails from this room"));

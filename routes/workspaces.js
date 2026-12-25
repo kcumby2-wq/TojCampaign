@@ -52,6 +52,9 @@
 //                                             for one thread)
 //   POST  /api/workspaces/:ws/updates         { body, task_id?, request_id? }
 //
+// The Studio (migration 059: Review, Footage drop, Creative board, Learn) is
+// in routes/workspace-studio.js, mounted at the end of this file.
+//
 // A member's answer is their decision on their item. Anything that sends,
 // spends, merges, deletes or touches consent still waits for Kyron's yes in
 // chat, as on his own queue. Nothing here emails anyone. A new request
@@ -374,6 +377,8 @@ router.get("/:ws", loadWs, safe(async (req, res) => {
     const { data, error } = await sb.rpc(W.FEEDS[f].rpc);
     if (!error) feedData[f] = data;
   }
+  // The Studio tabs (059): there before the switch is on for Kyron only.
+  const studio = await studioRoutes.overview(req);
   const campaignNumbers = numbers.concat(W.feedNumbers(feedData, today)).slice(0, 4);
   let myEmails = null;
   if (req.wsRole !== "owner") {
@@ -384,6 +389,7 @@ router.get("/:ws", loadWs, safe(async (req, res) => {
     tasks: plan,
     requests: asked,
     rooms,
+    studio,
     home: homeView ? { ...homeView, campaign } : { campaign },
     numbers: campaignNumbers,
     me: { emails: myEmails },
@@ -1072,5 +1078,8 @@ router.delete("/:ws/shares/:ask", loadWs, ownerOnly, safe(async (req, res) => {
   if (error) return fail(res, error, "unshare");
   res.json({ unshared: ask });
 }));
+
+// ── The Studio (059) ────────────────────────────────────────────────────
+const studioRoutes = require("./workspace-studio")(router, { loadWs, actor, ownerOnly, safe, fail, notSetUp, namesOf, who, record });
 
 module.exports = router;
