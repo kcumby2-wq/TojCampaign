@@ -774,11 +774,24 @@
       if (i.kind === "shot" && i.status === "open") r.appendChild(btn("Got it", "small primary", set("done", "Got it.")));
       if (i.kind === "shot" && i.status === "done") r.appendChild(btn("Not yet", "small", set("open", "Back on the list.")));
       if (i.status === "dropped") { if (i.mine || d.owner) r.appendChild(btn("Put it back", "small", set("open", "Back on the board."))); }
-      else if (i.mine || d.owner) r.appendChild(btn("Drop it", "small danger", set("dropped", "Dropped. It's at the bottom if you need it back.")));
+      else if (i.mine || d.owner) {
+        var ed = btn("Edit", "small", function () { boardEdit(c, i, d); }); ed.setAttribute("aria-label", "Edit: " + i.title); r.appendChild(ed);
+        r.appendChild(btn("Drop it", "small danger", set("dropped", "Dropped. It's at the bottom if you need it back.")));
+      }
       if (r.childNodes.length) c.appendChild(r);
     }
     c.appendChild(plainNotes("board", i.id, i.notes, d.can_act, "board"));
     return c;
+  }
+
+  // The card turns into its own form, in place. Cancel puts it back as it was.
+  function boardEdit(c, i, d) {
+    var was = [].slice.call(c.childNodes); c.textContent = "";
+    var k = choose(Object.keys(d.kinds).map(function (x) { return [x, d.kinds[x]]; }), i.kind), t = input("", 160, i.title), w = area("No athlete names.", 1500, i.body || ""), l = input("https:// link (optional)", 500, i.link_url || "");
+    w.style.minHeight = Math.min(320, 80 + 21 * String(i.body || "").split("\n").length) + "px";
+    c.appendChild(field("Title", t)); c.appendChild(field("Details", w)); var g = el("div", "two"); g.appendChild(field("Where it goes", k)); g.appendChild(field("Link", l)); c.appendChild(g);
+    var r = el("div", "row"); r.appendChild(btn("Save", "small primary", function () { api("PATCH", "/" + S.ws.slug + "/board/" + i.id, { title: t.value, body: w.value, kind: k.value, link_url: l.value.trim() || null }).then(function (a) { if (a.status !== 200) return banner(say(a), "bad"); banner("Saved.", "ok"); go("board"); }); }));
+    r.appendChild(btn("Cancel", "small", function () { c.textContent = ""; was.forEach(function (n) { c.appendChild(n); }); })); c.appendChild(r); t.focus();
   }
 
   // Learn: what happens to your footage, and how to do more of it yourself.

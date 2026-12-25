@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TOJ Creative Studio</title>
+  <meta name="description" content="A private room where you and TOJ make your videos together. Send the footage, watch it get made, leave a note on the exact second, and nothing gets posted without your yes." />
+  <link rel="canonical" href="https://www.tojcampaign.com/creative-studio.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="TOJ Campaign" />
+  <meta property="og:url" content="https://www.tojcampaign.com/creative-studio.html" />
+  <meta property="og:title" content="TOJ Creative Studio" />
+  <meta property="og:description" content="A private room where you and TOJ make your videos together, and nothing gets posted without your yes." />
+  <meta property="og:image" content="https://www.tojcampaign.com/og/og-creative-studio.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="TOJ Creative Studio. Watch it get made. Nothing posts without your yes." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="theme-color" content="#0A1420" />
+  <link rel="icon" href='data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="20" fill="%230A1420"/><path d="M50 84V46h30" fill="none" stroke="%23C89848" stroke-width="9"/><circle cx="50" cy="84" r="8" fill="%23F5F1E8"/></svg>' />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* The front door to the client rooms (toj-rooms.vercel.app): the same
+       navy, paper and gold, so signing in feels like walking further in. */
+    :root {
+      --night: #0A1420; --board: #15212F; --board-2: #1E2B3D;
+      --paper: #F5F1E8; --dim: rgba(245, 241, 232, .74); --line: rgba(245, 241, 232, .16);
+      --gold: #C89848; --turf: #1F4A35; --cone: #F07A3A; --yes: #8FC08F;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body { background: var(--night); color: var(--paper); font: 400 18px/1.55 'Barlow', 'Segoe UI', sans-serif; -webkit-font-smoothing: antialiased; }
+    a { color: var(--paper); text-underline-offset: 3px; }
+    :focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; border-radius: 4px; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 0 clamp(20px, 4vw, 40px); }
+    h1, h2, .tab-name { font-family: 'Anton', 'Impact', sans-serif; font-weight: 400; letter-spacing: .005em; }
+    h2 { font-size: clamp(32px, 4.4vw, 52px); line-height: 1.08; max-width: 18ch; }
+
+    header { border-bottom: 1px solid var(--line); }
+    header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 68px; }
+    .mark { font-weight: 700; font-size: 18px; text-decoration: none; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px; border-radius: 6px; border: 1px solid var(--line); background: none; color: var(--paper); font: 600 17px/1 'Barlow', sans-serif; text-decoration: none; cursor: pointer; }
+    .btn:hover { border-color: var(--paper); }
+    .btn.main { background: var(--gold); border-color: var(--gold); color: #14100A; }
+    .btn.main:hover { background: #DBAE61; }
+    header .btn { min-height: 44px; padding: 0 18px; font-size: 16px; }
+
+    .hero { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, .88fr); gap: clamp(32px, 6vw, 84px); align-items: center; padding-top: clamp(40px, 6vw, 76px); padding-bottom: clamp(56px, 8vw, 104px); }
+    h1 { font-size: clamp(46px, 7.2vw, 92px); line-height: 1.02; }
+    .hero p { font-size: clamp(18px, 1.7vw, 21px); color: var(--dim); max-width: 34em; margin: 24px 0 32px; }
+    .row { display: flex; flex-wrap: wrap; gap: 12px; }
+
+    /* The clip: a drawn play, not footage. It works like Review does. */
+    .clip { background: var(--board); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+    .clip svg { display: block; width: 100%; height: auto; background: var(--turf); }
+    .bar { display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 12px; padding: 10px 16px 4px 8px; }
+    #play { width: 44px; height: 44px; border: 0; background: none; color: var(--paper); cursor: pointer; }
+    #play svg { width: 22px; height: 22px; background: none; margin: auto; }
+    .track { position: relative; height: 44px; }
+    .track input { position: absolute; inset: 0; width: 100%; height: 44px; margin: 0; background: none; -webkit-appearance: none; appearance: none; cursor: pointer; }
+    .track input::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--paper) var(--at, 0%), var(--line) var(--at, 0%)); }
+    .track input::-moz-range-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--paper) var(--at, 0%), var(--line) var(--at, 0%)); }
+    .track input::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 50%; background: var(--paper); }
+    .track input::-moz-range-thumb { width: 16px; height: 16px; border: 0; border-radius: 50%; background: var(--paper); }
+    .pin { position: absolute; top: 2px; width: 3px; height: 12px; background: var(--cone); pointer-events: none; }
+    .time { font-weight: 600; font-variant-numeric: tabular-nums; min-width: 2.4em; text-align: right; }
+    .notes { list-style: none; padding: 4px 16px 0; }
+    .notes button { display: flex; gap: 12px; width: 100%; padding: 9px 0; border: 0; border-top: 1px solid var(--line); background: none; color: var(--dim); font: 400 16.5px/1.35 'Barlow', sans-serif; text-align: left; cursor: pointer; }
+    .notes button b { color: var(--cone); font-weight: 700; font-variant-numeric: tabular-nums; }
+    .notes button.on, .notes button:hover { color: var(--paper); }
+    .answer { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px 16px 16px; border-top: 1px solid var(--line); margin-top: 6px; min-height: 78px; }
+    .answer .btn { min-height: 44px; padding: 0 16px; font-size: 16px; }
+    .answer p { font-weight: 600; font-size: 17px; line-height: 1.35; margin: 0; flex: 1 1 200px; }
+    .answer p.done { color: var(--yes); }
+    .cap, .hero .cap { font-size: 16px; color: var(--dim); margin: 12px 0 0; }
+
+    section { padding: clamp(56px, 8vw, 100px) 0; border-top: 1px solid var(--line); }
+    .shoot { list-style: none; display: grid; grid-template-columns: repeat(6, 1fr); margin-top: clamp(32px, 4vw, 52px); }
+    .shoot li { position: relative; border-top: 3px solid var(--line); padding: 18px 18px 0 0; }
+    .shoot li::before { content: ''; position: absolute; top: -9px; left: 0; width: 15px; height: 15px; border-radius: 50%; background: var(--board-2); border: 3px solid var(--dim); }
+    .shoot li.you { border-color: var(--gold); }
+    .shoot li.you::before { background: var(--gold); border-color: var(--gold); }
+    .shoot b { display: block; font-weight: 600; line-height: 1.3; }
+    .shoot span { color: var(--dim); font-size: 16px; }
+    .shoot .you span { color: var(--gold); font-weight: 600; }
+
+    .tab { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 4fr) minmax(0, 4fr); gap: clamp(20px, 3.5vw, 48px); padding: clamp(28px, 3.4vw, 44px) 0; border-top: 1px solid var(--line); align-items: start; }
+    .tabs { margin-top: clamp(28px, 4vw, 48px); }
+    .tab-name { font-size: clamp(28px, 3vw, 38px); line-height: 1.1; }
+    .tab p { color: var(--dim); }
+    .bit { background: var(--board); border-left: 3px solid var(--gold); padding: 14px 18px; font-size: 16.5px; line-height: 1.45; list-style: none; }
+    .bit li + li { margin-top: 8px; }
+    .bit b { font-weight: 700; }
+    .bit .t { color: var(--cone); font-variant-numeric: tabular-nums; margin-right: 6px; }
+    .bit .got { color: var(--yes); }
+    .bit .min { color: var(--dim); }
+
+    .rules { background: var(--paper); color: #141A22; border: 0; }
+    .rules dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(28px, 4vw, 48px) clamp(28px, 6vw, 80px); margin-top: clamp(32px, 4vw, 48px); }
+    .rules dt { font-weight: 700; font-size: 22px; line-height: 1.25; margin-bottom: 6px; }
+    .rules dd { color: #3A424D; max-width: 34em; }
+
+    .in { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(40px, 6vw, 80px); }
+    .last { border: 0; }
+    .in p { color: var(--dim); margin: 14px 0 22px; max-width: 30em; }
+    footer { border-top: 1px solid var(--line); padding: 26px 0 40px; font-size: 16px; color: var(--dim); }
+    footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 22px; }
+    footer a { color: var(--dim); }
+
+    @media (max-width: 900px) {
+      .hero, .in { grid-template-columns: minmax(0, 1fr); }
+      .tab { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+      .rules dl { grid-template-columns: minmax(0, 1fr); }
+      .shoot { grid-template-columns: minmax(0, 1fr); }
+      .shoot li { border-top: 0; border-left: 3px solid var(--line); padding: 0 0 24px 24px; }
+      .shoot li::before { top: 3px; left: -9px; }
+      .shoot li:last-child { padding-bottom: 0; }
+    }
+    @media (max-width: 480px) { header .demo { display: none; } }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <a class="mark" href="/creative-studio.html">TOJ Creative Studio</a>
+      <div class="row">
+        <a class="btn demo" href="https://toj-rooms.vercel.app/demo">Open the demo</a>
+        <a class="btn" href="https://toj-rooms.vercel.app/room">Sign in</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="wrap hero">
+      <div>
+        <h1>Watch your video get made.</h1>
+        <p>The Studio is a private room you share with the people making your videos. Send your footage, follow every step, and leave a note on the exact second you mean. Nothing gets posted without your yes.</p>
+        <div class="row">
+          <a class="btn main" href="https://toj-rooms.vercel.app/demo">Open the demo room</a>
+          <a class="btn" href="https://toj-rooms.vercel.app/room">Sign in to your room</a>
+        </div>
+      </div>
+      <div>
+        <div class="clip" id="clip">
+          <svg viewBox="0 0 400 400" role="img" aria-label="A drawn play: a receiver runs straight up the field, plants, breaks inside and catches the ball.">
+            <g stroke="#F5F1E8" stroke-opacity=".28" stroke-width="2">
+              <path d="M0 60H400M0 140H400M0 220H400M0 300H400M0 380H400" />
+              <path stroke-opacity=".5" d="M130 92v10M130 172v10M130 252v10M130 332v10M270 92v10M270 172v10M270 252v10M270 332v10" />
+            </g>
+            <g fill="#F07A3A"><path d="M86 154l7-14 7 14zM300 154l7-14 7 14zM86 366l7-14 7 14z" /></g>
+            <path id="ghost" d="M118 360V150Q118 134 134 134H300" fill="none" stroke="#F5F1E8" stroke-opacity=".32" stroke-width="3" stroke-dasharray="3 9" stroke-linecap="round" />
+            <path id="route" d="M118 360V150Q118 134 134 134H300" fill="none" stroke="#C89848" stroke-width="6" stroke-linecap="round" />
+            <circle id="plant" cx="120" cy="142" r="22" fill="none" stroke="#F07A3A" stroke-width="4" opacity="0" />
+            <circle id="man" r="13" fill="#F5F1E8" />
+            <g id="ball"><ellipse rx="11" ry="7" fill="#8A4B2A" stroke="#F5F1E8" stroke-width="2" /></g>
+            <circle cx="236" cy="366" r="11" fill="none" stroke="#F5F1E8" stroke-width="4" />
+          </svg>
+          <div class="bar">
+            <button id="play" type="button" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="play-i" d="M6 4l14 8-14 8z" fill="currentColor" /></svg></button>
+            <div class="track">
+              <span class="pin" style="left:calc(8px + (100% - 16px) * .5)"></span><span class="pin" style="left:calc(8px + (100% - 16px) * .875)"></span>
+              <input id="seek" type="range" min="0" max="8" step="0.02" value="4" aria-label="Place in the clip, in seconds" />
+            </div>
+            <span class="time" id="time">0:04</span>
+          </div>
+          <ul class="notes">
+            <li><button type="button" data-at="4" class="on"><b>0:04</b><span>Start the replay right here, at the plant foot.</span></button></li>
+            <li><button type="button" data-at="7"><b>0:07</b><span>Hold the catch a beat longer.</span></button></li>
+          </ul>
+          <div class="answer" id="answer" aria-live="polite">
+            <button class="btn main" type="button" data-a="yes">Approve</button>
+            <button class="btn" type="button" data-a="changes">Ask for changes</button>
+          </div>
+        </div>
+        <p class="cap">Try it. This is how you answer a video in your room.</p>
+      </div>
+    </div>
+
+    <section aria-labelledby="h-shoot">
+      <div class="wrap">
+        <h2 id="h-shoot">What happens to your footage</h2>
+        <ol class="shoot">
+          <li class="you"><b>You send a shoot</b><span>You</span></li>
+          <li><b>Every clip is labeled</b><span>Our side</span></li>
+          <li><b>Consent is checked</b><span>Our side</span></li>
+          <li><b>It’s cut in your look</b><span>Our side</span></li>
+          <li class="you"><b>You watch and answer</b><span>You</span></li>
+          <li><b>Kyron gives the last yes</b><span>Then it can go out</span></li>
+        </ol>
+      </div>
+    </section>
+
+    <section aria-labelledby="h-tabs">
+      <div class="wrap">
+        <h2 id="h-tabs">Inside your room</h2>
+        <div class="tabs">
+          <div class="tab">
+            <h3 class="tab-name">Review</h3>
+            <p>Every finished video waits here for you. Approve it, ask for changes, or say no. Your yes is for that exact version, and you can take it back any time before it’s posted.</p>
+            <ul class="bit"><li><b class="t">0:06</b>Hold the water bottle shot one second longer.</li><li><b class="t">0:11</b>Both fixed. The form line is here now.</li></ul>
+          </div>
+          <div class="tab">
+            <h3 class="tab-name">Footage drop</h3>
+            <p>Send a Dropbox or Google Drive link and see where it is from then on: received, labeled, being cut, delivered. You’ll know how many clips are waiting on a release.</p>
+            <ul class="bit"><li><b>Field walk-through</b> is being cut</li><li>23 clips, 23 labeled, 4 held until parents sign</li></ul>
+          </div>
+          <div class="tab">
+            <h3 class="tab-name">Creative board</h3>
+            <p>The brief, the shots to get and the references, in one place both sides can add to before anyone picks up a camera.</p>
+            <ul class="bit"><li><b class="got">Got it</b> Wide of the field before anyone arrives</li><li>Hands tying on a flag belt, close</li><li>Coach setting cones, one long take</li></ul>
+          </div>
+          <div class="tab">
+            <h3 class="tab-name">Learn</h3>
+            <p>Short lessons on doing more of this yourself. Each one ends with a step on your own footage, so you get better at it as we work.</p>
+            <ul class="bit"><li>Film a session so it cuts well <span class="min">4 min</span></li><li>Give notes the edit can use <span class="min">3 min</span></li><li>Write a caption that’s true <span class="min">4 min</span></li></ul>
+          </div>
+        </div>
+        <p class="cap">The examples are from the demo room, a made-up club.</p>
+      </div>
+    </section>
+
+    <section class="rules" aria-labelledby="h-rules">
+      <div class="wrap">
+        <h2 id="h-rules">The rules every video follows</h2>
+        <dl>
+          <div><dt>Two yeses before anything posts</dt><dd>Yours first, then Kyron’s. The Studio won’t mark a video ready with only one.</dd></div>
+          <div><dt>Consent comes before the cut</dt><dd>We only cut film of people who said yes. For anyone under 18, that means a parent signed.</dd></div>
+          <div><dt>Changed minds count</dt><dd>If someone on screen, or their parent, pulls their yes, the video comes down.</dd></div>
+          <div><dt>Your room is yours</dt><dd>It’s private, and no other client can open it. Videos play through private links that expire.</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="last">
+      <div class="wrap in">
+      <div>
+        <h2>Have a room?</h2>
+        <p>Sign in with the email your invite went to.</p>
+        <a class="btn main" href="https://toj-rooms.vercel.app/room">Sign in to your room</a>
+      </div>
+      <div>
+        <h2>Want one?</h2>
+        <p>Kyron sets up your room when we start working together. Tell us what you’re making and who it’s for.</p>
+        <a class="btn" href="https://www.tojcampaign.com/intake.html">Tell us about your campaign</a>
+      </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <span>TOJ Campaign, Plano, Texas</span>
+      <a href="https://www.tojcampaign.com/">Home</a>
+      <a href="https://www.tojcampaign.com/terms.html">Terms</a>
+      <a href="https://www.tojcampaign.com/privacy.html">Privacy</a>
+    </div>
+  </footer>
+
+  <script src="/js/count.js"></script>
+  <script src="/js/creative-studio.js" defer></script>
+</body>
+</html>
