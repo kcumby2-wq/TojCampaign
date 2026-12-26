@@ -8,7 +8,7 @@
 <title>Campaign workspace</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@500;600&family=Barlow:wght@400;500;600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
 <style>
   /* A campaign's own corner of the TOJ admin: the same tokens as the
      Command Center and the Action Queue. One column on phones. */
@@ -120,11 +120,6 @@
   ul.plain li{padding:6px 0;border-top:1px solid var(--line)}
   ul.plain li:first-child{border-top:0}
   /* The Studio (059): videos, a shoot's steps, lessons. */
-  .vids{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:14px;margin-bottom:22px;align-items:start}
-  .vid{background:var(--bg-3);border:1px solid var(--line-2);border-radius:14px;overflow:hidden;min-width:0}
-  .vid video,.novid{display:block;width:100%;height:min(62vh,440px);object-fit:contain;background:#000}
-  .novid{height:190px;display:flex;align-items:center;justify-content:center;padding:20px;text-align:center;color:var(--dim);font-size:13.5px}
-  .vid .in{padding:14px} .vid h3{font-size:17px;line-height:1.3;margin:8px 0 4px} .vid textarea{margin-top:10px}
   .cap{white-space:pre-wrap;overflow-wrap:anywhere} .notes{margin-top:10px;font-size:13.5px} .notes li{overflow-wrap:anywhere}
   .btn.at{min-height:28px;padding:0 8px;font-family:'JetBrains Mono',monospace;font-size:12px}
   .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:0 12px;align-items:end}
@@ -138,6 +133,7 @@
   .why{font-size:15.5px;margin:10px 0;max-width:68ch} .how{padding-left:22px;max-width:68ch} .how li{margin:7px 0;padding-left:4px} .turn{border-top:1px solid var(--line-2);margin-top:14px;padding-top:4px;max-width:760px}
   .linkbox{word-break:break-all;font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg);border:1px solid var(--gold);border-radius:10px;padding:10px;margin-top:8px}
 </style>
+<link rel="stylesheet" href="/admin/review-desk.css" />
 </head>
 <body>
 <div id="signin" class="center" hidden>
@@ -182,6 +178,7 @@
   <main id="main"></main>
 </div>
 
+<script src="/admin/review-desk.js"></script>
 <script>
 (function () {
   "use strict";
@@ -209,7 +206,7 @@
     pick_a_video: "Pick an MP4 first.", video_too_big: "That file is too big for the room. Export a smaller copy; the master stays in Dropbox.", storage_unavailable: "Video storage isn't answering. Try again in a minute.",
     not_uploaded: "The video didn't finish uploading. Try again.", already_added: "That video is already here.", consent_needed: "Tick that everyone on screen has consent on file. If you're not sure, don't add it yet.",
     cant_replace: "That video already has a newer version, or it's posted.", say_what_to_change: "Say what to change.", say_how_they_said_yes: "Write how they said yes, like \u201cby text, Dec 20\u201d.", invalid_answer: "Pick approve, changes or no.",
-    already_posted: "This one is already posted. Ask Kyron on the Requests tab.", not_open: "This version isn't open for answers.", room_first: "The room answers first.", two_yeses: "It needs the room's yes and Kyron's yes first.",
+    already_posted: "This one is already posted. Ask Kyron on the Requests tab.", not_open: "This version isn't open for answers.", two_yeses: "It needs the room's yes and Kyron's yes first.", invalid_timeline: "Those measurements don't add up. Try again.", timeline_not_set_up: "The timeline needs the database update (060) first.",
     take_down_failed: "Storage didn't delete it. Nothing changed; try again.", shoot_name_required: "Give the shoot a name.", footage_link: "Paste a Dropbox or Google Drive link that starts with https://.",
     say_releases: "Say whether everyone on camera has a signed release. \u201cNot sure\u201d is fine.", say_minors: "Say whether anyone on camera is under 18. \u201cNot sure\u201d is fine.", consent_first: "Check consent before it's cut.",
     invalid_count: "Use whole numbers.", counts_dont_add_up: "More clips are labeled or held than there are.", held_clips: "Some clips are held, so consent isn't all clear.", not_your_shoot: "Only Kyron or whoever sent it can call it off.",
@@ -352,7 +349,7 @@
       var rq = S.over && S.over.requests, nq = rq ? (owner() ? rq.open : rq.answered) : 0;
       if (t[0] === "requests" && nq) b.appendChild(el("span", "n", nq));
       // Review: waiting on Kyron's yes (his view), or on the room's (theirs).
-      var st = S.over && S.over.studio, nv = st && st.ready ? (owner() ? st.approved : st.review) : 0;
+      var st = S.over && S.over.studio, nv = st && st.ready ? (st.yours != null ? st.yours : owner() ? st.approved : st.review) : 0;
       if (t[0] === "review" && nv) b.appendChild(el("span", "n", nv));
       if (t[0] === "footage" && owner() && st && st.sent) b.appendChild(el("span", "n", st.sent));
       if (t[0] === "plan" && S.over && S.over.tasks && S.over.tasks.overdue) b.appendChild(el("span", "n", S.over.tasks.overdue));
@@ -363,6 +360,7 @@
   }
   function render() {
     clearInterval(S.poll); S.poll = null;
+    ReviewDesk.leave(); document.body.classList.toggle("on-review", S.tab === "review");
     var m = document.getElementById("main"); m.textContent = "";
     ({ home: home, review: review, footage: footage, board: board, learn: learn, plan: plan, requests: requests, queue: queue, updates: updates, intake: intake, kit: kit, events: events, agents: agents, team: team })[S.tab](m);
   }
@@ -503,7 +501,7 @@
       cards.appendChild(c);
     }
     if (studioShown() && (o.studio.on || owner())) {
-      var nv = owner() ? o.studio.approved : o.studio.review;
+      var nv = o.studio.yours != null ? o.studio.yours : owner() ? o.studio.approved : o.studio.review;
       stat(nv, (nv === 1 ? "video waiting" : "videos waiting") + " on your yes", "review", "Open Review");
       if (o.studio.shoots || o.studio.sent) stat(o.studio.shoots, o.studio.shoots === 1 ? "shoot on the way" : "shoots on the way", "footage", "Open Footage drop");
     }
@@ -583,68 +581,15 @@
     api("GET", "/" + S.ws.slug + path).then(function (r) { if (S.tab !== tab) return; m.textContent = ""; if (r.status !== 200) return banner(say(r), "bad"); studioNote(m); draw(r.data); });
   }
 
-  // Review: watch each video, answer it.
-  var REV_TAG = { review: " warn", approved: " ok", cleared: " ok", posted: " ok", changes: " bad", no: " bad" };
+  // Review: one film at a time on its own timeline (review-desk.js).
   function review(m) {
     load(m, "/reviews", "review", function (d) {
       var all = d.reviews || [];
-      var top = el("section", "panel"); top.appendChild(el("h2", null, "Review"));
-      top.appendChild(el("p", "sub", owner() ? "The room answers first, then you. Nothing here posts anything: mark a video posted once it's up." : "Watch each video and answer it. A yes is for that exact version, and you can take it back any time before it's posted. Kyron says yes last, then it goes out."));
-      m.appendChild(top);
-      if (d.owner) m.appendChild(addVideo(all, d.max_mb));
-      var groups = [["review", owner() ? "Waiting on the room" : "Waiting on you"], ["changes", "Changes asked"], ["approved", owner() ? "Waiting on your yes" : "Waiting on Kyron's yes"], ["cleared", "Cleared to post"], ["posted", "Posted"], ["no", "Not going out"]];
-      if (owner()) groups.unshift(groups.splice(2, 1)[0]);
-      var any = false;
-      groups.forEach(function (g) {
-        var list = all.filter(function (x) { return x.status === g[0]; });
-        if (!list.length) return;
-        any = true;
-        var s = el("div", "sec"); s.appendChild(el("h2", null, g[1])); s.appendChild(el("span", "sub", list.length + (list.length === 1 ? " video" : " videos"))); m.appendChild(s);
-        var grid = el("div", "vids"); list.forEach(function (x) { grid.appendChild(videoCard(x, d)); }); m.appendChild(grid);
-      });
-      if (!any) m.appendChild(el("p", "sub", owner() ? "No videos yet. Add the first one above." : "No videos yet. The next one shows here when it's ready."));
+      ReviewDesk.draw(m, d, { slug: S.ws.slug, owner: owner(), demo: DEMO, api: function (method, path, body) { return api(method, path, body); }, el: el, fmt: fmt, banner: banner, say: sayWords, outLink: outLink, twoTaps: twoTaps, refresh: function () { refreshThen("review"); } });
+      if (d.owner) { var add = addVideo(all, d.max_mb); add.style.marginTop = "18px"; m.appendChild(add); }
       var old = all.filter(function (x) { return x.status === "replaced" || x.status === "removed"; });
-      if (old.length) { var o = el("details", "panel"); o.appendChild(el("summary", "sub", "Older versions and taken down (" + old.length + ")")); old.forEach(function (x) { var i = el("article", "item"); i.appendChild(el("h3", null, x.title + " · v" + x.version)); i.appendChild(el("p", "sub", x.status_label)); i.appendChild(noteList(x.notes)); o.appendChild(i); }); m.appendChild(o); }
+      if (old.length) { var o = el("details", "panel"); o.style.marginTop = "18px"; o.appendChild(el("summary", "sub", "Older versions and taken down (" + old.length + ")")); old.forEach(function (x) { var i = el("article", "item"); i.appendChild(el("h3", null, x.title + " · v" + x.version)); i.appendChild(el("p", "sub", x.status_label)); i.appendChild(noteList(x.notes)); o.appendChild(i); }); m.appendChild(o); }
     });
-  }
-  function videoCard(x, d) {
-    var c = el("article", "vid"), v = null;
-    if (x.url) { v = document.createElement("video"); v.src = x.url + "#t=0.1"; v.controls = true; v.preload = "metadata"; v.playsInline = true; v.setAttribute("playsinline", ""); v.setAttribute("aria-label", x.title); c.appendChild(v); }
-    else c.appendChild(el("div", "novid", DEMO ? "In a real room, the video plays here." : "This video isn't loading right now. Reload the page in a minute."));
-    var b = el("div", "in"); c.appendChild(b);
-    var tags = el("div", "tags"); tags.appendChild(el("span", "tag" + (x.status === "approved" && owner() ? " warn" : x.status === "review" && owner() ? "" : REV_TAG[x.status] || ""), x.status === "review" && !owner() ? "Waiting on you" : x.status === "approved" && owner() ? "Waiting on your yes" : x.status_label));
-    if (x.set_name) tags.appendChild(el("span", "tag", x.set_name)); if (x.version > 1) tags.appendChild(el("span", "tag", "Version " + x.version)); b.appendChild(tags);
-    b.appendChild(el("h3", null, x.title));
-    if (x.caption) b.appendChild(el("p", "cap", x.caption));
-    if (x.saved_to) b.appendChild(el("p", "hint", "Saved in Dropbox: " + x.saved_to));
-    if (x.posted_url) { var pu = el("p", "sub"); pu.appendChild(outLink(x.posted_url, "See the post ↗")); b.appendChild(pu); }
-    if (x.notes.length) b.appendChild(noteList(x.notes, v ? function (s) { v.currentTime = s; v.play().catch(function () {}); } : null));
-    function done(r, ok) { if (r.status >= 300) return banner(sayWords(r), "bad"); banner(ok, "ok"); refreshThen("review"); }
-    var base = "/" + S.ws.slug + "/reviews/" + x.id;
-    if (d.can_act && ["review", "approved", "changes", "no", "cleared"].indexOf(x.status) >= 0) {
-      var note = area("What do you see, and what do you want?", 2000); note.style.minHeight = "64px"; note.setAttribute("aria-label", "Note on " + x.title); b.appendChild(note);
-      var r = el("div", "row");
-      var at = null, atBtn = btn("Note at 0:00", "small", function () { api("POST", base + "/notes", { body: note.value, at_second: v ? Math.floor(v.currentTime) : null }).then(function (a) { done(a, "Note added."); }); });
-      if (v) v.addEventListener("timeupdate", function () { at = Math.floor(v.currentTime); atBtn.textContent = "Note at " + clock(at); }); else atBtn.textContent = "Add the note";
-      r.appendChild(atBtn); b.appendChild(r);
-      var a = el("div", "row"), send = function (answer, ok) { return function () { api("POST", base + "/answer", { answer: answer, note: note.value }).then(function (z) { done(z, ok); }); }; };
-      if (owner()) { if (x.status !== "approved" && x.status !== "cleared") a.appendChild(btn("They said yes another way", "small", send("approve", "Recorded. Now it waits on your yes."))); }
-      else if (x.status !== "approved" && x.status !== "cleared") a.appendChild(btn("Approve", "primary", send("approve", "Approved. Kyron's yes is next.")));
-      if (owner() && x.status === "approved") a.appendChild(btn("Yes, it can be posted", "primary", function () { api("POST", base + "/clear", {}).then(function (z) { done(z, "Cleared to post."); }); }));
-      if (x.status !== "changes") a.appendChild(btn("Ask for changes", owner() ? "small" : "", send("changes", "Sent. A new version will show here.")));
-      if (x.status !== "no") a.appendChild(btn("No", "danger" + (owner() ? " small" : ""), send("no", "Recorded. It won't go out.")));
-      b.appendChild(a);
-    }
-    if (d.owner) {
-      if (x.status === "cleared") {
-        var url = input("https:// link to the post (optional)", 500); url.setAttribute("aria-label", "Link to the post");
-        var pr = el("div", "row"); pr.appendChild(url); pr.appendChild(btn("Mark it posted", "small primary", function () { api("POST", base + "/posted", { url: url.value.trim() || null }).then(function (z) { done(z, "Marked posted."); }); })); b.appendChild(pr);
-      }
-      var td = el("details"); td.appendChild(el("summary", "sub", "Take it down"));
-      td.appendChild(el("p", "hint", "Deletes this video's file and every earlier version of it from the room, for good. The master in Dropbox" + (x.status === "posted" ? " and the post itself stay up: take those down yourself." : " stays: remove that yourself if consent was pulled.")));
-      td.appendChild(twoTaps("Delete it from the room", "Tap again to delete it for good", function () { api("POST", base + "/remove", {}).then(function (z) { done(z, z.data && z.data.was_posted ? "Deleted from the room. The post is still up: take it down where it was posted." : "Deleted from the room."); }); })); b.appendChild(td);
-    }
-    return c;
   }
   // Kyron adds a finished video: the file goes straight to private storage.
   function addVideo(all, maxMb) {
@@ -663,6 +608,9 @@
       var x = file.files && file.files[0];
       if (!x) return banner(MSG.pick_a_video, "bad"); if (!title.value.trim()) return banner(MSG.title_required, "bad"); if (!ok.checked) return banner(MSG.consent_needed, "bad");
       go2.disabled = true; say2.textContent = "Starting…";
+      // Its sound is measured here, from the file, while it uploads. If that
+      // doesn't work the video still goes in, and can be measured later.
+      var heard = x.arrayBuffer().then(function (b) { return ReviewDesk.measure(b, 0); }).catch(function () { return null; });
       var stop = function (t) { go2.disabled = false; say2.textContent = ""; banner(t, "bad"); };
       api("POST", "/" + S.ws.slug + "/reviews/upload", { bytes: x.size }).then(function (u) {
         if (u.status !== 200) return stop(say(u));
@@ -671,7 +619,7 @@
         q.onerror = function () { stop("The upload was cut off. Try again."); };
         q.onload = function () {
           if (q.status >= 300) return stop("Storage didn't take the file. It has to be an MP4 up to " + maxMb + " MB.");
-          api("POST", "/" + S.ws.slug + "/reviews", { id: u.data.id, title: title.value, caption: cap.value, set_name: set.value, saved_to: to.value, consent_ok: ok.checked, replaces: rep.value || null }).then(function (a) { if (a.status !== 201) return stop(sayWords(a)); banner("Added. It's waiting on the room.", "ok"); refreshThen("review"); });
+          api("POST", "/" + S.ws.slug + "/reviews", { id: u.data.id, title: title.value, caption: cap.value, set_name: set.value, saved_to: to.value, consent_ok: ok.checked, replaces: rep.value || null }).then(function (a) { if (a.status !== 201) return stop(sayWords(a)); say2.textContent = "Measuring the sound…"; heard.then(function (t) { return t && api("PUT", "/" + S.ws.slug + "/reviews/" + u.data.id + "/timeline", t); }).catch(function () {}).then(function () { banner("Added. It waits for your yes and the room's.", "ok"); refreshThen("review"); }); });
         };
         q.send(x);
       });

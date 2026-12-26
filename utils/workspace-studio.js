@@ -3,7 +3,7 @@
 // hold, what each may do next, and how each is shown. No database here.
 //
 // The rules it keeps:
-//   - Two yeses before anything goes out: the room's, then Kyron's.
+//   - Two yeses before anything goes out: the room's and Kyron's, in either order.
 //   - Consent comes before cutting.
 //   - Footage arrives as a Dropbox or Drive link, never as a file.
 //   - Every text is capped and has emails and phone numbers removed.
@@ -75,7 +75,48 @@ function answerInput(body, owner) {
   if (b.answer === "changes" && !note) return { error: "say_what_to_change" };
   // Kyron can record a yes the room gave another way, and says how it came.
   if (b.answer === "approve" && owner && !note) return { error: "say_how_they_said_yes" };
-  return { value: { answer: b.answer, note } };
+  // The second the words are about, when there are words.
+  const at = Math.floor(Number(b.at_second));
+  return { value: { answer: b.answer, note, at_second: note && b.at_second != null && b.at_second !== "" && Number.isFinite(at) && at >= 0 && at <= 36000 ? at : null } };
+}
+// What the timeline under a video draws (migration 060). Every part is
+// optional but the length; anything that isn't a sensible number is refused,
+// and what falls outside the video is trimmed to it.
+function timelineInput(body) {
+  const b = obj(body), bad = { error: "invalid_timeline" };
+  const num = (v, lo, hi) => (typeof v === "number" && Number.isFinite(v) && v >= lo && v <= hi ? v : null);
+  const round = (n) => Math.round(n * 100) / 100;
+  const seconds = num(b.seconds, 0.1, 36000);
+  if (seconds === null) return bad;
+  const out = { seconds: round(seconds) };
+  const spans = (list, max, extra) => {
+    if (!Array.isArray(list) || list.length > max) return null;
+    const rows = [];
+    for (const x of list) {
+      const a = num(obj(x).a, 0, 36000), z = num(obj(x).b, 0, 36000);
+      if (a === null || z === null || z <= a) return null;
+      if (a >= seconds) continue;
+      const more = extra ? extra(x) : {};
+      if (!more) return null;
+      rows.push({ a: round(a), b: round(Math.min(z, seconds)), ...more });
+    }
+    return rows.sort((x, y) => x.a - y.a);
+  };
+  if (b.clips != null) { const v = spans(b.clips, 200, (x) => ({ name: text(x.name, 40) || "Clip" })); if (!v) return bad; if (v.length) out.clips = v; }
+  if (b.light != null) { const v = spans(b.light, 60); if (!v) return bad; if (v.length) out.light = v; }
+  if (b.lines != null) { const v = spans(b.lines, 120, (x) => { const t = text(x.text, 240); return t ? { text: t } : null; }); if (!v) return bad; if (v.length) out.lines = v; }
+  if (b.wave != null) {
+    if (!Array.isArray(b.wave) || b.wave.length > 600 || b.wave.some((n) => num(n, 0, 100) === null)) return bad;
+    if (b.wave.length) out.wave = b.wave.map(Math.round);
+  }
+  for (const [k, lo, hi] of [["lufs", -100, 10], ["peak", -150, 20], ["footage", 0, 100]]) {
+    if (b[k] == null) continue;
+    const n = num(b[k], lo, hi);
+    if (n === null) return bad;
+    out[k] = Math.round(n * 10) / 10;
+  }
+  if (b.silent === true) out.silent = true;
+  return { value: out };
 }
 function noteInput(body, { video = false } = {}) {
   const b = obj(body);
@@ -273,12 +314,12 @@ function lessonInput(key, body) {
 }
 
 // ── What people see ─────────────────────────────────────────────────────
-function viewReview(r, url) {
+function viewReview(r, url, timeline) {
   return {
     id: r.id, title: r.title, caption: r.caption || null, set_name: r.set_name || null, saved_to: r.saved_to || null,
     version: r.version, replaces: r.replaces || null, status: r.status, status_label: REVIEW_STATUS[r.status] || r.status,
     url: url || null, posted_url: r.posted_url || null, posted_at: r.posted_at || null, room_yes_at: r.room_yes_at || null, cleared_at: r.cleared_at || null,
-    created_at: r.created_at, updated_at: r.updated_at || null,
+    created_at: r.created_at, updated_at: r.updated_at || null, timeline: timeline || null,
   };
 }
 function viewShoot(s) {
@@ -300,6 +341,6 @@ function viewNote(n) {
 module.exports = {
   BUCKET, URL_SECONDS, maxMb, idOk, videoKey, httpsUrl,
   REVIEW_STATUS, ANSWERABLE, ANSWERS, SHOOT_STATUS, CONSENT, RELEASES, MINORS, BOARD_KINDS, LESSONS,
-  reviewInput, answerInput, noteInput, shootInput, shootPatch, boardInput, lessonInput,
+  reviewInput, answerInput, timelineInput, noteInput, shootInput, shootPatch, boardInput, lessonInput,
   viewReview, viewShoot, viewBoardItem, viewNote,
 };

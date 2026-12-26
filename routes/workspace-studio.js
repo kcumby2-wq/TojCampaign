@@ -6,13 +6,14 @@
 //   PATCH /api/workspaces/:ws/studio                { on }: the room's switch
 //   POST  /api/workspaces/:ws/reviews/upload        { bytes }: where to put a video
 //   POST  /api/workspaces/:ws/reviews               { id, title, caption?, set_name?, saved_to?, consent_ok, replaces? }
-//   POST  /api/workspaces/:ws/reviews/:id/clear     Kyron's yes, after the room's
+//   POST  /api/workspaces/:ws/reviews/:id/clear     Kyron's yes, before or after the room's; { yes: false } takes an early one back
+//   PUT   /api/workspaces/:ws/reviews/:id/timeline  { seconds, clips?, light?, lines?, wave?, lufs?, peak?, footage? } (migration 060)
 //   POST  /api/workspaces/:ws/reviews/:id/posted    { url? }
 //   POST  /api/workspaces/:ws/reviews/:id/remove    take it down: the file is deleted
 //   PATCH /api/workspaces/:ws/shoots/:id            { status?, consent?, clips?, labeled?, held?, save_to?, team_note? }
 // A lead or member (viewers read):
 //   GET   /api/workspaces/:ws/reviews
-//   POST  /api/workspaces/:ws/reviews/:id/answer    { answer: approve | changes | no, note? }
+//   POST  /api/workspaces/:ws/reviews/:id/answer    { answer: approve | changes | no, note?, at_second? }
 //   POST  /api/workspaces/:ws/reviews/:id/notes     { body, at_second? }
 //   GET   /api/workspaces/:ws/shoots
 //   POST  /api/workspaces/:ws/shoots                { name, source_url, releases, minors, shot_on?, notes? }
@@ -119,13 +120,19 @@ module.exports = function mount(router, h) {
     if (error) { console.warn("[workspaces] watch links:", error.message); return new Map(); }
     return new Map((data || []).filter((x) => x && x.signedUrl).map((x) => [x.path, x.signedUrl]));
   }
+  // The timelines (060), apart from the rest so a room opens without them.
+  async function timelines(req) {
+    const { data, error } = await req.sb.from("workspace_reviews").select("id,timeline").eq("workspace", req.ws.slug).not("timeline", "is", null).limit(200);
+    if (error) { if (error.code !== "42703" && !/timeline/.test(String(error.message || ""))) console.warn("[workspaces] timelines:", error.message); return new Map(); }
+    return new Map((data || []).map((x) => [x.id, x.timeline]));
+  }
   router.get("/:ws/reviews", ...room, safe(async (req, res) => {
     const { data, error } = await req.sb.from("workspace_reviews").select(REVIEW_COLS).eq("workspace", req.ws.slug).order("created_at", { ascending: false }).limit(200);
     if (error) return fail(res, error, "reviews");
     const rows = data || [];
-    const [links, notes] = await Promise.all([watchLinks(req.sb, rows.filter((r) => r.status !== "replaced")), notesOn(req, "review_id")]);
+    const [links, notes, lines] = await Promise.all([watchLinks(req.sb, rows.filter((r) => r.status !== "replaced")), notesOn(req, "review_id"), timelines(req)]);
     res.json({
-      reviews: rows.map((r) => ({ ...U.viewReview(r, links.get(r.object_key)), room_yes_by: who(r.room_yes_by, req, notes.names), notes: notes.by.get(r.id) || [] })),
+      reviews: rows.map((r) => ({ ...U.viewReview(r, links.get(r.object_key), lines.get(r.id)), room_yes_by: who(r.room_yes_by, req, notes.names), notes: notes.by.get(r.id) || [] })),
       can_act: W.canAct(req.wsRole), owner: isOwner(req), max_mb: U.maxMb(),
     });
   }));
@@ -198,17 +205,20 @@ module.exports = function mount(router, h) {
     const r = await rowOf(req, res, "workspace_reviews", REVIEW_COLS);
     if (!r) return;
     if (!U.ANSWERABLE.includes(r.status)) return res.status(409).json({ error: r.status === "posted" ? "already_posted" : "not_open" });
-    const { answer, note } = input.value, me = W.emailOf(req);
+    const { answer, note, at_second } = input.value, me = W.emailOf(req);
     // Already cleared, and yes again: nothing to undo.
     if (answer === "approve" && ["approved", "cleared"].includes(r.status)) return res.json({ review: U.viewReview(r) });
     const yes = answer === "approve";
-    const done = await move(req, res, r, { status: U.ANSWERS[answer], room_yes_by: yes ? me : null, room_yes_at: yes ? now() : null, cleared_by: null, cleared_at: null });
+    // Kyron may have said yes to this version first: then this one is the second.
+    const both = yes && r.status === "review" && !!r.cleared_at;
+    const done = await move(req, res, r, { status: both ? "cleared" : U.ANSWERS[answer], room_yes_by: yes ? me : null, room_yes_at: yes ? now() : null, ...(both ? {} : { cleared_by: null, cleared_at: null }) });
     if (!done) return;
-    const { error } = await addNote(req, { review_id: r.id, kind: "answer", answer, body: note });
+    const { error } = await addNote(req, { review_id: r.id, kind: "answer", answer, body: note, at_second });
     if (error) return fail(res, error, "review_answer");
-    await log(req, ({ approve: "Approved ", changes: "Asked for changes on ", no: "Said no to " }[answer]) + quoted(r.title) + (yes ? ". It waits for Kyron's yes." : "."));
+    await log(req, ({ approve: "Approved ", changes: "Asked for changes on ", no: "Said no to " }[answer]) + quoted(r.title) + (both ? ". It's cleared to post." : yes ? ". It waits for Kyron's yes." : "."));
     if (!isOwner(req)) {
-      if (yes) tell("A campaign room approved a video", "1 video is waiting for your yes.", "%n videos are waiting for your yes.", await countOf(req.sb, "workspace_reviews", "approved"), "review", "workspace-reviews");
+      if (both) tell("A video has both yeses", "1 video is cleared to post.", "%n videos are cleared to post.", await countOf(req.sb, "workspace_reviews", "cleared"), "review", "workspace-reviews");
+      else if (yes) tell("A campaign room approved a video", "1 video is waiting for your yes.", "%n videos are waiting for your yes.", await countOf(req.sb, "workspace_reviews", "approved"), "review", "workspace-reviews");
       else tell("A campaign room answered a video", "1 video has an answer to read.", "%n videos have an answer to read.", answer === "changes" ? await countOf(req.sb, "workspace_reviews", "changes") : 1, "review", "workspace-reviews");
     }
     res.json({ review: U.viewReview(done) });
@@ -216,13 +226,38 @@ module.exports = function mount(router, h) {
   router.post("/:ws/reviews/:id/clear", ...kyron, safe(async (req, res) => {
     const r = await rowOf(req, res, "workspace_reviews", REVIEW_COLS);
     if (!r) return;
-    if (r.status !== "approved") return res.status(409).json({ error: "room_first" });
-    const done = await move(req, res, r, { status: "cleared", cleared_by: W.emailOf(req), cleared_at: now() });
+    if (r.status === "cleared" && !(req.body && req.body.yes === false)) return res.json({ review: U.viewReview(r) });
+    if (!["review", "approved", "changes", "no"].includes(r.status)) return res.status(409).json({ error: r.status === "posted" ? "already_posted" : "not_open" });
+    if (req.body && req.body.yes === false) {
+      // Only an early yes is taken back here; after both, it's an answer.
+      if (r.status !== "review" || !r.cleared_at) return res.status(409).json({ error: "not_open" });
+      const back = await move(req, res, r, { cleared_by: null, cleared_at: null });
+      if (!back) return;
+      await event(req, "review_id", r.id, "Kyron took back his yes.");
+      return res.json({ review: U.viewReview(back) });
+    }
+    if (r.status === "review" && r.cleared_at) return res.json({ review: U.viewReview(r) });
+    // Before the room's yes, Kyron's is kept and the video waits on the room;
+    // its yes, the second one, clears it. After a no or a change, his yes
+    // opens this version to the room again.
+    const done = await move(req, res, r, { status: r.status === "approved" ? "cleared" : "review", cleared_by: W.emailOf(req), cleared_at: now() });
     if (!done) return;
     const { error } = await addNote(req, { review_id: r.id, kind: "answer", answer: "clear" });
     if (error) return fail(res, error, "review_clear");
-    await log(req, "Said yes to post " + quoted(r.title) + ".");
+    await log(req, "Said yes to post " + quoted(r.title) + (done.status === "review" ? ". It waits for the room's yes." : "."));
     res.json({ review: U.viewReview(done) });
+  }));
+  router.put("/:ws/reviews/:id/timeline", ...kyron, safe(async (req, res) => {
+    const input = U.timelineInput(req.body);
+    if (input.error) return res.status(400).json({ error: input.error });
+    const r = await rowOf(req, res, "workspace_reviews", REVIEW_COLS);
+    if (!r) return;
+    const { error } = await req.sb.from("workspace_reviews").update({ timeline: input.value }).eq("id", r.id).eq("workspace", req.ws.slug);
+    if (error) {
+      if (error.code === "42703" || error.code === "PGRST204" || /timeline/.test(String(error.message || ""))) return res.status(503).json({ error: "timeline_not_set_up" });
+      return fail(res, error, "review_timeline");
+    }
+    res.json({ timeline: input.value });
   }));
   router.post("/:ws/reviews/:id/posted", ...kyron, safe(async (req, res) => {
     const raw = req.body && req.body.url, url = raw ? U.httpsUrl(raw) : null;
@@ -418,13 +453,15 @@ module.exports = function mount(router, h) {
   async function overview(req) {
     const sb = req.sb, slug = req.ws.slug, off = { ready: false, on: false };
     const show = isOwner(req) || req.ws.studio_on === true;
-    const { data: r, error } = await sb.from("workspace_reviews").select("status").eq("workspace", slug).in("status", ["review", "approved", "cleared", "changes"]);
+    const { data: r, error } = await sb.from("workspace_reviews").select("status,cleared_at").eq("workspace", slug).in("status", ["review", "approved", "cleared", "changes"]);
     if (error) { if (notSetUp(error)) return off; throw error; }
     if (!show) return off;
     const { data: s, error: e2 } = await sb.from("workspace_shoots").select("status").eq("workspace", slug).in("status", ["sent", "received", "labeled", "cutting"]);
     if (e2) { if (notSetUp(e2)) return off; throw e2; }
     const n = (list, st) => (list || []).filter((x) => x.status === st).length;
-    return { ready: true, on: req.ws.studio_on === true, review: n(r, "review"), approved: n(r, "approved"), cleared: n(r, "cleared"), changes: n(r, "changes"), sent: n(s, "sent"), shoots: (s || []).length };
+    // What waits on the person asking: Kyron's yes can come first.
+    const yours = isOwner(req) ? n(r, "approved") + (r || []).filter((x) => x.status === "review" && !x.cleared_at).length : W.canAct(req.wsRole) ? n(r, "review") : 0;
+    return { ready: true, on: req.ws.studio_on === true, yours, review: n(r, "review"), approved: n(r, "approved"), cleared: n(r, "cleared"), changes: n(r, "changes"), sent: n(s, "sent"), shoots: (s || []).length };
   }
   return { overview };
 };
