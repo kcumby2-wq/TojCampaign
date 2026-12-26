@@ -1,5 +1,5 @@
-// Migration 051 in a real Postgres: the Agents room's table, its checks, and
-// the route reading it. Made-up agents only.
+// Migrations 051 and 062 in a real Postgres: the Agents room's table, its
+// checks, the count of failures in a row, and the route reading it. Made-up agents only.
 //
 // Needs a throwaway Postgres: TEST_DATABASE_URL=postgres://… node --test tests/
 // Works in its own schema (gfs_cos_agents_test), which it DROPS and recreates.
@@ -26,7 +26,8 @@ const { setSupabase } = require("../utils/supabase");
 
 let pool, server, base;
 const q = async (sql, params) => (await pool.query(sql, params)).rows;
-const apply = async () => pool.query(fs.readFileSync(path.join(__dirname, "..", "db", "migrations", "051_cos_agents.sql"), "utf8").replace(/public\./g, `${S}.`));
+const FILES = ["051_cos_agents.sql", "061_studio_slate.sql", "062_studio_picks.sql"];
+const apply = async () => { for (const f of FILES) await pool.query(fs.readFileSync(path.join(__dirname, "..", "db", "migrations", f), "utf8").replace(/public\./g, `${S}.`)); };
 async function refused(sql, params, pattern) {
   try { await q(sql, params); } catch (e) {
     assert.match(e.message + " " + (e.constraint || ""), pattern, `expected ${pattern}, got: ${e.message}`);
@@ -36,7 +37,7 @@ async function refused(sql, params, pattern) {
 }
 
 before(async () => {
-  pool = await makeSchema(URL_, S, ["051_cos_agents.sql"]);
+  pool = await makeSchema(URL_, S, FILES);
   await apply(); // safe to run twice
   setSupabase(pgSupabase(pool, S));
   const app = express();
@@ -77,7 +78,24 @@ test("the sync's upsert, then the route reads it with the failed run first", asy
   const r = await (await fetch(base + "/api/cos-agents", { headers: { Cookie: cookie } })).json();
   assert.equal(r.set_up, true);
   assert.equal(r.agents[0].name, "Night shift");
-  assert.equal(r.agents[0].health, "failed");
+  assert.equal(r.agents[0].health, "retry", "one failure, and it runs again tomorrow");
   assert.equal(r.agents.length, 6);
   assert.equal(r.stale, false);
+});
+
+test("failures in a row are counted once each, however often the list is refreshed", async () => {
+  const sync = (status, hoursAgo) => q(`insert into ${S}.cos_agents (id, kind, name, state, last_status, last_run_at) values ('trig_countfails1', 'scheduled', 'Counter', 'on', $1, date_trunc('hour', now()) - $2 * interval '1 hour')
+    on conflict (id) do update set last_status = excluded.last_status, last_run_at = excluded.last_run_at returning fails`, [status, hoursAgo]).then((r) => r[0].fails);
+  assert.equal(await sync("ok", 90), 0);
+  assert.equal(await sync("failed", 72), 1);
+  assert.equal(await sync("failed", 72), 1, "the same run, seen again");
+  assert.equal(await sync("failed", 71.98), 1, "the same run, its time rounded");
+  assert.equal(await sync("running", 48), 1);
+  assert.equal(await sync("failed", 48), 2);
+  assert.equal(await sync("failed", 24), 3);
+  assert.equal(await sync("ok", 1), 0);
+  await q(`update ${S}.cos_agents set last_status = 'failed', last_run_at = now() where id = 'trig_countfails1'`);
+  await q(`update ${S}.cos_agents set name = 'Renamed', fails = 0 where id = 'trig_countfails1'`);
+  assert.equal(await sync("ok", 0), 0);
+  await refused(`update ${S}.cos_agents set fails = -1 where id = 'trig_abcdefgh12'`, [], /cos_agents_fails_check/);
 });

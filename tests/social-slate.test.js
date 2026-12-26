@@ -197,6 +197,62 @@ test("his settings are his: an agent brings the old ones over once, then only re
   assert.equal((await kyron("PUT", "/posting", { ...posting, windows: ["18:30", "12:15"] })).data.posting.windows[0], "12:15");
 });
 
+test("how much comes to him is his to set, and saving the lanes keeps it", async () => {
+  assert.equal((await kyron("PUT", "/quota", { ...quota, picks: 13 })).data.error, "invalid_dial");
+  assert.equal((await kyron("PUT", "/quota", { ...quota, keep_days: 3 })).data.error, "invalid_dial");
+  assert.deepEqual((await kyron("PUT", "/quota", { ...quota, picks: 4, slides_full: 0 })).data.quota, { lanes: quota, total: 10, picks: 4, keep_days: 21, slides_full: 0 });
+  assert.equal((await kyron("PUT", "/quota", { ...quota, TOJ: 3 })).data.quota.picks, 4);
+  assert.equal((await agent("GET", "")).data.quota.slides_full, 0, "the agents read it with the lanes");
+});
+
+// ── The day's picks ─────────────────────────────────────────────────────
+test("the creative read sets the order and nothing else", async () => {
+  await add(piece(), piece({ id: "2030-01-02-02", title: "Hold the shot", hook: "Hold it", lane: "Pylon", taste: 88, taste_why: "Says one thing well" }));
+  assert.deepEqual([row("2030-01-02-02").taste, row().taste == null], [88, true]);
+  assert.equal((await agent("POST", "/taste", { reads: [] })).data.error, "send_1_to_400");
+  assert.deepEqual((await agent("POST", "/taste", { reads: [{ id: "2030-01-02-01", taste: 91, taste_why: "x".repeat(300) }, { id: "2030-01-02-02", taste: 140 }, { id: "nope", taste: 5 }, null] })).data, { read: 1, left: 3 });
+  assert.deepEqual([row().taste, row().taste_why.length, row().status, row("2030-01-02-02").taste], [91, 200, "review", 88]);
+  const d = (await kyron("GET", "")).data;
+  assert.equal(d.pieces.find((p) => p.id === "2030-01-02-02").taste_why, "Says one thing well");
+  assert.deepEqual([d.line.steps.length, d.learned, d.today.dials.picks], [10, [], 6]);
+  await kyron("POST", "/pieces/2030-01-02-01/answer", { answer: "yes" });
+  assert.equal((await agent("POST", "/taste", { reads: [{ id: "2030-01-02-01", taste: 10 }] })).data.read, 0, "not once he has answered");
+  assert.equal(row().status, "approved");
+  assert.equal((await kyron("POST", "/taste", { reads: [] })).status, 404, "there's no such call on his side");
+});
+
+test("one yes covers the pieces he ticked, each with his name on it, and undo takes them all back", async () => {
+  await add(piece(), piece({ id: "2030-01-02-02", title: "Two" }), piece({ id: "2030-01-02-03", title: "Three", check: "fix", check_notes: "Old date." }), piece({ id: "2030-01-02-04", title: "Four" }));
+  await kyron("POST", "/pieces/2030-01-02-04/answer", { answer: "no" });
+  for (const [body, e] of [[{ answer: "no", ids: ["2030-01-02-01"] }, "invalid_answer"], [{ answer: "yes" }, "pick_pieces"], [{ answer: "yes", ids: ["../x"] }, "pick_pieces"], [{ answer: "yes", ids: [...Array(13)].map((_, i) => "2030-01-02-" + (10 + i)) }, "pick_pieces"]]) assert.equal((await kyron("POST", "/answers", body)).data.error, e);
+  const r = await kyron("POST", "/answers", { answer: "yes", ids: ["2030-01-02-01", "2030-01-02-02", "2030-01-02-03", "2030-01-02-04", "2030-01-02-09"] });
+  assert.deepEqual(r.data.pieces.map((p) => [p.id, p.status]), [["2030-01-02-01", "approved"], ["2030-01-02-02", "approved"]]);
+  assert.deepEqual(r.data.left, [{ id: "2030-01-02-03", error: "has_fix_note" }, { id: "2030-01-02-04", error: "changed_meanwhile" }, { id: "2030-01-02-09", error: "not_found" }]);
+  for (const id of ["2030-01-02-01", "2030-01-02-02"]) assert.deepEqual([row(id).answered_by, !!row(id).yes_at], [KYRON, true]);
+  assert.deepEqual([row("2030-01-02-03").status, row("2030-01-02-04").status], ["review", "rejected"], "a fix note still takes its own second yes, and a no stays a no");
+  await kyron("POST", "/answers", { answer: "undo", ids: ["2030-01-02-01", "2030-01-02-02"] });
+  assert.deepEqual([row().status, row().yes_at, row().answered_at], ["review", null, null]);
+  assert.equal((await call("POST", "/api/slate/answers", { answer: "yes", ids: ["2030-01-02-01"] }, await as(LEAD))).status, 403);
+  assert.equal((await call("POST", "/api/slate/answers", { answer: "yes", ids: ["2030-01-02-01"] }, { "x-slate-slip": SLIP })).status, 401, "an agent's slip can't say yes");
+});
+
+test("the line moves with an answer", async () => {
+  await add();
+  const yes = async () => (await kyron("GET", "/line")).data.line.steps.find((s) => s.id === "yes").n;
+  assert.equal(await yes(), 0);
+  await kyron("POST", "/pieces/2030-01-02-01/answer", { answer: "yes" });
+  assert.equal(await yes(), 1);
+  assert.equal((await call("GET", "/api/slate/line", undefined, await as(LEAD))).status, 403);
+});
+
+test("the contact sheet never ticks a piece for him, and shows every slide", () => {
+  const js = fs.readFileSync(path.join(__dirname, "../public/admin/slate.js"), "utf8");
+  assert.match(js, /tick\.checked = !!ticks\[p\.id\]/);
+  assert.equal((js.match(/ticks\[p\.id\] = 1/g) || []).length, 2, "only by his tick, or by Tick all");
+  assert.match(js, /Only what you ticked goes ahead\./);
+  assert.match(js, /p\.media\.forEach\(function \(m, i\) \{ var x = el\(m\.t === "video"/);
+});
+
 // ── Consent ─────────────────────────────────────────────────────────────
 test("only Kyron marks consent: his old marks come over, and an agent's never do", async () => {
   const clips = [{ id: "a", name: "C1.MP4", folder: "Session 1", lane: "Sky's the Limit", consent: "cleared", marked_by: "Kyron", marked_at: 1798000000000 }, { id: "b", name: "C2.MP4", folder: "Session 1", consent: "cleared", marked_by: "Librarian" }, { id: "c", name: "C3.MP4", consent: "cleared" }, { id: "", name: "x" }];
@@ -209,7 +265,7 @@ test("only Kyron marks consent: his old marks come over, and an agent's never do
   // The librarian sends the clip again: the Studio's mark stands.
   await agent("POST", "/clips", { clips: [{ ...clips[1], consent: "not_cleared", marked_by: "Kyron", folder: "Moved" }] });
   assert.deepEqual([db.tables.slate_clips[1].consent, db.tables.slate_clips[1].folder], ["no_athletes", "Moved"]);
-  assert.deepEqual((await kyron("GET", "")).data.clips, { total: 3, unknown: 1 });
+  assert.deepEqual((await kyron("GET", "")).data.clips, { total: 3, unknown: 1, folders: 1, marked_today: 1 });
 });
 
 // ── The page ────────────────────────────────────────────────────────────

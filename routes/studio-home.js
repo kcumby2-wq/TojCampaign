@@ -3,7 +3,7 @@
 // runs on one clock. Staff only, read only; the slate's pieces come from
 // /api/slate.
 //
-//   GET /api/studio-home
+//   GET /api/studio-home      to_rate is what is left of today's picks (utils/studio-pick.js)
 
 "use strict";
 
@@ -12,11 +12,12 @@ const { requireStaff } = require("../utils/staff");
 const { getSupabase } = require("../utils/supabase");
 const A = require("../utils/cos-agents");
 const DAY = require("../utils/studio-day");
+const slateRoutes = require("./studio-slate");
 
 const router = express.Router();
 router.use(requireStaff);
 
-const AGENT_COLS = "id,kind,name,area,schedule,job,alone,asks,never,state,notifies,last_run_at,last_status,next_run_at,open_href,synced_at";
+const AGENT_COLS = "id,kind,name,area,schedule,job,alone,asks,never,state,notifies,last_run_at,last_status,next_run_at,open_href,synced_at,fails";
 const missing = (e) => !!e && (e.code === "42P01" || e.code === "PGRST205" || /does not exist|Could not find the table|schema cache/i.test(String(e.message || "")));
 // One part that can't be read never takes the page down: it comes back empty
 // and is named in `unread`, so the page can say so.
@@ -39,7 +40,7 @@ async function home(req, res) {
   const sb = getSupabase();
   if (!sb) return res.status(503).json({ error: "supabase_unavailable" });
   const now = new Date(), today = DAY.eastern(now.getTime()).ymd, unread = [];
-  const [agents, spaces, films, asks, slate, posts, made, waiting] = await Promise.all([
+  const [agents, spaces, films, asks, slate, posts, made, picks, decisions] = await Promise.all([
     read("agents", unread, () => sb.from("cos_agents").select(AGENT_COLS).limit(500)),
     read("rooms", unread, () => sb.from("workspaces").select("slug,name,kind,studio_on").eq("status", "active").order("name")),
     read("films", unread, () => sb.from("workspace_reviews").select("id,workspace,title,status,cleared_at,created_at").in("status", ["review", "approved"]).order("created_at", { ascending: false }).limit(1000)),
@@ -47,7 +48,8 @@ async function home(req, res) {
     read("slate", unread, () => sb.from("slate_settings").select("key,value").limit(20)),
     read("posts", unread, () => sb.from("slate_pieces").select("id,title,lane,status,publish_at,posted_at").in("status", ["scheduled", "posted"]).limit(1000)),
     read("made", unread, () => sb.from("slate_pieces").select("id,made_at").eq("day", today).limit(200)),
-    read("waiting", unread, () => sb.from("slate_pieces").select("id").eq("status", "review").limit(1000)),
+    read("waiting", unread, async () => ({ data: [await slateRoutes.today(sb)] })),
+    read("decisions", unread, () => sb.from("cos_queue").select("ask").eq("status", "waiting").limit(500)),
   ]);
   const set = Object.fromEntries(slate.map((r) => [r.key, r.value || {}]));
   // What the Studio saw for itself today, ahead of the next check of the list.
@@ -64,7 +66,7 @@ async function home(req, res) {
     now: now.toISOString(), today, tz: DAY.TZ, unread,
     rooms: spaces.map(room).sort((a, b) => b.films + b.requests - (a.films + a.requests) || a.name.localeCompare(b.name)),
     agents: list.agents.map((a) => ({ ...a, track: DAY.trackOf(a) })), counts: list.counts, needs_you: list.needs_you, synced_at: list.synced_at, stale: list.stale,
-    tracks: DAY.TRACKS, runs: DAY.runs(agents, now, seen), made_today: made.length, to_rate: waiting.length,
+    tracks: DAY.TRACKS, runs: DAY.runs(agents, now, seen), made_today: made.length, to_rate: picks.length ? picks[0].left : 0, decisions: decisions.length,
     posts: posts.map((p) => ({ id: p.id, title: p.title, lane: p.lane, posted: p.status === "posted", at: p.status === "posted" ? p.posted_at : p.publish_at })).filter((p) => p.at && DAY.eastern(Date.parse(p.at)).ymd === today).map((p) => ({ ...p, minutes: DAY.eastern(Date.parse(p.at)).minutes })),
     windows: (set.posting && Array.isArray(set.posting.windows) ? set.posting.windows : []).filter((w) => /^\d{2}:\d{2}$/.test(w)),
   });

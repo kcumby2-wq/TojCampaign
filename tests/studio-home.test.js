@@ -80,7 +80,8 @@ const tables = () => ({
   cos_agents: [{ id: "trig_a", kind: "scheduled", state: "on", name: "Slate run A", area: "Content", schedule: "Daily 4:47 AM", last_status: "failed", last_run_at: new Date().toISOString(), synced_at: new Date().toISOString() }],
   workspaces: [{ slug: "a-club", name: "A Club", kind: "client", status: "active", studio_on: true }, { slug: "b-club", name: "B Club", kind: "client", status: "active", studio_on: false }, { slug: "old", name: "Old", status: "archived" }],
   workspace_reviews: [film("1", "b-club"), film("2", "b-club"), film("3", "b-club", { cleared_at: "2026-12-25T00:00:00Z" }), film("4", "a-club", { status: "posted" }), film("5", "b-club", { status: "approved", cleared_at: "2026-12-25T00:00:00Z" })],
-  workspace_requests: [{ workspace: "a-club", status: "open" }], slate_settings: [], slate_pieces: [{ id: "p1", status: "review" }, { id: "p2", status: "rejected" }],
+  workspace_requests: [{ workspace: "a-club", status: "open" }], slate_settings: [], cos_queue: [{ ask: "ASK-1", status: "waiting" }, { ask: "ASK-2", status: "done" }],
+  slate_pieces: [{ id: "p1", day: "2099-01-01", lane: "TOJ", title: "One", status: "review", check_state: "pass", media: [{ t: "image" }] }, { id: "p2", day: "2099-01-01", lane: "TOJ", title: "Two", status: "review", check_state: "fix", media: [{ t: "image" }] }, { id: "p3", day: "2099-01-01", lane: "TOJ", status: "rejected" }],
 });
 
 test("only staff can read it", async () => {
@@ -94,7 +95,7 @@ test("rooms with something waiting come first, and the counts match", async () =
   const { status, data } = await get(await as("kyron@toj.test", "admin"));
   assert.equal(status, 200);
   assert.deepEqual(data.rooms.map((r) => [r.slug, r.films, r.requests]), [["b-club", 3, 0], ["a-club", 0, 1]], "his yes on film 3 is in, so it waits on the client; film 5 has both, so it waits on him to post");
-  assert.deepEqual([data.to_rate, data.needs_you, data.unread], [1, 1, []]);
+  assert.deepEqual([data.to_rate, data.decisions, data.needs_you, data.unread], [1, 1, 1, []], "to rate is today's picks, not everything waiting");
   assert.deepEqual(data.tracks.map((t) => t.name), ["Footage", "Make", "Check", "Bring to you", "Post"]);
 });
 
