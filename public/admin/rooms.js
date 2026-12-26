@@ -27,6 +27,7 @@
     { id: "work", name: "Work", pages: [
       ["Bookings", "/app/#bookings"],
       ["Events", "/app/#events"],
+      ["Slate", "/admin/slate.html"],
       ["Studio films", "/app/#films"],
       ["Operating Systems builds", "/app/#os"]
     ] },

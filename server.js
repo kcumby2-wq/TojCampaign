@@ -253,6 +253,9 @@ app.use("/api/cos-queue", require("./routes/cos-queue"));
 // Campaign workspaces: each person sees only their own campaign's workspace;
 // Kyron sees every one (routes/workspaces.js, migration 052).
 app.use("/api/workspaces", require("./routes/workspaces"));
+// The Studio's Slate: the day's social pieces, on a page only Kyron opens;
+// its agents come in with a one-hour slip (routes/studio-slate.js, 061).
+app.use("/api/slate", require("./routes/studio-slate"));
 // The Agents room: every agent, its rules and its last run (migration 051).
 app.use("/api/cos-agents", require("./routes/cos-agents"));
 

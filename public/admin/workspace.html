@@ -169,6 +169,7 @@
     <div class="tools">
       <label class="sr" for="ws-pick">Workspace</label>
       <select id="ws-pick" hidden></select>
+      <a class="btn small" id="to-slate" href="/admin/slate.html" hidden>Slate</a>
       <a class="btn small" id="to-admin" href="/admin/command-center.html" hidden>Command Center</a>
       <button class="btn small" type="button" id="sign-out">Sign out</button>
     </div>
@@ -297,6 +298,7 @@
       if (r.data.owner) { var o = el("option", null, "＋ New workspace…"); o.value = "__new"; pick.appendChild(o); }
       pick.hidden = list.length < 2 && !r.data.owner;
       document.getElementById("to-admin").hidden = !r.data.owner;
+      document.getElementById("to-slate").hidden = !r.data.owner;
       var want = decodeURIComponent((location.hash || "").slice(1));
       var ws = list.find(function (w) { return w.slug === want; }) || list[0];
       if (!ws) return newWorkspace();
@@ -581,11 +583,22 @@
     api("GET", "/" + S.ws.slug + path).then(function (r) { if (S.tab !== tab) return; m.textContent = ""; if (r.status !== 200) return banner(say(r), "bad"); studioNote(m); draw(r.data); });
   }
 
+  // The room's daily social pieces wait on the Slate, which only Kyron opens.
+  function slateLine(m) {
+    var slug = S.ws.slug, spot = el("p", "sub"); spot.style.marginTop = "18px"; m.appendChild(spot);
+    fetch("/api/slate", { credentials: "same-origin" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      if (!d || S.ws.slug !== slug) return;
+      var lanes = d.lanes.filter(function (l) { return d.rooms[l] === slug; }), n = d.pieces.filter(function (p) { return p.status === "review" && lanes.indexOf(p.lane) >= 0; }).length;
+      if (!n) return;
+      var a = el("a", null, (n === 1 ? "1 social piece" : n + " social pieces") + " for this room to rate on the Slate"); a.href = "/admin/slate.html" + (lanes.length === 1 ? "?lane=" + encodeURIComponent(lanes[0]) : ""); spot.appendChild(a);
+    }).catch(function () {});
+  }
   // Review: one film at a time on its own timeline (review-desk.js).
   function review(m) {
     load(m, "/reviews", "review", function (d) {
       var all = d.reviews || [];
       ReviewDesk.draw(m, d, { slug: S.ws.slug, owner: owner(), demo: DEMO, api: function (method, path, body) { return api(method, path, body); }, el: el, fmt: fmt, banner: banner, say: sayWords, outLink: outLink, twoTaps: twoTaps, refresh: function () { refreshThen("review"); } });
+      if (d.owner && !DEMO) slateLine(m);
       if (d.owner) { var add = addVideo(all, d.max_mb); add.style.marginTop = "18px"; m.appendChild(add); }
       var old = all.filter(function (x) { return x.status === "replaced" || x.status === "removed"; });
       if (old.length) { var o = el("details", "panel"); o.style.marginTop = "18px"; o.appendChild(el("summary", "sub", "Older versions and taken down (" + old.length + ")")); old.forEach(function (x) { var i = el("article", "item"); i.appendChild(el("h3", null, x.title + " · v" + x.version)); i.appendChild(el("p", "sub", x.status_label)); i.appendChild(noteList(x.notes)); o.appendChild(i); }); m.appendChild(o); }
