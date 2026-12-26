@@ -33,8 +33,8 @@ async function refused(sql, params, pattern) {
 }
 
 before(async () => {
-  pool = await makeSchema(URL_, S, ["061_studio_slate.sql"]);
-  await pool.query(file("061_studio_slate.sql")); // safe to run twice
+  pool = await makeSchema(URL_, S, ["051_cos_agents.sql", "061_studio_slate.sql", "062_studio_picks.sql"]);
+  for (const f of ["061_studio_slate.sql", "062_studio_picks.sql"]) await pool.query(file(f)); // safe to run twice
 });
 after(async () => {
   if (pool) await pool.end();
@@ -55,6 +55,12 @@ test("a piece has a plain id, a real lane and a sane size", async () => {
   await refused(`insert into slate_pieces (id, day, lane, title, caption) values ('p-2', now(), 'TOJ', 'x', repeat('x', 2201))`, [], /slate_pieces_caption/);
   await add("p-3", { replaces: "p-1" });
   await refused(`insert into slate_pieces (id, day, lane, title, replaces) values ('p-4', now(), 'TOJ', 'x', 'nope')`, [], /slate_pieces_replaces/);
+});
+test("a creative read is 0 to 100 with a short reason, and changes no answer", async () => {
+  await add("p-5", { taste: 0, taste_why: "x".repeat(200) });
+  for (const t of [-1, 101]) await refused(`update slate_pieces set taste = $1 where id = 'p-5'`, [t], /slate_pieces_taste_check/);
+  await refused(`update slate_pieces set taste_why = repeat('x', 201) where id = 'p-5'`, [], /slate_pieces_taste_why_check/);
+  assert.deepEqual((await q(`select status, yes_at from slate_pieces where id = 'p-5'`))[0], { status: "review", yes_at: null });
 });
 test("a consent mark says who made it", async () => {
   await q(`insert into slate_clips (id, name) values ('a', 'C1.MP4')`);

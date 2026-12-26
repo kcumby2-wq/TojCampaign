@@ -19,6 +19,19 @@ const NOW = new Date("2026-12-12T15:00:00Z");
 const hrs = (n) => new Date(NOW.getTime() + n * 3600e3).toISOString();
 const sched = (id, x = {}) => ({ id, kind: "scheduled", name: "Agent " + id, state: "on", last_status: "ok", last_run_at: hrs(-10), next_run_at: hrs(14), synced_at: hrs(-8), ...x });
 
+test("one failure that runs again soon asks for nobody; two in a row, or no next run in sight, do", () => {
+  const soon = new Date(NOW.getTime() + 864e5).toISOString(), far = new Date(NOW.getTime() + 20 * 864e5).toISOString(), gone = new Date(NOW.getTime() - 11 * 36e5).toISOString();
+  const f = (x) => A.health(sched("trig_cccccccc1", { last_status: "failed", fails: 1, next_run_at: soon, ...x }), NOW);
+  assert.equal(f({}), "retry");
+  assert.equal(f({ fails: 2 }), "failed");
+  assert.equal(f({ next_run_at: far }), "failed", "three weeks is too long to wait and see");
+  assert.equal(f({ next_run_at: null }), "failed");
+  assert.equal(f({ next_run_at: gone }), "failed", "it missed the run that would have fixed it");
+  assert.equal(f({ fails: undefined }), "failed", "an uncounted failure is shown, not hidden");
+  const v = A.view([sched("trig_cccccccc1", { last_status: "failed", fails: 1, next_run_at: soon })], NOW);
+  assert.deepEqual([v.needs_you, v.counts.retry], [0, 1]);
+});
+
 test("health: failed, late, not yet run, fine, paused, deleted, console", () => {
   assert.equal(A.health(sched("trig_aaaaaaaa1", { last_status: "failed" }), NOW), "failed");
   assert.equal(A.health(sched("trig_aaaaaaaa2", { next_run_at: hrs(-3), synced_at: hrs(0) }), NOW), "late");

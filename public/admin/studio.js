@@ -1,7 +1,8 @@
 // The TOJ Studio page (agents.html): one place for the Creative Studio, the
 // Slate and the agents.
 //
-//   #now       the next piece to rate, what waits in the rooms, and the day
+//   #now       Kyron's part of the day, what waits in the rooms, and the line:
+//              the ten steps from footage to a post, or today's runs
 //   #rate      the Slate (slate.js); also #posting #held #consent #settings
 //   #rooms     every client room
 //   #agents    every agent, and running one by hand; #agents/<id> opens one
@@ -11,7 +12,7 @@
 (function () {
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
-  var view = $("view"), H = null, V = "", picked = "", track = "studio", af = "", aq = "", loadedAt = 0, poll = 0;
+  var view = $("view"), H = null, V = "", picked = "", track = "line", af = "", aq = "", loadedAt = 0, poll = 0;
   var RATE = ["rate", "posting", "held", "consent", "settings"], TITLES = { now: "TOJ Studio", rooms: "Rooms | TOJ Studio", agents: "Agents | TOJ Studio" };
   var run = { role: "", task: "", client: "", out: null, busy: false, roles: null };
 
@@ -43,7 +44,7 @@
   // Fresh rooms, agents and runs, without touching what he's typing or rating.
   function refresh() {
     if (document.hidden) return;
-    get("/api/studio-home").then(function (r) { if (r.status !== 200) return; var s = H.slate; H = r.data; H.slate = s; loadedAt = Date.now(); tally(); if (V === "now") { side(); line(); } }).catch(function () {});
+    get("/api/studio-home").then(function (r) { if (r.status !== 200) return; var s = H.slate; H = r.data; H.slate = s; loadedAt = Date.now(); tally(); if (V === "now") { side(); if (track !== "line") line(); } }).catch(function () {});
     // The pieces didn't come the first time (a restart, a dropped connection): ask again.
     if (H.slate) Slate.load().then(function (r) { if (r.status === 200) { H.slate = null; tally(); if (V !== "agents" && V !== "rooms") route(); } }).catch(function () {});
   }
@@ -65,18 +66,18 @@
   }
   function title() { document.title = V === "rate" ? (toRate() || "Nothing") + " to rate | TOJ Studio" : TITLES[V]; }
   window.addEventListener("hashchange", route);
-  Slate.onChange(function () { if (H) { tally(); title(); if (V === "now") lead(); } });
+  Slate.onChange(function (what) { if (!H) return; tally(); title(); if (what === "line" && V === "now" && track === "line") line(); });
   Slate.onMove(function (v) { if (V === "rate") history.replaceState(null, "", location.pathname + location.search + "#" + v); });
 
   // ── Now ───────────────────────────────────────────────────────────────
-  var leadBox, sideBox, lineBox;
+  var sideBox, lineBox;
   function now() {
-    var g = el("div", "now"), d = el("section", "pn"), top = el("div", "pn-top"); leadBox = top; d.appendChild(top); d.setAttribute("aria-label", "Next to rate");
-    var desk = el("div"); d.appendChild(desk); g.appendChild(d); sideBox = el("aside", "now-side"); g.appendChild(sideBox); lineBox = el("section", "pn now-line"); g.appendChild(lineBox); view.appendChild(g);
-    if (H.slate) desk.appendChild(el("p", "big", H.slate)); else Slate.next(desk);
-    lead(); side(); line();
+    var g = el("div", "now"), d = el("section", "pn"), part = el("div"); d.setAttribute("aria-label", "Your part today"); d.appendChild(part); g.appendChild(d); sideBox = el("aside", "now-side"); g.appendChild(sideBox); lineBox = el("section", "pn now-line"); g.appendChild(lineBox); view.appendChild(g);
+    if (H.slate) part.appendChild(el("p", "big", H.slate)); else Slate.part(part, rest);
+    side(); line();
   }
-  function lead() { leadBox.textContent = ""; var n = toRate(); leadBox.appendChild(el("h2", null, n ? "Next to rate" : "Nothing to rate")); if (n > 1) leadBox.appendChild(link("See all " + n, "#rate")); }
+  // What else is open once his part is done.
+  function rest() { return H.rooms.filter(function (r) { return r.films; }).map(function (r) { return { text: "Review films in " + r.name, note: many(r.films, "film", "films"), href: roomLink(r) }; }).concat(H.decisions ? [{ text: "Answer the Action Queue", note: many(H.decisions, "decision", "decisions"), href: "/admin/action-queue.html" }] : []); }
   function waits(r) { return [r.films ? many(r.films, "film", "films") : "", r.requests ? many(r.requests, "request", "requests") : ""].filter(Boolean).join(", "); }
   function roomLink(r) { return "/admin/workspace.html" + (r.films ? "?tab=review" : r.requests ? "?tab=requests" : "") + "#" + encodeURIComponent(r.slug); }
   function side() {
@@ -86,20 +87,41 @@
     H.rooms.forEach(function (r) { var w = el("a", "wt"), h = el("div", "h"); w.href = roomLink(r); h.appendChild(el("span", null, r.name)); h.appendChild(el("b", waits(r) ? "" : "none", waits(r) || "Clear")); w.appendChild(h); if (r.titles.length) w.appendChild(el("p", null, r.titles[0])); a.appendChild(w); });
     sideBox.appendChild(a);
     var b = el("section", "pn"), bad = H.agents.filter(function (x) { return x.health === "failed" || x.health === "late"; }), u = el("div", "pn-top"); u.appendChild(el("h2", null, bad.length ? many(bad.length, "agent needs a look", "agents need a look") : "Agents")); u.appendChild(link("All agents", "#agents")); b.appendChild(u);
-    if (!bad.length) b.appendChild(el("p", "quiet", "Every agent’s last run went fine."));
+    var again = H.counts.retry || 0;
+    if (!bad.length && !again) b.appendChild(el("p", "quiet", "Every agent’s last run went fine."));
     // The Studio's own agents come first: they hold up the work on this page.
-    bad.sort(function (x, y) { return (y.track ? 1 : 0) - (x.track ? 1 : 0); }).slice(0, 4).forEach(function (x) { var w = el("a", "wt"), h = el("div", "h"); w.href = "#agents/" + x.id; h.appendChild(el("span", null, short(x.name))); w.appendChild(h); w.appendChild(el("p", null, x.label + (x.last_run_at ? ", " + when(x.last_run_at) : "") + (x.next_run_at && Date.parse(x.next_run_at) > Date.now() ? ". Runs again " + when(x.next_run_at) : ""))); b.appendChild(w); });
+    bad.sort(function (x, y) { return (y.track ? 1 : 0) - (x.track ? 1 : 0); }).slice(0, 4).forEach(function (x) { var w = el("a", "wt"), h = el("div", "h"); w.href = "#agents/" + x.id; h.appendChild(el("span", null, short(x.name))); w.appendChild(h); w.appendChild(el("p", "ag-say", x.label + (x.last_run_at ? ", " + when(x.last_run_at) : "") + (x.next_run_at && Date.parse(x.next_run_at) > Date.now() ? ". Runs again " + when(x.next_run_at) : ""))); b.appendChild(w); });
+    if (again) b.appendChild(el("p", "quiet", many(again, "agent", "agents") + " failed once and " + (again === 1 ? "runs" : "run") + " again " + (again === 1 ? "by itself" : "by themselves") + ". You only hear about " + (again === 1 ? "it" : "one") + " if it fails twice."));
     sideBox.appendChild(b);
+  }
+
+  // The line: from footage to a post in ten steps, who does each one, and the
+  // one place work is piling up.
+  var GO = { consent: "#consent", yes: "#rate", post: "#posting", pick: "#rate", learn: "#settings" };
+  function modes() {
+    var sg = el("div", "sg"); [["line", "The line"], ["studio", "Studio runs"], ["all", "Every agent"]].forEach(function (k) { var b = btn(k[1], null, function () { track = k[0]; picked = ""; line(); }); b.setAttribute("aria-pressed", track === k[0]); sg.appendChild(b); });
+    sg.setAttribute("role", "group"); sg.setAttribute("aria-label", "Show"); return sg;
+  }
+  function steps(L) {
+    lineBox.textContent = ""; var top = el("div", "pn-top"), key = el("div", "tl-key"), h = el("h2", null, "The line"), ol = el("ol", "ln"), foot = el("div", "ln-foot"), both = L.steps.filter(function (s) { return s.who === "both"; });
+    h.style.cssText = "color:var(--light);margin-right:6px"; key.appendChild(h); [["Agents", ""], ["You", "k-you"]].concat(both.length ? [["Shared", "k-both"]] : []).forEach(function (k) { key.appendChild(el("span", k[1], k[0])); }); top.appendChild(key); top.appendChild(modes()); lineBox.appendChild(top);
+    L.steps.forEach(function (s) {
+      var li = el("li", s.who + (L.stuck && L.stuck.id === s.id ? " stuck" : "")), to = GO[s.id], w = el(to ? "a" : "div"); if (to) w.href = to;
+      w.appendChild(el("h3", null, s.name)); w.appendChild(el("b", null, s.n.toLocaleString("en-US"))); w.appendChild(el("p", null, s.say)); if (li.classList.contains("stuck")) w.appendChild(el("em", null, "Piling up here")); li.appendChild(w); ol.appendChild(li);
+    });
+    lineBox.appendChild(ol); var more = Slate.learned();
+    foot.appendChild(el("p", null, L.alone + " of " + L.of + " steps run without you" + (both.length ? ". You share posting until every lane has an account" : "") + "."));
+    if (L.stuck) foot.appendChild(el("p", "fix", L.stuck.say)); if (more.length) foot.appendChild(el("p", null, "What your answers say so far: yes to " + more.slice(0, 3).map(function (x) { return x.yes + " of " + x.of + " " + x.what; }).join(", ") + ".")); lineBox.appendChild(foot);
   }
 
   // The day: every run on one clock, gold where it is now.
   var SAYS = { next: "Still to come today.", ok: "Ran today and went fine.", failed: "Ran today and failed.", running: "Running now.", waiting: "Its time has passed. Its report comes in at the next check: 2:47 AM, 10:47 AM or 4:47 PM.", missed: "It was due and hadn’t run when the list was last checked." };
   function line() {
+    if (track === "line") { var L = H.slate ? null : Slate.line(); if (L) return steps(L); track = "studio"; }
     var keep = lineBox.querySelector(".tl") ? lineBox.querySelector(".tl").scrollLeft : null; lineBox.textContent = "";
-    var top = el("div", "pn-top"), left = el("div", "tl-key"), sg = el("div", "sg"); left.appendChild(el("h2", null, "Today, Eastern time")); left.firstChild.style.cssText = "color:var(--light);margin-right:6px";
+    var top = el("div", "pn-top"), left = el("div", "tl-key"); left.appendChild(el("h2", null, "Today, Eastern time")); left.firstChild.style.cssText = "color:var(--light);margin-right:6px";
     [["Ran", ""], ["Report due", "k-wait"], ["To come", "k-next"], ["Needs a look", "k-fix"]].forEach(function (k) { left.appendChild(el("span", k[1], k[0])); });
-    [["studio", "The Studio"], ["all", "Every agent"]].forEach(function (k) { var b = btn(k[1], null, function () { track = k[0]; picked = ""; line(); }); b.setAttribute("aria-pressed", track === k[0]); sg.appendChild(b); }); sg.setAttribute("role", "group"); sg.setAttribute("aria-label", "Show");
-    top.appendChild(left); top.appendChild(sg); lineBox.appendChild(top);
+    top.appendChild(left); top.appendChild(modes()); lineBox.appendChild(top);
     var box = el("div", "tl"), g = el("div", "tl-in"), nm = el("div", "nm hd"), hr = el("div", "hr"); box.tabIndex = 0; box.setAttribute("role", "group"); box.setAttribute("aria-label", "Today’s runs");
     g.appendChild(nm); for (var h = 0; h < 24; h += 3) { var s = el("span", null, (h % 12 || 12) + (h < 12 ? " AM" : " PM")); s.style.left = h / 24 * 100 + "%"; hr.appendChild(s); } g.appendChild(hr); box.appendChild(g); lineBox.appendChild(box);
     var wide = Math.max(980, lineBox.clientWidth - 40) - 112, rows = track === "studio" ? H.tracks.map(function (t) { return { id: t.id, name: t.name, runs: H.runs.filter(function (r) { return r.track === t.id; }) }; }) : areas();
@@ -213,7 +235,7 @@
   // ── Find anything ─────────────────────────────────────────────────────
   var pal = $("pal"), inp = $("pal-in"), ul = $("pal-list"), hits = [], at = 0;
   function everything() {
-    var go = function (h) { return function () { if (location.hash === h) route(); else location.hash = h; }; }, l = [["Now", "Page", go("#now")], ["Rate the pieces", many(toRate(), "waiting", "waiting"), go("#rate")], ["Posting", "Page", go("#posting")], ["Mark consent", many(Slate.count("consent"), "clip not marked", "clips not marked"), go("#consent")], ["How many a day, and posting times", "Settings", go("#settings")], ["Held back", "Page", go("#held")], ["Rooms", "Page", go("#rooms")], ["Agents", "Page", go("#agents")], ["Run an agent by hand", "Agents", go("#agents")]];
+    var go = function (h) { return function () { if (location.hash === h) route(); else location.hash = h; }; }, l = [["Now", "Page", go("#now")], ["Contact sheet", "Today’s picks, all at once", function () { Slate.sheet(); go("#now")(); }], ["Rate the pieces", toRate() + " today", go("#rate")], ["Posting", "Page", go("#posting")], ["Mark consent", many(Slate.count("consent"), "clip not marked", "clips not marked"), go("#consent")], ["How many a day, and posting times", "Settings", go("#settings")], ["Held back", "Page", go("#held")], ["Rooms", "Page", go("#rooms")], ["Agents", "Page", go("#agents")], ["Run an agent by hand", "Agents", go("#agents")]];
     H.rooms.forEach(function (r) { l.push([r.name + " room", waits(r) || "Clear", function () { location.href = roomLink(r); }]); });
     Slate.lanes().forEach(function (x) { l.push(["Rate " + x.name, x.waiting + " waiting", function () { location.href = "/admin/agents.html?lane=" + encodeURIComponent(x.name) + "#rate"; }]); });
     H.agents.filter(function (a) { return a.kind === "scheduled"; }).forEach(function (a) { l.push([a.name, a.label, go("#agents/" + a.id)]); });

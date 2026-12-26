@@ -2,13 +2,13 @@
 
 One address for the whole creative side: `/admin/agents.html`. It holds what waits on Kyron, the Slate, the client rooms, and every agent. It opens for staff only.
 
-Code: `public/admin/studio.js` (the page), `studio-bar.js` (the bar on top), `slate.js` (the Slate's part), `routes/studio-home.js` and `utils/studio-day.js` (the day). Tests: `tests/studio-home.test.js`, `tests/social-slate.test.js`.
+Code: `public/admin/studio.js` (the page), `studio-bar.js` (the bar on top), `slate.js` (the Slate's part), `routes/studio-home.js` and `utils/studio-day.js` (the day), `utils/studio-pick.js` and `utils/studio-line.js` (the day's picks and the line, see `studio-picks.md`). Tests: `tests/studio-home.test.js`, `tests/social-slate.test.js`, `tests/studio-pick.test.js`.
 
 ## The views
 
 | Address | What it holds |
 |---|---|
-| `#now` | The next piece to answer, rooms with something waiting, agents that need a look, and today as a timeline. |
+| `#now` | Kyron's part of the day: today's picks, one at a time or on one contact sheet, then one folder of footage to mark. Beside it, rooms with something waiting and agents that need a look. Below it, the line, or today's runs as a timeline. |
 | `#rate`, `#posting`, `#held`, `#consent`, `#settings` | The Slate. See `studio-slate.md`. |
 | `#rooms` | Every client room, the ones waiting on Kyron first. |
 | `#agents` | Every agent and how its last run went, and a form to run one by hand. |

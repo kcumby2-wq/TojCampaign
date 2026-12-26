@@ -46,6 +46,7 @@
     var c = d.counts || {};
     var sum = [];
     if (d.needs_you) sum.push(d.needs_you + (d.needs_you === 1 ? " needs you" : " need you"));
+    if (c.retry) sum.push(c.retry + " failed once and will run again");
     sum.push((c.ok || 0) + " running fine");
     if (c.paused) sum.push(c.paused + " paused");
     var lede = '<p class="lede">' + h(sum.join(" · ")) + "</p>";

@@ -2,17 +2,17 @@
 
 The day's social pieces for every lane, rated only by Kyron, inside the Studio: `/admin/agents.html#rate` (see `studio.md`). The old address, `/admin/slate.html`, sends you there. It replaces the review page of the TOJ Daily Slate. Finished films stay in their client room's Review tab; the Slate says how many wait there.
 
-Code: `routes/studio-slate.js` (the API), `utils/studio-slate.js` (the rules), `public/admin/slate.js` and `slate.css` (its part of the Studio page), migration `061_studio_slate.sql`. Tests: `tests/social-slate.test.js`, `tests/social-slate-db.test.js`.
+Code: `routes/studio-slate.js` (the API), `utils/studio-slate.js` (the rules), `public/admin/slate.js` and `slate.css` (its part of the Studio page), migrations `061_studio_slate.sql` and `062_studio_picks.sql`. Tests: `tests/social-slate.test.js`, `tests/social-slate-db.test.js`.
 
 ## What Kyron does there
 
 | Tab | What it holds |
 |---|---|
-| To rate | One piece at a time, newest day first: Yes, Change it, No. The page says where a yes leads before he gives it. A piece with a fix note takes a second yes. Every answer can be undone. |
+| To rate | Today's picks first, then the pool, best first (see `studio-picks.md`). What was set aside has its own filter. One piece at a time: Yes, Change it, No. The page says where a yes leads before he gives it. A piece with a fix note takes a second yes. Every answer can be undone. |
 | Posting | What he posts himself, what's scheduled (with Pull it), what didn't post, what he sent back, and the last 30 days of posts. |
 | Held back | Pieces that can't be made yet, grouped by why. |
 | Consent | The footage index, one folder at a time: the folder with the most unmarked clips comes first, and a mark for a whole folder takes a second press. Only Kyron marks a clip, and agents cut only clips marked Consent on file or No athletes. |
-| Settings | How many a day for each lane, which account posts for which lane, and the posting times. |
+| Settings | How many a day for each lane, how much of it comes to him, which account posts for which lane, and the posting times. |
 
 ## What a yes does
 
@@ -27,6 +27,7 @@ An agent makes a **slip**: 32 random bytes it keeps for the run. It stores only 
 With a slip an agent can:
 
 - add a piece, or change one that's still waiting (`POST /api/slate/agent/pieces`, which answers with a place to put each file)
+- score a waiting piece, the creative read (`POST /api/slate/agent/taste`), which only changes the order it comes to him in
 - say how a post went, once Kyron has said yes
 - keep the footage index current
 - read Kyron's answers, consent marks and settings, and mark them read

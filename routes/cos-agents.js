@@ -17,7 +17,7 @@ const { getSupabase } = require("../utils/supabase");
 const router = express.Router();
 router.use(requireStaff);
 
-const COLS = "id,kind,name,area,schedule,job,alone,asks,never,state,notifies,last_run_at,last_status,next_run_at,open_href,synced_at";
+const COLS = "id,kind,name,area,schedule,job,alone,asks,never,state,notifies,last_run_at,last_status,next_run_at,open_href,synced_at,fails";
 const notSetUp = (e) => !!e && (e.code === "42P01" || e.code === "PGRST205" || /does not exist|Could not find the table|schema cache/i.test(String(e.message || "")));
 const safe = (fn) => (req, res, next) =>
   Promise.resolve().then(() => fn(req, res, next)).catch((e) => {

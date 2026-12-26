@@ -12,6 +12,7 @@
 "use strict";
 
 const W = require("./workspaces");
+const P = require("./studio-pick");
 
 const BUCKET = "slate-media";
 const URL_SECONDS = 3600; // how long a picture's link lasts
@@ -90,6 +91,7 @@ function pieceInput(body) {
       check_state: check, check_notes: longText(b.check_notes, 1000), consent: text(b.consent, 40),
       block: status === "blocked" ? text(b.block, 300) || "Needs a decision" : null, master: text(b.master, 300),
       made_at: when(b.made_at), replaces: b.replaces || null,
+      ...(b.taste === undefined ? {} : tasteInput(b)),
     },
     status, files,
     news: {
@@ -97,6 +99,12 @@ function pieceInput(body) {
       posts: (Array.isArray(b.posts) ? b.posts : []).map((p) => ({ platform: text(obj(p).platform, 40) || "Post", url: httpsUrl(obj(p).url) })).filter((p) => p.url).slice(0, 20),
     },
   };
+}
+// The creative read (migration 062): it sets the order pieces reach him in,
+// and nothing else.
+function tasteInput(v) {
+  const b = obj(v), n = Number(b.taste), ok = b.taste != null && b.taste !== "" && Number.isInteger(n) && n >= 0 && n <= 100;
+  return { taste: ok ? n : null, taste_why: ok ? text(b.taste_why, 200) : null };
 }
 // Where an agent may take a piece from here, or null. Never to an answer.
 function agentMove(from, to) {
@@ -121,15 +129,34 @@ function answerInput(body, row) {
   return { value: { status: ANSWERS[b.answer], note } };
 }
 
+// One yes for the pieces he has in front of him. Each is still his yes on that
+// piece: the ones that can't take a plain yes are left alone and named.
+const SHEET_MAX = 12;
+function sheetInput(v) {
+  const b = obj(v), ids = [...new Set((Array.isArray(b.ids) ? b.ids : []).map(String))];
+  if (!["yes", "undo"].includes(b.answer)) return { error: "invalid_answer" };
+  if (!ids.length || ids.length > SHEET_MAX || !ids.every(idOk)) return { error: "pick_pieces" };
+  return { value: { ids, answer: b.answer } };
+}
+
 // ── Settings ────────────────────────────────────────────────────────────
-function quotaInput(v) {
+// How many a day for each lane, and how much of it comes to him
+// (utils/studio-pick.js). A dial that isn't sent keeps what it was.
+function quotaInput(v, was) {
   const b = obj(v), lanes = {};
   for (const l of LANES) {
     const n = Number(b[l]);
     if (!Number.isInteger(n) || n < 0 || n > QUOTA_MAX) return { error: "invalid_quota" };
     lanes[l] = n;
   }
-  return { value: { lanes, total: LANES.reduce((a, l) => a + lanes[l], 0) } };
+  const dials = P.dials(was);
+  for (const [k, [low, high]] of Object.entries(P.LIMITS)) {
+    if (b[k] === undefined) continue;
+    const n = Number(b[k]);
+    if (!Number.isInteger(n) || n < low || n > high) return { error: "invalid_dial" };
+    dials[k] = n;
+  }
+  return { value: { lanes, total: LANES.reduce((a, l) => a + lanes[l], 0), ...dials } };
 }
 function postingInput(v, accounts) {
   const b = obj(v), known = new Set((accounts || []).map((a) => String(a.id))), lanes = {};
@@ -189,9 +216,9 @@ function viewPiece(r, urls, posting, accounts) {
     id: r.id, day: r.day, n: r.n, lane: r.lane, room: ROOM_OF[r.lane], format: r.format, aspect: r.aspect, title: r.title, hook: r.hook, thumb_text: r.thumb_text,
     caption: r.caption, hashtags: r.hashtags || [], platforms: r.platforms || [], account: r.account, check: r.check_state, check_notes: r.check_notes, consent: r.consent,
     block: r.block, master: r.master, status: r.status, status_label: STATUS[r.status], note: r.note, answered_at: r.answered_at, read_at: r.read_at,
-    publish_at: r.publish_at, accounts: r.accounts || [], schedule_note: r.schedule_note, posted_at: r.posted_at, posts: r.posts || [], replaces: r.replaces,
+    publish_at: r.publish_at, accounts: r.accounts || [], schedule_note: r.schedule_note, posted_at: r.posted_at, posts: r.posts || [], replaces: r.replaces, taste: r.taste == null ? null : r.taste, taste_why: r.taste_why || null,
     media: (r.media || []).map((m) => ({ t: m.t, url: (urls && urls.get(m.k)) || null })), route: route(r, posting, accounts),
   };
 }
 
-module.exports = { BUCKET, URL_SECONDS, LANES, ROOM_OF, QUOTA_MAX, CONSENT, OK_CONSENT, STATUS, ANSWERABLE, QUEUED, idOk, pieceInput, agentMove, answerInput, quotaInput, postingInput, accountsInput, clipInput, consentInput, route, viewPiece };
+module.exports = { BUCKET, URL_SECONDS, LANES, ROOM_OF, QUOTA_MAX, CONSENT, OK_CONSENT, STATUS, ANSWERABLE, QUEUED, SHEET_MAX, idOk, pieceInput, tasteInput, agentMove, answerInput, sheetInput, quotaInput, postingInput, accountsInput, clipInput, consentInput, route, viewPiece };
