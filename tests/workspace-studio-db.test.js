@@ -37,6 +37,7 @@ before(async () => {
   for (const f of ["049_cos_queue_more.sql", "052_workspaces.sql", "053_workspace_rooms.sql", "054_workspace_theme.sql", "055_workspace_reach.sql"]) await pool.query(file(f));
   await q(`insert into workspaces (slug, name) values ('partner', 'Partner Co'), ('other', 'Other Camp')`);
   for (let i = 0; i < 2; i++) await pool.query(file("059_workspace_studio.sql")); // safe to run twice
+  for (let i = 0; i < 2; i++) await pool.query(file("060_review_timeline.sql"));
 });
 after(async () => {
   if (pool) await pool.end();
@@ -87,6 +88,17 @@ test("a shoot isn't cut before consent is checked, and its counts add up", async
   await refused(`update workspace_shoots set consent = 'not_checked' where id = $1`, [s.id], /consent_first/);
   await refused(`insert into workspace_shoots (workspace, name, source_url, releases, minors) values ('partner', 'x', 'http://x', 'not_sure', 'no')`, [], /source_url/);
   await refused(`insert into workspace_shoots (workspace, name, source_url, minors) values ('partner', 'x', 'https://x', 'no')`, [], /releases/);
+});
+
+test("060: Kyron's yes can sit on a video the room hasn't answered, and clears nothing alone; a timeline is a small object", async () => {
+  const v = await video();
+  await q(`update workspace_reviews set cleared_at = now(), cleared_by = 'k@toj.test' where id = $1`, [v.id]);
+  await refused(`update workspace_reviews set status = 'cleared' where id = $1`, [v.id], /two_yeses/);
+  await refused(`update workspace_reviews set status = 'posted' where id = $1`, [v.id], /two_yeses/);
+  await q(`update workspace_reviews set status = 'cleared', room_yes_at = now() where id = $1`, [v.id]);
+  await q(`update workspace_reviews set timeline = '{"seconds": 9, "wave": [1, 2]}' where id = $1`, [v.id]);
+  await refused(`update workspace_reviews set timeline = '[1]' where id = $1`, [v.id], /timeline_shape/);
+  await refused(`update workspace_reviews set timeline = jsonb_build_object('x', repeat('y', 60001)) where id = $1`, [v.id], /timeline_shape/);
 });
 
 test("a note is about one thing in its own room", async () => {

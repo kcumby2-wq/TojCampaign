@@ -4,7 +4,7 @@ Each campaign Kyron runs or supports gets its own corner of the TOJ admin: a **w
 
 - Page: `/admin/workspace.html` (and `/admin/join.html` for invite links)
 - API: `routes/workspaces.js`, rules in `utils/workspaces.js`, the kit agent in `utils/workspace-kit.js`, the Studio tabs in `routes/workspace-studio.js` and `utils/workspace-studio.js`
-- Database: migrations `052_workspaces.sql`, `053_workspace_rooms.sql` (the room: plan board, requests, updates, agents switch) `054_workspace_theme.sql` (the room's look) and `059_workspace_studio.sql` (the Studio tabs)
+- Database: migrations `052_workspaces.sql`, `053_workspace_rooms.sql` (the room: plan board, requests, updates, agents switch) `054_workspace_theme.sql` (the room's look) `059_workspace_studio.sql` and `060_review_timeline.sql` (the Studio tabs)
 
 ## What a workspace has
 
@@ -138,7 +138,9 @@ answer "needs the database update", and sign-in links send nothing.
 Four tabs where a client and Kyron make video work together: **Review**, **Footage drop**, **Creative board** and **Learn**. It is the client's side of the work. The film Studio in the TOJ app (`docs/studio-films.md`) keeps clearance cards, speaker reviews and takedown requests; nothing moves between the two on its own.
 
 - **The switch** (`workspaces.studio_on`). Off for every room until Kyron turns it on in Team & settings. While it's off only he sees the tabs, members get `409 studio_off`, and what he sets up says nothing in the room's history.
-- **Two yeses.** A video is `review` until the room answers. The room's yes makes it `approved`; only then can Kyron clear it; only then can it be marked posted. The database holds the same order. A yes is for that version, and either side can take it back until it's posted. Kyron can record a yes given another way, with a note saying how it came. Nothing here posts anything.
+- **Two yeses.** A video is `review` until the room answers. The room's yes makes it `approved`, Kyron's makes it `cleared`, and only then can it be marked posted. Kyron can say yes first: the video stays `review` with his yes on it (`cleared_at`), still waiting on the room, and the room's yes clears it. The database never lets one through on a single yes. A change or a no takes both back. A yes is for that version, and either side can take it back until it's posted. Kyron can record a yes given another way, with a note saying how it came. Nothing here posts anything.
+- **The desk** (`public/admin/review-desk.js` and `.css`). Every film in a row, what waits on you first, and one film at a time on its timeline: its frames, clips, generated light, sound and the lines said on camera, with notes pinned to the second. The answers are always Yes, Change it and No. A colour means one thing there, whatever the room's accent: gold is right now and waiting for you, green is yes, orange is a change, blue is real footage, paper is generated light.
+- **The timeline** (`workspace_reviews.timeline`, migration 060). `PUT /reviews/:id/timeline`, Kyron only: `seconds`, and any of `clips` and `light` (`{a, b}` in seconds, clips with a `name`), `lines` (`{a, b, text}`), `wave` (up to 600 numbers, 0 to 100), `lufs`, `peak`, `footage` (the share that is real footage). A video added on the page is measured in the browser as it uploads; one without measurements shows a Measure it button to Kyron. Clip names never name an athlete.
 - **Consent.** Whoever adds a video says everyone on screen has consent on file; without that it's refused and its file is deleted. A shoot can't be marked *Being cut* or *Delivered* before its consent is checked, and "not sure" is a fine answer when it's sent.
 - **The files.** Videos sit in the private bucket `room-videos` (MP4) and play through links that last an hour. The limit is `ROOM_VIDEO_MAX_MB` (50 if unset, 200 at most); Supabase's own upload limit for the project applies too. Review copies are enough: the master stays in Dropbox, and its folder is written on the card. Footage never comes through the app: a shoot is a Dropbox or Google Drive link.
 - **Taking one down** deletes the file of that video and of every earlier version, for good. The rows and their history stay. The master and anything already posted have to be taken down where they are. If Storage doesn't confirm the delete, nothing is marked removed.
@@ -153,7 +155,7 @@ Before 059 is applied, the room opens as it did, without these tabs.
 ## Setting one up
 
 0. The rooms address: `toj-rooms.vercel.app` opens the room page (`/` forwards to `/room`) and the invite page (`/join`) on the same Vercel project as www, and tells search engines not to list it. Sign in there to make invite links: they come out as `https://toj-rooms.vercel.app/join#…`. It is a Vercel address, so there is no DNS to set.
-1. Migrations `052_workspaces.sql`, `053_workspace_rooms.sql`, `054_workspace_theme.sql`, `055_workspace_reach.sql`, then `059_workspace_studio.sql`, in Supabase (each safe to run twice).
+1. Migrations `052_workspaces.sql`, `053_workspace_rooms.sql`, `054_workspace_theme.sql`, `055_workspace_reach.sql`, `059_workspace_studio.sql`, then `060_review_timeline.sql`, in Supabase (each safe to run twice).
 2. Kyron opens `/admin/workspace.html` → *＋ New workspace…* (or the Clients room → Campaign workspaces), names it, and picks its feeds on Team & settings.
 3. Team & settings → *Invite someone* → email, name, role → *Make the link*. Kyron sends the link himself.
 4. Share the items that are theirs from the Action Queue page.

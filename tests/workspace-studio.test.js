@@ -130,10 +130,9 @@ test("the room watches through a link that runs out, and sees names, never email
   assert.equal(r.data.reviews[0].notes[0].by, "Kyron");
 });
 
-test("two yeses, in order: the room's, then Kyron's, then posted", async () => {
+test("two yeses: the room's, then Kyron's, then posted", async () => {
   const { id } = (await addVideo()).data.review;
   const lead = await as(LEAD), k = await as(KYRON), v = R + "/reviews/" + id;
-  assert.equal((await call("POST", v + "/clear", {}, k)).data.error, "room_first");
   assert.equal((await call("POST", v + "/posted", {}, k)).data.error, "two_yeses");
   assert.equal((await call("POST", v + "/answer", { answer: "approve" }, await as(VIEW))).status, 403);
   assert.equal((await call("POST", v + "/answer", { answer: "maybe" }, lead)).data.error, "invalid_answer");
@@ -148,6 +147,69 @@ test("two yeses, in order: the room's, then Kyron's, then posted", async () => {
   assert.equal(pushes.length, 1);
   assert.deepEqual(pushes[0].emails, [KYRON]);
   assert.ok(!/Partner|Quiet|partner/.test(JSON.stringify(pushes[0].payload)), "a count, never the room or the video");
+});
+
+test("Kyron's yes can come first: the video still waits on the room, whose yes clears it", async () => {
+  const { id } = (await addVideo()).data.review;
+  const lead = await as(LEAD), k = await as(KYRON), v = R + "/reviews/" + id;
+  const early = (await call("POST", v + "/clear", {}, k)).data.review;
+  assert.deepEqual([early.status, !!early.cleared_at], ["review", true], "one yes clears nothing");
+  assert.equal((await call("POST", v + "/posted", {}, k)).data.error, "two_yeses");
+  assert.equal((await call("POST", v + "/clear", {}, k)).status, 200);
+  assert.equal(db.tables.workspace_studio_notes.filter((n) => n.answer === "clear").length, 1, "said once");
+  // Taken back, the room's yes is the first one again.
+  assert.equal((await call("POST", v + "/clear", { yes: false }, k)).data.review.cleared_at, null);
+  assert.equal((await call("POST", v + "/clear", { yes: false }, k)).data.error, "not_open");
+  assert.equal((await call("POST", v + "/clear", { yes: false }, lead)).status, 403);
+  await call("POST", v + "/clear", {}, k);
+  assert.equal((await call("POST", v + "/answer", { answer: "approve" }, lead)).data.review.status, "cleared");
+  await settle();
+  assert.match(pushes.at(-1).payload.body, /cleared to post/);
+  assert.equal((await call("POST", v + "/posted", {}, k)).data.review.status, "posted");
+});
+
+test("the room's change takes Kyron's early yes with it, and his next yes asks the room again", async () => {
+  const { id } = (await addVideo()).data.review;
+  const lead = await as(LEAD), k = await as(KYRON), v = R + "/reviews/" + id;
+  await call("POST", v + "/clear", {}, k);
+  const c = await call("POST", v + "/answer", { answer: "changes", note: "Hold the catch longer", at_second: 5.6 }, lead);
+  assert.deepEqual([c.data.review.status, c.data.review.cleared_at], ["changes", null]);
+  const n = (await call("GET", R + "/reviews", undefined, lead)).data.reviews[0].notes.at(-1);
+  assert.deepEqual([n.answer, n.at_second, n.body], ["changes", 5, "Hold the catch longer"]);
+  const again = (await call("POST", v + "/clear", {}, k)).data.review;
+  assert.deepEqual([again.status, again.room_yes_at], ["review", null]);
+  assert.equal((await call("POST", v + "/answer", { answer: "approve" }, lead)).data.review.status, "cleared");
+});
+
+test("a video carries its timeline, checked and trimmed, set by Kyron only", async () => {
+  const { id } = (await addVideo()).data.review, lead = await as(LEAD), k = await as(KYRON), p = `${R}/reviews/${id}/timeline`;
+  const good = { seconds: 21.54, clips: [{ a: 4, b: 6, name: "The catch" }, { a: 0, b: 4, name: "" }, { a: 30, b: 31, name: "past the end" }], light: [{ a: 0, b: 1.2 }], lines: [{ a: 3, b: 90, text: "Catch the ball. Call 555-201-9988" }], wave: [0, 50.4, 100], lufs: -14.23, peak: -4.8, footage: 89, extra: "x" };
+  assert.equal((await call("PUT", p, good, lead)).status, 403);
+  assert.equal((await call("PUT", p, good, k)).status, 200);
+  const t = (await call("GET", R + "/reviews", undefined, lead)).data.reviews[0].timeline;
+  assert.deepEqual(t.clips, [{ a: 0, b: 4, name: "Clip" }, { a: 4, b: 6, name: "The catch" }]);
+  assert.deepEqual([t.seconds, t.light, t.wave, t.lufs, t.peak, t.footage, t.extra], [21.54, [{ a: 0, b: 1.2 }], [0, 50, 100], -14.2, -4.8, 89, undefined]);
+  assert.equal(t.lines[0].b, 21.54);
+  assert.ok(!/555/.test(t.lines[0].text), "phone numbers are taken out");
+  for (const bad of [{}, { seconds: "9" }, { seconds: 9, wave: [1, 200] }, { seconds: 9, clips: [{ a: 3, b: 2 }] }, { seconds: 9, lines: [{ a: 0, b: 1, text: "" }] }, { seconds: 9, lufs: "loud" }, { seconds: 9, wave: Array(601).fill(1) }]) assert.equal((await call("PUT", p, bad, k)).data.error, "invalid_timeline", JSON.stringify(bad).slice(0, 60));
+  assert.equal((await call("PUT", `/api/workspaces/other/reviews/${id}/timeline`, good, k)).status, 404);
+});
+
+test("before 060 Review opens as it did, without timelines", async () => {
+  await addVideo();
+  const from = db.from;
+  db.from = (name) => {
+    const q = from(name);
+    if (name !== "workspace_reviews") return q;
+    const gone = () => { q.then = (r) => Promise.resolve({ data: null, error: { code: "42703", message: "column workspace_reviews.timeline does not exist" } }).then(r); };
+    const sel = q.select.bind(q), up = q.update.bind(q);
+    q.select = (cols) => { sel(cols); if (/timeline/.test(cols || "")) gone(); return q; };
+    q.update = (row) => { up(row); if ("timeline" in row) gone(); return q; };
+    return q;
+  };
+  const k = await as(KYRON), r = await call("GET", R + "/reviews", undefined, k);
+  assert.deepEqual([r.status, r.data.reviews.length, r.data.reviews[0].timeline], [200, 1, null]);
+  assert.equal((await call("PUT", `${R}/reviews/${r.data.reviews[0].id}/timeline`, { seconds: 9 }, k)).data.error, "timeline_not_set_up");
 });
 
 test("a yes can be taken back until it's posted, and Kyron's goes with it", async () => {
@@ -319,7 +381,12 @@ test("Home counts what waits on each side", async () => {
   await addVideo({ title: "Second" });
   await call("POST", `${R}/reviews/${a.id}/answer`, { answer: "approve" }, lead);
   await call("POST", R + "/shoots", shoot(), lead);
-  assert.deepEqual((await call("GET", R, undefined, lead)).data.studio, { ready: true, on: true, review: 1, approved: 1, cleared: 0, changes: 0, sent: 1, shoots: 1 });
+  assert.deepEqual((await call("GET", R, undefined, lead)).data.studio, { ready: true, on: true, yours: 1, review: 1, approved: 1, cleared: 0, changes: 0, sent: 1, shoots: 1 });
+  assert.equal((await call("GET", R, undefined, await as(VIEW))).data.studio.yours, 0, "a viewer owes no answer");
+  const k = await as(KYRON), his = async () => (await call("GET", R, undefined, k)).data.studio.yours;
+  assert.equal(await his(), 2, "his yes can come first");
+  await call("POST", `${R}/reviews/${db.tables.workspace_reviews.find((x) => x.status === "review").id}/clear`, {}, k);
+  assert.equal(await his(), 1);
   const path_ = (await call("GET", R + "/learn", undefined, lead)).data.path;
   assert.deepEqual(path_.map((s) => s.now), [1, 0, 0, 1, 1, 0]);
 });
