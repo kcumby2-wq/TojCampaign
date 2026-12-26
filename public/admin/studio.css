@@ -1,0 +1,53 @@
+/* TOJ Studio: the one look every Studio page shares (agents.html, the rooms
+   in workspace.html, review-desk.css, slate.css). Change a colour or the type
+   here and it changes everywhere.
+
+   The room is neutral grey on purpose: a tinted screen throws off how a warm
+   grade looks, so the only colour on the page is footage and meaning.
+     gold   right now, and waiting for you
+     green  yes, and finished fine
+     orange change it, and needs a look
+     blue   the agents' work
+   Panels sit edge to edge like an editing suite. Wells are darker than
+   panels: that's where pictures and timelines go. */
+@font-face{font-family:Archivo;src:url(/admin/fonts/archivo.woff2) format('woff2');font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+:root{
+  --gutter:#0C0D0E;--panel:#212326;--well:#151618;--lift:#2D3034;--rule:#383C41;--edge:#6B7177;
+  --light:#F4F2ED;--mid:#CDCFCF;--soft:#A7ABAE;
+  --now:#EDB64B;--now-ink:#1A1204;--yes:#8FCB91;--yes-ink:#07140B;--fix:#F28A4B;--fix-ink:#F9AF84;--run:#7DB0D2;
+  --face:Archivo,'Helvetica Neue',Arial,sans-serif;--r:3px;
+  color-scheme:dark;
+}
+/* Three voices, one family: wide and heavy for what a thing is called, normal
+   for reading, narrow with even figures for times and counts. */
+.say-wide{font-family:var(--face);font-weight:720;font-stretch:112%;letter-spacing:-.012em;line-height:1.06}
+.say-tight{font-family:var(--face);font-weight:560;font-stretch:80%;font-variant-numeric:tabular-nums}
+
+.sb *,.sb *::before{box-sizing:border-box} .sb :focus-visible{outline:2px solid var(--now);outline-offset:2px} .sb button{font-family:inherit}
+
+/* ── The bar ─────────────────────────────────────────────────────────── */
+.sb{position:relative;z-index:30;display:flex;align-items:stretch;gap:0;min-height:56px;padding:0 clamp(12px,1.6vw,24px);background:var(--panel);border-bottom:2px solid var(--gutter);font-family:var(--face)}
+.sb a{color:inherit;text-decoration:none}
+.sb-mark{display:flex;align-items:center;padding-right:22px;font-weight:760;font-stretch:118%;font-size:19px;letter-spacing:-.01em;white-space:nowrap;color:var(--light)}
+.sb nav{display:flex}
+.sb nav a{position:relative;display:flex;align-items:center;gap:8px;padding:0 15px;color:var(--soft);font-weight:560;white-space:nowrap}
+.sb nav a:hover{color:var(--light)}
+.sb nav a[aria-current]{color:var(--light);background:var(--gutter)}
+.sb nav b{color:var(--now);font-weight:600;font-stretch:80%;font-size:17px;font-variant-numeric:tabular-nums} .sb nav b.off{color:var(--fix-ink)}
+.sb-end{display:flex;align-items:center;gap:6px;margin-left:auto}
+.sb-end button,.sb-end summary,.sb-end .plain{display:flex;align-items:center;min-height:40px;padding:0 12px;border:0;border-radius:var(--r);background:none;color:var(--soft);font-weight:500;font-size:15px;cursor:pointer;white-space:nowrap;list-style:none}
+.sb-end summary::-webkit-details-marker{display:none}
+.sb-end button:hover,.sb-end summary:hover,.sb-end .plain:hover,.sb-end details[open] summary{color:var(--light);background:var(--lift)}
+.sb-end .sb-find{gap:26px;padding:0 8px 0 14px;background:var(--well);color:var(--soft)} .sb-find kbd{padding:2px 7px;border-radius:2px;background:var(--lift);color:var(--mid);font:560 13px/1.5 var(--face);font-stretch:85%}
+.sb-clock{padding:0 12px;color:var(--mid);font-size:17px;white-space:nowrap}
+.sb-os{position:relative}
+.sb-menu{position:absolute;right:0;top:48px;width:min(620px,calc(100vw - 24px));max-height:calc(100vh - 80px);overflow:auto;padding:18px;background:var(--lift);border-radius:var(--r);box-shadow:0 18px 50px rgba(0,0,0,.6);columns:3 170px;column-gap:20px}
+.sb-menu div{break-inside:avoid;padding-bottom:16px} .sb-menu h3{margin:0 0 4px;font-size:15px;font-weight:640;color:var(--light)}
+.sb-menu a{display:block;padding:5px 0;color:var(--mid);font-size:15px} .sb-menu a:hover{color:var(--light);text-decoration:underline;text-underline-offset:3px} .sb-menu a[aria-current]{color:var(--now)}
+
+@media (max-width:1100px){.sb-clock{display:none}}
+@media (max-width:760px){
+  .sb{flex-wrap:wrap;padding:0 8px 0 16px} .sb-mark{flex:1;min-height:52px;font-size:18px} .sb-end{order:2;gap:0} .sb-end .sb-find{padding:0 12px;background:none} .sb-find kbd,.sb-out{display:none!important}
+  .sb nav{order:3;flex:1 0 100%;margin:0 -8px 0 -16px;border-top:2px solid var(--gutter)} .sb nav a{flex:1;justify-content:center;gap:6px;min-height:48px;padding:0 6px} .sb nav b{font-size:16px}
+  .sb-menu{columns:2 140px}
+}

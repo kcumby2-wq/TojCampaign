@@ -2,10 +2,17 @@
 // same three answers a film gets in a room: Yes, Change it, No. Everything
 // comes from /api/slate (routes/studio-slate.js), which answers only Kyron.
 // Nothing here posts anything: a yes is what the publisher waits for.
+//
+// It is a part of the Studio page (agents.html). studio.js puts it on screen:
+//   Slate.load()             read the pieces; gives back { status, data }
+//   Slate.show(host, view)   the whole slate: rate, posting, held, consent, settings
+//   Slate.next(host)         only the next piece to rate, with its answers
+//   Slate.count(view)        how many wait there
+//   Slate.onChange(fn)       called after every answer
 (function () {
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
-  var root = $("st"), D = null, V = "rate", lane = "", open = null, words = {}, clips = null, picked = {}, cf = "unknown", cq = "", toastT = 0, busy = false;
+  var root = null, only = false, changed = function () {}, moved = function () {}, D = null, V = "rate", lane = "", open = null, words = {}, clips = null, picked = {}, cf = "unknown", cq = "", toastT = 0, busy = false;
   var MSG = {
     not_authenticated: "Sign in first.", owner_only: "The slate is Kyron’s.", slate_not_set_up: "The slate needs the database update (061) first.", too_late: "That one has moved on. Reload to see where it is.",
     say_what_to_change: "Say what to change first.", has_fix_note: "This one has a fix note. Read it first.", changed_meanwhile: "That one just changed. Reload and look again.", yes_first: "Say yes to it first.",
@@ -41,19 +48,15 @@
     return "A yes keeps this for you to post: no account is connected for " + p.lane + ".";
   }
 
-  function start() {
-    api("GET", "").then(function (r) {
-      $("st-signin").hidden = r.status !== 401; root.hidden = r.status === 401; $("st-out").hidden = r.status === 401;
-      if (r.status === 401) return;
-      if (r.status !== 200) { root.textContent = ""; root.appendChild(el("p", "st-empty", why(r))); return; }
-      D = r.data; draw();
-    }, function () { root.textContent = ""; root.appendChild(el("p", "st-empty", "The slate isn’t answering. Check your connection and reload.")); });
-  }
+  function load() { return api("GET", "").then(function (r) { if (r.status === 200) D = r.data; return r; }); }
 
   // ── The page ──────────────────────────────────────────────────────────
   var VIEWS = [["rate", "To rate"], ["posting", "Posting"], ["held", "Held back"], ["consent", "Consent"], ["settings", "Settings"]];
   function count(v) { return v === "rate" ? of(["review"]).length : v === "posting" ? of(["approved", "scheduled", "pull_requested", "failed"]).length : v === "held" ? of(["blocked"]).length : v === "consent" ? D.clips.unknown : 0; }
   function draw() {
+    if (!root || !D) return;
+    changed();
+    if (only) return next();
     var keep = root.querySelector(".rd-reel") ? root.querySelector(".rd-reel").scrollLeft : 0;
     root.textContent = "";
     var top = el("div", "st-top"), n = count("rate"), p = el("p");
@@ -66,12 +69,21 @@
     root.appendChild(top);
     var tabs = el("div", "st-tabs"); tabs.setAttribute("role", "tablist"); tabs.setAttribute("aria-label", "Slate");
     VIEWS.forEach(function (v) {
-      var b = btn(v[1], null, function () { V = v[0]; draw(); }), c = count(v[0]); b.setAttribute("role", "tab"); b.setAttribute("aria-selected", V === v[0]); if (c) b.appendChild(el("b", null, c)); tabs.appendChild(b);
+      var b = btn(v[1], null, function () { V = v[0]; moved(V); draw(); }), c = count(v[0]); b.setAttribute("role", "tab"); b.setAttribute("aria-selected", V === v[0]); if (c) b.appendChild(el("b", null, c)); tabs.appendChild(b);
     });
     root.appendChild(tabs);
     ({ rate: rate, posting: posting, held: held, consent: consent, settings: settings })[V]();
     var reel = root.querySelector(".rd-reel"); if (reel) reel.scrollLeft = keep;
     var on = tabs.querySelector("[aria-selected=true]"); if (tabs.scrollWidth > tabs.clientWidth) tabs.scrollLeft = on.offsetLeft - 40;
+  }
+
+  // The next piece on its own, for the Studio's front page.
+  function next() {
+    root.textContent = "";
+    var q = queue(), now = q.find(function (p) { return p.id === open; }) || q[0];
+    turn = say = null;
+    if (!now) { root.appendChild(el("p", "st-empty", "You’re caught up. New pieces come in each morning.")); return; }
+    open = now.id; root.appendChild(desk(now));
   }
 
   // ── To rate ───────────────────────────────────────────────────────────
@@ -90,7 +102,7 @@
       var b = btn(null, "is-you" + (p.check !== "pass" ? " fixes" : ""), function () { open = p.id; q.forEach(function (x, i) { reel.children[i].setAttribute("aria-current", x.id === p.id); }); spot.textContent = ""; spot.appendChild(desk(p)); });
       b.setAttribute("aria-current", p.id === now.id); b.setAttribute("aria-label", p.title + ", " + p.lane + ", " + dayName(p.day)); b.title = p.title;
       b.appendChild(el("span", "d", p.day !== last ? dayName(p.day) : "")); last = p.day;
-      var pic = el("span", "pic"); if (cover(p)) { var i = el("img"); i.loading = "lazy"; i.alt = ""; i.src = cover(p); pic.appendChild(i); } b.appendChild(pic); b.appendChild(el("span", "bar")); reel.appendChild(b);
+      var pic = el("span", "pic"); if (cover(p)) { var i = el("img"); i.loading = "lazy"; i.alt = ""; i.src = cover(p); pic.appendChild(i); } else pic.appendChild(el("span", "v", p.media[0] && p.media[0].t === "video" ? "Video" : "No picture yet")); b.appendChild(pic); b.appendChild(el("span", "bar")); reel.appendChild(b);
     });
     root.appendChild(reel);
     var spot = el("div"); root.appendChild(spot); spot.appendChild(desk(now));
@@ -132,9 +144,9 @@
     main.appendChild(keys); main.appendChild(line);
     var nb = el("div", "rd-note"), w = el("div"), lb = el("label", null, "Your note"); note.id = "st-note"; lb.htmlFor = "st-note"; note.maxLength = 1000; note.placeholder = "What to change, or why"; note.value = words[p.id] || p.note || ""; note.addEventListener("input", function () { words[p.id] = note.value; });
     w.appendChild(lb); w.appendChild(note); nb.appendChild(w); nb.appendChild(btn("Copy caption", "rd-small", function () { copy(p); })); main.appendChild(nb);
-    main.appendChild(el("p", "st-keys", "On a keyboard: Y for yes, N for no, C to write a change, arrows to turn slides."));
+    if (!only) main.appendChild(el("p", "st-keys", "On a keyboard: Y for yes, N for no, C to write a change, arrows to turn slides."));
 
-    var facts = el("aside", "rd-facts"); facts.setAttribute("aria-label", "About this piece"); facts.appendChild(el("h2", null, "About this piece")); box.appendChild(facts);
+    var facts = el("aside", "rd-facts"); facts.hidden = only; facts.setAttribute("aria-label", "About this piece"); facts.appendChild(el("h2", null, "About this piece")); box.appendChild(facts);
     function fact(b, x) { if (!b && !x) return; var d = el("div"); if (b) d.appendChild(el("b", null, b)); if (x) d.appendChild(el("p", null, x)); facts.appendChild(d); }
     fact(p.lane, dayName(p.day, true) + (p.n ? ", piece " + p.n : ""));
     fact(p.format ? p.format.charAt(0).toUpperCase() + p.format.slice(1) + (n > 1 ? ", " + n + " slides" : "") : null, p.platforms.length ? "Made for " + p.platforms.join(", ") : null);
@@ -142,7 +154,8 @@
     fact({ no_athletes: "No athletes in it", cleared: "Consent on file" }[p.consent] || "Consent not confirmed", null);
     if (p.master) fact(null, "Master: " + p.master);
 
-    if (n > 1) {
+    if (only) head.insertBefore(el("p", "st-from", p.lane + ", " + dayName(p.day, true)), head.firstChild);
+    if (n > 1 && !only) {
       var t = el("div", "rd-time"); strip = el("div", "st-strip"); strip.setAttribute("role", "group"); strip.setAttribute("aria-label", "Slides");
       p.media.forEach(function (m, i) { var b = btn(null, null, function () { go(i); }), im = el("img"); im.alt = ""; im.src = m.url || ""; im.loading = "lazy"; b.setAttribute("aria-label", "Slide " + (i + 1)); b.appendChild(im); strip.appendChild(b); }); t.appendChild(strip); box.appendChild(t);
     }
@@ -155,13 +168,13 @@
     var q = queue(), i = q.findIndex(function (x) { return x.id === p.id; }), after = q[i + 1] || q[i - 1];
     api("POST", "/pieces/" + encodeURIComponent(p.id) + "/answer", { answer: a, note: note, sure: sure === true }).then(function (r) {
       busy = false; if (r.status !== 200) return toast(why(r), null, true);
-      put(r.data.piece); delete words[p.id]; if (V === "rate" && a !== "undo") open = after ? after.id : null; if (a === "undo") { V = "rate"; lane = lane === p.lane ? lane : ""; open = p.id; }
+      put(r.data.piece); delete words[p.id]; if (V === "rate" && a !== "undo") open = after ? after.id : null; if (a === "undo") { if (V !== "rate") moved("rate"); V = "rate"; lane = lane === p.lane ? lane : ""; open = p.id; }
       draw(); if (SAID[a]) toast(SAID[a] + ": " + p.title, function () { answer(p, "undo", note); }); else toast({ undo: "It’s waiting for you again.", pull: "Being pulled. It won’t post.", keep: "It stays scheduled." }[a] || "Saved.");
       if (r.data.piece.status === "pull_requested" && a !== "pull") toast("The publisher already had this one, so it’s being pulled.");
     }, function () { busy = false; toast("That didn’t go through. Check your connection and try again.", null, true); });
   }
   document.addEventListener("keydown", function (e) {
-    if (V !== "rate" || !turn || e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|TEXTAREA|SELECT|VIDEO)$/.test(e.target.tagName) || !root.querySelector(".rd-desk")) return;
+    if (!root || !root.isConnected || V !== "rate" || !turn || document.querySelector("dialog[open]") || e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|TEXTAREA|SELECT|VIDEO)$/.test(e.target.tagName) || !root.querySelector(".rd-desk")) return;
     var k = e.key.toLowerCase();
     if (k === "arrowright" || k === "arrowleft") { e.preventDefault(); turn(k === "arrowright" ? 1 : -1); } else if (!e.repeat && (k === "y" || k === "n" || k === "c")) { e.preventDefault(); say({ y: "yes", n: "no", c: "change" }[k]); }
   });
@@ -201,7 +214,7 @@
     var host = el("div", "st-list"), by = {}; of(["blocked"]).forEach(function (p) { (by[p.block] = by[p.block] || []).push(p); });
     Object.keys(by).sort(function (a, b) { return by[b].length - by[a].length; }).forEach(function (k) {
       section(host, k, null, by[k].sort(function (a, b) { return a.day < b.day ? 1 : -1; }), function (p) { return rowOf(p, [soft(p.lane + ", " + dayName(p.day))], [], true); });
-      if (/consent/i.test(k)) { var pp = el("p"); pp.appendChild(btn("Open Consent", "rd-small", function () { V = "consent"; draw(); })); host.lastChild.insertBefore(pp, host.lastChild.children[1]); }
+      if (/consent/i.test(k)) { var pp = el("p"); pp.appendChild(btn("Open Consent", "rd-small", function () { V = "consent"; moved(V); draw(); })); host.lastChild.insertBefore(pp, host.lastChild.children[1]); }
     });
     if (!host.childNodes.length) host.appendChild(el("p", "st-empty", "Nothing is held back."));
     root.appendChild(host);
@@ -261,12 +274,13 @@
     host.appendChild(el("p", "st-wait", D.synced_at ? "The agents last read your answers " + time(D.synced_at) + "." : "The agents haven’t checked in here yet."));
   }
 
-  // ── Signing in and out ────────────────────────────────────────────────
-  $("st-signin").addEventListener("submit", function (e) {
-    e.preventDefault(); $("st-msg").textContent = "";
-    fetch("/api/auth/login", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: $("st-email").value, password: $("st-pw").value }) }).then(function (r) { if (r.ok) { $("st-pw").value = ""; start(); } else $("st-msg").textContent = r.status === 401 ? "That email and password don’t match." : r.status === 429 ? "Too many tries. Wait a few minutes." : "Couldn’t sign in. Try again."; });
-  });
-  $("st-out").addEventListener("click", function () { fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" }).then(start); });
-  try { var qs = new URLSearchParams(location.search); if (qs.get("lane")) lane = qs.get("lane"); if (VIEWS.some(function (v) { return v[0] === qs.get("view"); })) V = qs.get("view"); } catch (e) {}
-  start();
+  // ── For the Studio page ───────────────────────────────────────────────
+  window.Slate = {
+    load: load, count: function (v) { return D ? count(v) : 0; }, views: VIEWS,
+    show: function (host, view, l) { root = host; root.className = "rd st"; only = false; if (view) V = view; if (l !== undefined && l !== lane) { lane = l; open = null; } draw(); },
+    next: function (host) { root = host; root.className = "rd st st-next"; only = true; V = "rate"; lane = ""; draw(); },
+    lanes: function () { return D ? D.lanes.map(function (l) { return { name: l, waiting: of(["review"]).filter(function (p) { return p.lane === l; }).length }; }) : []; },
+    find: function (id) { open = id; }, waiting: function () { return D ? of(["review"]).map(function (p) { return { id: p.id, title: p.title, lane: p.lane }; }) : []; },
+    leave: function () { root = null; turn = say = null; }, onChange: function (fn) { changed = fn; }, onMove: function (fn) { moved = fn; }, why: why, toast: toast
+  };
 })();

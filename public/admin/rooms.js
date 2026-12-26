@@ -27,7 +27,8 @@
     { id: "work", name: "Work", pages: [
       ["Bookings", "/app/#bookings"],
       ["Events", "/app/#events"],
-      ["Slate", "/admin/slate.html"],
+      ["Creative Studio", "/admin/agents.html"],
+      ["The Slate", "/admin/slate.html"],
       ["Studio films", "/app/#films"],
       ["Operating Systems builds", "/app/#os"]
     ] },
@@ -49,7 +50,7 @@
     ] },
     { id: "agents", name: "Agents", pages: [
       ["All agents", "/app/#agents"],
-      ["TOJ Agents", "/admin/agents.html"],
+      ["Studio agents", "/admin/agents.html#agents"],
       ["Hooks Agents", "/admin/hooks-agents.html"],
       ["Diagnostic Agents", "/admin/diagnostic-agents.html"],
       ["Performance Agents", "/admin/performance-agents.html"],
@@ -87,7 +88,26 @@
     ".tojr-menu a[aria-current]{color:#E2B864;font-weight:700}" +
     ".tojr-ext{color:#BDB8AD;font-size:12px}";
 
+  // On the Studio's own page the rooms fold into one menu in its bar, so there
+  // is one bar on the page and not two (studio-bar.js leaves the spot).
+  function fold(spot) {
+    var path = location.pathname + (location.hash === "#agents" ? "#agents" : "");
+    ROOMS.forEach(function (room) {
+      var d = document.createElement("div"), h = document.createElement("h3");
+      h.textContent = room.name; d.appendChild(h);
+      room.pages.forEach(function (p) {
+        var a = document.createElement("a"); a.href = p[1]; a.textContent = p[0] + (/^https:/.test(p[1]) ? " (own login)" : "");
+        if (p[1] === path) a.setAttribute("aria-current", "page");
+        if (/^https:/.test(p[1])) { a.target = "_blank"; a.rel = "noopener"; }
+        d.appendChild(a);
+      });
+      spot.appendChild(d);
+    });
+  }
+
   function build() {
+    var spot = document.getElementById("sb-rooms");
+    if (spot) return fold(spot);
     var path = location.pathname;
     var current = roomFor(path);
     var style = document.createElement("style");

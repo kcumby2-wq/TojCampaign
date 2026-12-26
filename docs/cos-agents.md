@@ -5,7 +5,7 @@ Step 2 of the TOJ OS blueprint. One list of every agent that works for Kyron: wh
 - **App:** Rooms → Agents → All agents (`#agents`, one agent at `#agent/<id>`). Staff only, like the Action Queue.
 - **Admin site:** the rooms bar → Agents → All agents.
 - **API:** `GET /api/cos-agents` and `GET /api/cos-agents/:id` (`routes/cos-agents.js`), read only.
-- **Rules:** `utils/cos-agents.js`. A scheduled agent is *failed* (last run failed), *late* (on, and its next run time passed more than 2 hours ago), *hasn't run yet*, *running fine*, *paused* or *deleted*. The list is *stale* when the sync hasn't written in 36 hours.
+- **Rules:** `utils/cos-agents.js`. A scheduled agent is *failed* (last run failed), *late* (on, and already more than 2 hours overdue when the nightly sync last looked), *hasn't run yet*, *running fine*, *paused* or *deleted*. The list is *stale* when the sync hasn't written in 36 hours.
 - **Table:** `cos_agents`, migration `051_cos_agents.sql`. Service role only. Rows are never deleted.
 
 ## Two kinds of agent
