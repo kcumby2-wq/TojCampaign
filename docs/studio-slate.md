@@ -36,3 +36,16 @@ It can't answer for him, change a piece he has answered, mark consent, or change
 ## Between the Studio and the slate's record
 
 The agents still work from the slate's own record (recipes, scripts, the footage index). A small script carries new pieces to the Studio and Kyron's answers back, three times a day. Each answer carries a stamp, so one he changes in between is read again.
+
+## How a cut is made: look B
+
+Every video cut from real footage comes out in look B, so a client's pieces match each other whoever or whatever made them.
+
+1. **Cleared footage only.** Kyron marks the clip on the Consent page first.
+2. **Real footage before slides.** A lane gets cuts until its unused moments run out, then slides.
+3. **Pick a moment.** Seven seconds or so, starting 3.5 seconds before the peak.
+4. **The cutter does the rest.** It takes the camera's flat log to a warm grade and matches the exposure from clip to clip. It follows the athlete with the crop, opens just before he moves, and ends before he leaves the picture. It replays the best second at half speed and ends on the lane's logo on black. The sound is the camera's own, at -14 LUFS with peaks under -1 dBTP. No words go on the picture, and footage that is already finished keeps its own colour.
+5. **Look at it.** A sheet of stills: is he in the frame all the way through, does the colour look natural, can anything private be read, is the logo the right one?
+6. **Save the recipe.** The cutter prints every choice it made. The same recipe gives the same film, byte for byte, which is how the publisher proves that what it posts is what Kyron approved.
+
+A lane needs its logo as a .png in its Brand folder. Without one, its films end without a logo.
