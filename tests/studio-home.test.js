@@ -129,6 +129,12 @@ test("the rest of the admin wears the same look and the same bar", () => {
   }
 });
 
+test("the Rate number shows even when the pieces themselves didn't load", () => {
+  const js = read("public/admin/studio.js");
+  assert.match(js, /function toRate\(\) \{ return H\.slate \? H\.to_rate : Slate\.count\("rate"\); \}/);
+  assert.match(js, /if \(H\.slate\) Slate\.load\(\)/);
+});
+
 test("marking a whole folder takes a second press that says what it means", () => {
   const js = read("public/admin/slate.js");
   assert.match(js, /if \(armed !== o\[0\]\) \{ armed = o\[0\]; say\.textContent = MEANS\[o\[0\]\];/);
