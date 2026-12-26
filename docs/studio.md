@@ -1,0 +1,44 @@
+# The TOJ Studio
+
+One address for the whole creative side: `/admin/agents.html`. It holds what waits on Kyron, the Slate, the client rooms, and every agent. It opens for staff only.
+
+Code: `public/admin/studio.js` (the page), `studio-bar.js` (the bar on top), `slate.js` (the Slate's part), `routes/studio-home.js` and `utils/studio-day.js` (the day). Tests: `tests/studio-home.test.js`, `tests/social-slate.test.js`.
+
+## The views
+
+| Address | What it holds |
+|---|---|
+| `#now` | The next piece to answer, rooms with something waiting, agents that need a look, and today as a timeline. |
+| `#rate`, `#posting`, `#held`, `#consent`, `#settings` | The Slate. See `studio-slate.md`. |
+| `#rooms` | Every client room, the ones waiting on Kyron first. |
+| `#agents` | Every agent and how its last run went, and a form to run one by hand. |
+
+Ctrl or ⌘ and K opens Find: rooms, agents, lanes and pieces.
+
+Old links keep working. `/admin/slate.html` sends you to the same lane and tab here, and `?client=` still fills in the client on the run form.
+
+## The day
+
+The timeline reads each agent's schedule in plain words ("Weekdays 12:23 PM and 3:23 PM Eastern") and draws today's runs in Eastern time. A run says only what is known:
+
+| State | Meaning |
+|---|---|
+| To come | Its time is later today. |
+| Ran | It ran, and the report says fine. |
+| Report due tonight | Its time has passed, and the list hasn't been checked since. The list is checked once a night. |
+| Needs a look | It failed, or the list was checked after its time and it hadn't run. |
+
+If one part can't be read, it comes back empty and is named in `unread`; the rest still loads.
+
+## The look
+
+`studio.css` holds the colours, the type and the bar. Every page of the Studio, and every client room (`room.css`), uses them, so change a colour there and it changes everywhere.
+
+- Surfaces are neutral grey, so a warm grade on a film reads true beside them.
+- A colour means one thing. Gold: now, or waiting on you. Green: yes, or fine. Orange: a change, or needs a look. Blue: an agent's work.
+- One typeface, Archivo, served from this site. Wide for names, narrow for times and counts. Its licence is in `public/admin/fonts/OFL.txt`.
+- Sentence case. No pill labels, no glow, no gradient.
+
+## Clients never see the bar
+
+A client room draws the bar only after the server says the person is the owner. `workspace.html` and `join.html` must not load `rooms.js`; a test checks that.

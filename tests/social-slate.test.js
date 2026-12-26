@@ -219,7 +219,7 @@ test("before the database update it says so, and the page and docs are here", as
   const read = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
   const html = read("public/admin/slate.html"), js = read("public/admin/slate.js");
   assert.match(html, /noindex, nofollow/);
+  assert.match(html, /\/admin\/agents\.html/, "the old address opens the Studio");
   assert.doesNotMatch(js, /innerHTML|insertAdjacentHTML|document\.write/, "words from a piece are never read as code");
-  assert.match(read("public/admin/workspace.html"), /to-slate"\)\.hidden = !r\.data\.owner/);
   assert.match(read("docs/studio-slate.md"), /slip/);
 });

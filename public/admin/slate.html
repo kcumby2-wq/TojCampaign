@@ -2,35 +2,22 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="robots" content="noindex, nofollow" />
-<title>Slate | TOJ Studio</title>
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@500;600&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="/admin/review-desk.css" />
-<link rel="stylesheet" href="/admin/slate.css" />
+<title>The Slate | TOJ Studio</title>
+<link rel="stylesheet" href="/admin/studio.css" />
+<link rel="stylesheet" href="/admin/studio-page.css" />
+<script>
+  // The Slate lives on the Studio page now. Old links keep working, and keep
+  // the lane or the tab they asked for.
+  (function () {
+    var q = new URLSearchParams(location.search), v = q.get("view"), l = q.get("lane");
+    location.replace("/admin/agents.html" + (l ? "?lane=" + encodeURIComponent(l) : "") + "#" + (/^(posting|held|consent|settings)$/.test(v || "") ? v : "rate"));
+  })();
+</script>
 </head>
-<body>
-<header class="st-bar">
-  <a class="st-mark" href="/admin/slate.html">TOJ Studio</a>
-  <nav aria-label="Studio">
-    <a href="/admin/slate.html" aria-current="page">Slate</a>
-    <a href="/admin/workspace.html" id="st-rooms">Rooms</a>
-  </nav>
-  <button type="button" class="st-out" id="st-out" hidden>Sign out</button>
-</header>
-<main class="rd st" id="st"><p class="st-wait">Opening the slate…</p></main>
-<form class="st-signin" id="st-signin" hidden>
-  <h1>Sign in</h1>
-  <p>The slate is Kyron’s. Use the same sign-in as the rooms.</p>
-  <label for="st-email">Email</label><input id="st-email" type="email" autocomplete="username" required />
-  <label for="st-pw">Password</label><input id="st-pw" type="password" autocomplete="current-password" required />
-  <button class="rd-small" type="submit">Sign in</button>
-  <p id="st-msg" role="alert"></p>
-</form>
-<div class="st-toast" id="st-toast" role="status" hidden></div>
-<script src="/admin/slate.js"></script>
+<body class="studio">
+<main class="pn"><h1 class="big">The Slate moved</h1><p><a class="lk" href="/admin/agents.html#rate">Open it in the Studio</a></p></main>
 <script src="/admin/rooms.js" defer></script>
 </body>
 </html>

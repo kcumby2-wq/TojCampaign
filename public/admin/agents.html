@@ -1,200 +1,37 @@
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>TOJ Agents · Admin</title>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="robots" content="noindex, nofollow" />
+<meta name="theme-color" content="#212326" />
+<title>TOJ Studio</title>
+<link rel="preload" href="/admin/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="icon" href="/brand/toj-avatar.svg" />
+<link rel="stylesheet" href="/admin/studio.css" />
+<link rel="stylesheet" href="/admin/review-desk.css" />
+<link rel="stylesheet" href="/admin/slate.css" />
+<link rel="stylesheet" href="/admin/studio-page.css" />
+</head>
+<body class="studio">
+<header id="bar" class="sb"></header>
+<main id="view"><section class="pn"><p class="quiet">Opening the Studio…</p></section></main>
+<form class="si" id="si" hidden>
+  <h1 class="big">Sign in</h1>
+  <p>Use the same email and password as the rest of the TOJ admin.</p>
+  <label class="lb" for="si-email">Email</label><input class="fd" id="si-email" type="email" autocomplete="username" required />
+  <label class="lb" for="si-pw">Password</label><input class="fd" id="si-pw" type="password" autocomplete="current-password" required />
+  <button class="bt go" type="submit">Sign in</button>
+  <p id="si-msg" role="alert"></p>
+</form>
+<dialog class="pal" id="pal" aria-label="Find anything">
+  <input id="pal-in" type="text" placeholder="Go to a room, a lane, an agent or a piece" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="pal-list" aria-label="Find anything" />
+  <ul id="pal-list" role="listbox"></ul>
+</dialog>
+<div class="st-toast" id="st-toast" role="status" hidden></div>
+<script src="/admin/studio-bar.js"></script>
+<script src="/admin/slate.js"></script>
+<script src="/admin/studio.js"></script>
 <script src="/admin/rooms.js" defer></script>
-<style>
-  :root { --ink:#1A1613; --cream:#F5F1EA; --gold:#B8843B; --pine:#2F5D4E; --clay:#A85F26; --muted:#6b6156; }
-  * { box-sizing:border-box; }
-  body { font-family: system-ui,-apple-system,sans-serif; background:var(--cream); color:var(--ink); margin:0; padding:32px; max-width:960px; margin-inline:auto; line-height:1.5; }
-  h1 { font-family: Georgia,serif; margin:0 0 4px; }
-  p.sub { color:var(--muted); margin:0 0 28px; }
-  label { display:block; font-weight:600; margin:16px 0 6px; font-size:14px; }
-  select, input, textarea, button { font: inherit; padding:10px 12px; border:1px solid #d4ccc0; border-radius:8px; background:#fff; width:100%; }
-  textarea { min-height:120px; resize:vertical; }
-  button { background:var(--ink); color:#fff; font-weight:600; cursor:pointer; margin-top:20px; border:0; }
-  button:disabled { opacity:.5; cursor:wait; }
-  .row { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
-  .roles { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:12px; margin:8px 0 20px; }
-  .role-card { border:1px solid #d4ccc0; border-radius:10px; padding:14px; background:#fff; cursor:pointer; transition:border-color .1s; }
-  .role-card:hover { border-color:var(--gold); }
-  .role-card.selected { border-color:var(--ink); background:#fef8ee; }
-  .role-card h3 { margin:0 0 4px; font-size:15px; }
-  .role-card p { margin:0 0 8px; font-size:13px; color:var(--muted); }
-  .chip { display:inline-block; padding:2px 8px; background:#f0e8d8; border-radius:99px; font-size:11px; color:var(--clay); margin-right:4px; }
-  #output { margin-top:32px; padding:24px; background:#fff; border-radius:12px; border:1px solid #e8e0d0; white-space:pre-wrap; font-family: ui-monospace,monospace; font-size:13px; display:none; }
-  #output.show { display:block; }
-  .trace { margin-top:20px; padding:16px; background:#f7f2e8; border-radius:8px; font-size:12px; color:var(--muted); white-space:normal; font-family:system-ui,sans-serif; }
-  .err { color:#b0343c; }
-  .authwarn { display:none; margin:8px 0 20px; padding:12px; background:#fef3e2; border:1px solid #f0c674; border-radius:8px; font-size:13px; }
-
-  /* ── Navy/gold theme · matches Command Center + Intake CRM (appended override) ── */
-  :root{ --ink:#F5F1E8; --cream:#0A1420; --gold:#C89848; --muted:rgba(245,241,232,.60); --clay:#E09A66; --pine:#5CB894; }
-  body{ background:#0A1420 !important; color:#F5F1E8 !important; }
-  h1,h2,h3{ color:#F5F1E8; }
-  p.sub,.sub{ color:rgba(245,241,232,.60); }
-  label{ color:#F5F1E8; }
-  select,input,textarea{ background:#0B1524 !important; color:#F5F1E8 !important; border-color:rgba(245,241,232,.18) !important; }
-  button{ background:#C89848 !important; color:#0A1420 !important; border:0 !important; }
-  .role-card,#output,.card{ background:#1E2B3D !important; border-color:rgba(245,241,232,.14) !important; color:#F5F1E8; }
-  .role-card:hover{ border-color:#C89848 !important; }
-  .role-card.selected{ background:rgba(200,152,72,.10) !important; border-color:#C89848 !important; }
-  .role-card p{ color:rgba(245,241,232,.60); }
-  .chip{ background:rgba(200,152,72,.16) !important; color:#e0b452 !important; }
-  .trace{ background:#141F30 !important; color:rgba(245,241,232,.70) !important; }
-  .authwarn{ background:rgba(200,152,72,.10) !important; border-color:rgba(200,152,72,.35) !important; color:#F5F1E8 !important; }
-  .err{ color:#E67052 !important; }
-</style>
-
-<div style="display:flex;gap:14px;align-items:center;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:11px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:18px;padding-bottom:12px;border-bottom:1px solid rgba(128,128,128,.22)"><a href="/admin/command-center.html" style="color:#B8843B;text-decoration:none;font-weight:700">⌂ Command Center</a><a href="/admin/intake-crm.html" style="color:inherit;opacity:.65;text-decoration:none">Intake CRM</a></div>
-<h1>TOJ Agents</h1>
-<p class="sub">Pick a role. Same tools + client memory; different persona and skills.</p>
-
-<div id="authwarn" class="authwarn">⚠️ You're not signed in. <a href="/login.html">Log in</a> first — the run endpoint requires auth.</div>
-
-<label>Role</label>
-<div id="roles" class="roles">Loading roles…</div>
-
-<div class="row">
-  <div>
-    <label>Client scope (optional)</label>
-    <input id="client_id" placeholder="client UUID — the run reads only this client (blank = cross-client list only)">
-  </div>
-</div>
-
-<label>Task</label>
-<textarea id="task" placeholder="Describe the specific task. Be concrete: what medium, what audience, what outcome."></textarea>
-
-<button id="run">Run agent</button>
-<div id="output"></div>
-
-<div style="margin-top:32px;padding:16px;background:#fef8ee;border:1px solid #f0c674;border-radius:8px;font-size:13px;">
-  <b>Admin: Embed pending documents</b><br>
-  New client_documents inserted via SQL need embeddings before agents can retrieve them.
-  <button id="backfill" style="margin-top:10px;max-width:280px;background:#8b5a1a;color:#fff;">Backfill embeddings</button>
-  <div id="backfillOut" style="margin-top:10px;font-family:ui-monospace,monospace;font-size:12px;"></div>
-</div>
-
-<script>
-document.getElementById("backfill").addEventListener("click", async () => {
-  const b = document.getElementById("backfill");
-  const o = document.getElementById("backfillOut");
-  b.disabled = true; b.textContent = "Running…"; o.textContent = "";
-  try {
-    const r = await fetch("/api/rag/backfill", { method: "POST" });
-    const d = await r.json();
-    if (!r.ok) throw new Error(d.error || "failed");
-    o.textContent = "Processed " + d.processed + " docs: " +
-      d.results.map(x => x.embedded ? `[${x.embedded} chunks]` : x.skipped ? '[skip]' : `[ERR:${x.error}]`).join(" ");
-  } catch (e) {
-    o.textContent = "Error: " + e.message;
-  } finally {
-    b.disabled = false; b.textContent = "Backfill embeddings";
-  }
-});
-</script>
-
-<script>
-let selectedRole = null;
-
-fetch("/api/me").then(r=>r.json()).then(d=>{
-  if (!d.authenticated) document.getElementById("authwarn").style.display = "block";
-}).catch(()=>{});
-
-fetch("/api/agents/roles")
-  .then(r => r.ok ? r.json() : Promise.reject(r.status))
-  .then(d => renderRoles(d.roles))
-  .catch(err => {
-    document.getElementById("roles").innerHTML =
-      `<div class="err">Could not load roles (${err}). ${err===401?'Log in first.':'Check server logs.'}</div>`;
-  });
-
-function renderRoles(roles) {
-  const c = document.getElementById("roles");
-  if (!roles || !roles.length) { c.innerHTML = "<div class='err'>No roles found on server.</div>"; return; }
-  c.innerHTML = roles.map(r => `
-    <div class="role-card" data-id="${r.id}">
-      <h3>${r.label}</h3>
-      <p>${r.tagline || ""}</p>
-      ${(r.skills||[]).map(s=>`<span class="chip">${s}</span>`).join("")}
-    </div>
-  `).join("");
-  c.querySelectorAll(".role-card").forEach(card => {
-    card.addEventListener("click", () => {
-      c.querySelectorAll(".role-card").forEach(x => x.classList.remove("selected"));
-      card.classList.add("selected");
-      selectedRole = card.dataset.id;
-    });
-  });
-  // preselect first
-  c.querySelector(".role-card")?.click();
-}
-
-async function fetchJSON(url, opts) {
-  const r = await fetch(url, opts);
-  const text = await r.text();
-  let d;
-  try { d = JSON.parse(text); } catch {
-    throw new Error("Server returned non-JSON (" + r.status + "): " + text.slice(0, 120));
-  }
-  if (!r.ok) throw new Error(d.error || ("HTTP " + r.status));
-  return d;
-}
-
-async function pollUntilDone(runId, out, startedAt) {
-  const started = startedAt || Date.now();
-  while (true) {
-    await new Promise(r => setTimeout(r, 2000));
-    const d = await fetchJSON("/api/agents/runs/" + runId);
-    const elapsed = Math.round((Date.now() - started) / 1000);
-    if (d.status === "running") {
-      out.textContent = "Agent working… " + elapsed + "s elapsed. (Opus 4.8 with tool calls typically finishes in 30–120s.)";
-      continue;
-    }
-    if (d.status === "failed") throw new Error(d.error || "run failed");
-    if (d.status === "completed") return d;
-  }
-}
-
-document.getElementById("run").addEventListener("click", async () => {
-  if (!selectedRole) return alert("Pick a role first");
-  const btn = document.getElementById("run");
-  const out = document.getElementById("output");
-  const task = document.getElementById("task").value.trim();
-  const client_id = document.getElementById("client_id").value.trim() || null;
-  if (!task) return alert("Task is required");
-  btn.disabled = true; btn.textContent = "Running…";
-  out.className = "show"; out.textContent = "Submitting…";
-  const startedAt = Date.now();
-  try {
-    const submitted = await fetchJSON("/api/agents/run", {
-      method:"POST", headers:{"Content-Type":"application/json"},
-      body: JSON.stringify({ role: selectedRole, task, client_id })
-    });
-    if (!submitted.run_id) throw new Error("no run_id returned");
-    out.textContent = "Queued. Agent working…";
-    const d = await pollUntilDone(submitted.run_id, out, startedAt);
-    const trace = Array.isArray(d.trace) ? d.trace : [];
-    const toolCalls = trace.filter(t => t.type === "tool_use");
-    const roleLabel = document.querySelector('.role-card.selected h3')?.textContent || selectedRole;
-    const usage = d.usage || {};
-    const evalBadge = d.eval_status === "passed" ? "✅ PASS" :
-                       d.eval_status === "passed_after_retry" ? "✅ PASS (retry " + d.retry_count + ")" :
-                       d.eval_status === "failed_after_retries" ? "⚠️ EVAL FAILED — human review" :
-                       "eval: " + (d.eval_status || "n/a");
-    out.innerHTML = "<b>" + roleLabel + " · Agent output</b>  <span style='color:#6b6156;font-weight:normal;'>" + evalBadge + "</span>\n\n" + d.output +
-      "<div class=\"trace\"><b>Trace</b> — " + toolCalls.length + " tool calls · " +
-      (usage.input_tokens || 0) + " in / " + (usage.output_tokens || 0) + " out · " +
-      Math.round((new Date(d.completed_at) - new Date(d.created_at)) / 1000) + "s wall" +
-      (d.eval_summary ? "<br><b>Eval:</b> " + d.eval_summary : "") +
-      (d.eval_biggest_miss ? "<br><b>Biggest miss:</b> " + d.eval_biggest_miss : "") +
-      (toolCalls.length ? "<details style=\"margin-top:8px;\"><summary>tool calls</summary>" +
-        toolCalls.map(t => "<div>→ " + t.name + "(" + JSON.stringify(t.input).slice(0,140) + ")</div>").join("") +
-      "</details>" : "") +
-      "</div>";
-  } catch (e) {
-    out.innerHTML = "<span class=\"err\">Error: " + e.message + "</span>";
-  } finally {
-    btn.disabled = false; btn.textContent = "Run agent";
-  }
-});
-</script>
+</body>
+</html>

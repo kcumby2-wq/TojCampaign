@@ -3,7 +3,9 @@
 //
 // A scheduled agent is one of:
 //   failed      its last run failed
-//   late        on, but its next run time passed more than 2 hours ago
+//   late        on, but when the list was last checked its next run was more than
+//               2 hours overdue. The list is checked once a night, so a run
+//               that came due since then isn't late: nobody has looked yet.
 //   not_yet     on, and it hasn't run yet
 //   ok          on, last run fine (or running now)
 //   paused      switched off
@@ -33,7 +35,8 @@ function health(a, now) {
   if (a.state === "gone") return "gone";
   if (a.state === "paused") return "paused";
   if (a.last_status === "failed") return "failed";
-  if (Number.isFinite(ms(a.next_run_at)) && ms(a.next_run_at) < t - LATE_MS) return "late";
+  const looked = Number.isFinite(ms(a.synced_at)) ? Math.min(t, ms(a.synced_at)) : t;
+  if (Number.isFinite(ms(a.next_run_at)) && ms(a.next_run_at) < looked - LATE_MS) return "late";
   if (!a.last_run_at) return "not_yet";
   return "ok";
 }

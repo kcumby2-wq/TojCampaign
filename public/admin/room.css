@@ -1,0 +1,29 @@
+/* A client room (workspace.html) in the Studio's look. The room's own styles
+   are in the page; this puts them on the shared colours and type (studio.css),
+   so a room, the Slate and the agents read as one place. A room's own accent
+   (its look, 054) still wins over gold. */
+:root{
+  --bg:var(--panel);--bg-2:var(--panel);--bg-3:var(--well);--bg-4:var(--lift);
+  --paper:var(--light);--dim:var(--mid);--dimmer:var(--soft);--line:var(--rule);--line-2:var(--rule);
+  --gold:var(--now);--gold-b:var(--now);--ok:var(--yes);--warn:var(--now);--err:var(--fix-ink);--info:var(--run);
+}
+body{background:var(--panel);font:400 16px/1.5 var(--face)} body::before{display:none}
+.btn,.btn.at,nav.tabs button,table,.linkbox,.kicker,.side,.tile .wk,.demo-ribbon{font-family:var(--face)}
+.box h1,h1.title,.panel h2,.stat .big,.hero-h,.metric .big,.sec h2{font-family:var(--face);font-weight:720;font-stretch:112%;letter-spacing:-.012em;text-transform:none}
+.kicker,.side,.tile .wk{font-size:15px;font-weight:560;letter-spacing:0;text-transform:none} .kicker{color:var(--soft)}
+.demo-ribbon{font-size:15px;letter-spacing:0;color:var(--now-ink)}
+.wrap{max-width:1280px;padding-top:24px} body.on-review .wrap{max-width:1480px}
+h1.title{font-size:clamp(28px,2.7vw,40px)} .hero-h{font-size:clamp(32px,4.4vw,56px);line-height:1.04} .panel h2{font-size:18px;font-weight:680} .sec h2{font-size:24px} .metric .big{font-size:36px} .stat .big{font-size:26px}
+.metric .big,.stat .big{font-variant-numeric:tabular-nums}
+/* Wells, not floating cards: no outline, square corners, the darker grey. */
+.panel,.stat,.metric,.tile,.box,.ask,.item,.pick,.banner,.draft,.linkbox,.reel,.btn,input[type=text],input[type=email],input[type=password],input[type=date],select,textarea{border-radius:var(--r)}
+.panel,.stat,.metric,.tile{border-color:transparent} .tile.now{border-color:var(--gold)} .item{border-color:transparent} .box{background:var(--well);border-color:transparent}
+.tag,.side{border-radius:2px;font-size:14px} .sub,.meta,.stat .lab,.metric .lab{font-size:15px} .panel h3{font-size:16px} table,.banner,.pick,.draft,.msg{font-size:15px} .hint{font-size:14.5px} label.lab{font-size:15px} .steps li,.notes{font-size:15px}
+.btn{font-weight:600;font-size:15px;border-color:transparent} .btn.small{min-height:40px;font-size:15px} .btn:hover:not(:disabled){filter:brightness(1.14)} .btn.primary{color:var(--now-ink)} .btn.danger{color:var(--fix-ink)}
+input[type=text],input[type=email],input[type=password],input[type=date],select,textarea{border-color:var(--edge);font-size:16px}
+.pick{border-color:transparent;background:var(--lift)} .banner{background:var(--lift);border-color:transparent;box-shadow:inset 3px 0 0 var(--edge)} .banner.warn{box-shadow:inset 3px 0 0 var(--now)} .banner.bad{box-shadow:inset 3px 0 0 var(--fix)} .banner.ok{box-shadow:inset 3px 0 0 var(--yes)}
+.week{border-left-width:3px} nav.tabs{border-bottom-color:var(--rule)} nav.tabs button{min-height:48px;font-size:15.5px;font-weight:560;color:var(--soft)} nav.tabs button:hover{color:var(--light)} nav.tabs .n{min-width:0;margin-left:7px;padding:0;background:none;color:var(--gold);font-size:17px;font-weight:600;font-stretch:80%}
+.steps li:not(:last-child)::after{content:'';right:8px;top:7px;width:6px;height:6px;border:solid var(--edge);border-width:2px 2px 0 0;transform:rotate(45deg)}
+/* Kyron's view: the Studio's bar is on top, so the room's own links to the
+   rest of the admin aren't needed. */
+body.owner #to-admin,body.owner #sign-out,body.owner #kicker{display:none}

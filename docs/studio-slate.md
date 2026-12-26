@@ -1,8 +1,8 @@
 # The Slate in the Creative Studio
 
-The day's social pieces for every lane, on one page only Kyron opens: `/admin/slate.html` on the rooms site. It replaces the review page of the TOJ Daily Slate. Finished films stay in their client room's Review tab; the Slate says how many wait there.
+The day's social pieces for every lane, rated only by Kyron, inside the Studio: `/admin/agents.html#rate` (see `studio.md`). The old address, `/admin/slate.html`, sends you there. It replaces the review page of the TOJ Daily Slate. Finished films stay in their client room's Review tab; the Slate says how many wait there.
 
-Code: `routes/studio-slate.js` (the API), `utils/studio-slate.js` (the rules), `public/admin/slate.*` (the page), migration `061_studio_slate.sql`. Tests: `tests/social-slate.test.js`, `tests/social-slate-db.test.js`.
+Code: `routes/studio-slate.js` (the API), `utils/studio-slate.js` (the rules), `public/admin/slate.js` and `slate.css` (its part of the Studio page), migration `061_studio_slate.sql`. Tests: `tests/social-slate.test.js`, `tests/social-slate-db.test.js`.
 
 ## What Kyron does there
 

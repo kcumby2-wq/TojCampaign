@@ -21,7 +21,8 @@ const sched = (id, x = {}) => ({ id, kind: "scheduled", name: "Agent " + id, sta
 
 test("health: failed, late, not yet run, fine, paused, deleted, console", () => {
   assert.equal(A.health(sched("trig_aaaaaaaa1", { last_status: "failed" }), NOW), "failed");
-  assert.equal(A.health(sched("trig_aaaaaaaa2", { next_run_at: hrs(-3) }), NOW), "late");
+  assert.equal(A.health(sched("trig_aaaaaaaa2", { next_run_at: hrs(-3), synced_at: hrs(0) }), NOW), "late");
+  assert.equal(A.health(sched("trig_aaaaaaaa2", { next_run_at: hrs(-3) }), NOW), "ok", "due since the list was last checked: nobody has looked yet");
   assert.equal(A.health(sched("trig_aaaaaaaa3", { next_run_at: hrs(-1) }), NOW), "ok", "an hour past is not late yet");
   assert.equal(A.health(sched("trig_aaaaaaaa4", { last_run_at: null, last_status: null }), NOW), "not_yet");
   assert.equal(A.health(sched("trig_aaaaaaaa5", { state: "paused", last_status: "failed" }), NOW), "paused");

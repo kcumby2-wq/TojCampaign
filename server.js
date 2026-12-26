@@ -256,6 +256,8 @@ app.use("/api/workspaces", require("./routes/workspaces"));
 // The Studio's Slate: the day's social pieces, on a page only Kyron opens;
 // its agents come in with a one-hour slip (routes/studio-slate.js, 061).
 app.use("/api/slate", require("./routes/studio-slate"));
+// The Studio's front page: rooms, agents and today's runs (routes/studio-home.js).
+app.use("/api/studio-home", require("./routes/studio-home"));
 // The Agents room: every agent, its rules and its last run (migration 051).
 app.use("/api/cos-agents", require("./routes/cos-agents"));
 
