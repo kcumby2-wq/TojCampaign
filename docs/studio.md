@@ -25,14 +25,16 @@ The timeline reads each agent's schedule in plain words ("Weekdays 12:23 PM and 
 |---|---|
 | To come | Its time is later today. |
 | Ran | It ran, and the report says fine. |
-| Report due tonight | Its time has passed, and the list hasn't been checked since. The list is checked once a night. |
+| Report due | Its time has passed, and the list hasn't been checked since. The list is checked at 2:47 AM, 10:47 AM and 4:47 PM Eastern. |
 | Needs a look | It failed, or the list was checked after its time and it hadn't run. |
 
 If one part can't be read, it comes back empty and is named in `unread`; the rest still loads.
 
 ## The look
 
-`studio.css` holds the colours, the type and the bar. Every page of the Studio, and every client room (`room.css`), uses them, so change a colour there and it changes everywhere.
+`studio.css` holds the colours, the type and the bar. Every page of the Studio, every client room (`room.css`), and the agent desks, Command Center and Intake CRM (`desk.css`) use them, so change a colour there and it changes everywhere.
+
+To bring another admin page over: load `studio.css` first and `desk.css` last, add the class `desk` to the body, and put `<header id="bar"></header>`, `studio-bar.js` and `desk.js` at the top of it.
 
 - Surfaces are neutral grey, so a warm grade on a film reads true beside them.
 - A colour means one thing. Gold: now, or waiting on you. Green: yes, or fine. Orange: a change, or needs a look. Blue: an agent's work.

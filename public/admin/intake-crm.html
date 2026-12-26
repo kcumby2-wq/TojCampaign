@@ -7,16 +7,15 @@
 <script src="/admin/rooms.js" defer></script>
 <meta name="robots" content="noindex" />
 <link rel="icon" href='data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="20" fill="%231A1613"/><text x="50" y="66" font-family="Georgia" font-size="52" font-weight="600" fill="%23B8843B" text-anchor="middle">T</text></svg>' />
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+<link rel="preload" href="/admin/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="stylesheet" href="/admin/studio.css" />
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   :root {
     /* Navy/gold — matches the Command Center hub for one consistent system. */
     --bg:#0A1420; --card:#1E2B3D; --card-2:#28374B;
     --ink:#F5F1E8; --ink-soft:rgba(245,241,232,0.80); --ink-mute:rgba(245,241,232,0.55);
-    --parchment:#0A1420; --parchment-2:#141F30; --rule:rgba(245,241,232,0.12);
+    --parchment:#0A1420; --parchment-2:#141F30; 
     --rule-strong:rgba(245,241,232,0.26); --score:#C89848;
     --athlete:#3f8fd4; --coach:#5cb894; --branch:#C89848; --business:#e0955f; --creator:#a693cf;
     --alert:#E67052; --ok:#7BA07B;
@@ -123,8 +122,12 @@
   #gate h1 { font-size: 1.4rem; margin-bottom: 0.5rem; }
   #gate p { color: var(--ink-mute); margin-bottom: 1.25rem; }
 </style>
+<link rel="stylesheet" href="/admin/desk.css" />
 </head>
-<body>
+<body class="desk crm">
+<header id="bar"></header>
+<script src="/admin/studio-bar.js"></script>
+<script src="/admin/desk.js"></script>
 <div class="top">
   <a href="/" class="brand">TOJ <span>Intake CRM</span></a>
   <div class="who">
@@ -137,13 +140,8 @@
 </div>
 
 <main id="app" style="display:none;">
-  <h1>Intake <em>CRM</em>.</h1>
-  <p class="lede">
-    Every athlete, coach/trainer, and branch intake lands here — one board to
-    work every submission from the whole ecosystem, including campaign intakes
-    from <a href="/intake.html">/intake.html</a> (open <em>Answers</em> to read them or copy them for TOJ).
-    Move a row's status, assign an agent, or open it in the agent platform. <span class="backend-tag" id="backend-tag"></span>
-  </p>
+  <h1>Intake CRM</h1>
+  <p class="lede">Every athlete, coach, branch and business intake, from every site, including <a href="/intake.html">campaign intakes</a>. Open <b>Answers</b> to read one or copy it for TOJ. <span class="backend-tag" id="backend-tag"></span></p>
 
   <div class="safety">
     <strong>Child-safety gate is live.</strong> A minor's intake is stored for a

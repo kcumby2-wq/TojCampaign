@@ -1,0 +1,79 @@
+/* The rest of the admin, in the Studio's look: the agent desks (Hooks,
+   Diagnostic, Performance, Studio kits), the Command Center and the Intake CRM.
+   Colours, type and the bar come from studio.css. Each page keeps its own
+   layout; this file loads last and gives it the shared surfaces and type. */
+:root{
+  --bg:var(--panel);--bg-2:var(--well);--bg-3:var(--well);--bg-4:var(--lift);
+  --paper:var(--light);--dim:var(--mid);--dimmer:var(--soft);--line:var(--rule);--line-2:var(--rule);
+  --gold:var(--now);--gold-b:var(--now);--clay:var(--fix-ink);--sage:var(--yes);--blue:var(--run);
+  --ok:var(--yes);--warn:var(--now);--err:var(--fix-ink);
+  /* the Intake CRM's own names */
+  --card:var(--well);--card-2:var(--lift);--ink:var(--light);--ink-soft:var(--mid);--ink-mute:var(--soft);
+  --parchment:var(--panel);--parchment-2:var(--panel);--rule-strong:var(--edge);--score:var(--now);--alert:var(--fix-ink);
+}
+*,*::before,*::after{box-sizing:border-box}
+body.desk{margin:0;padding:0;max-width:none;background:var(--panel);color:var(--light);font:400 16px/1.5 var(--face);-webkit-font-smoothing:antialiased} body.desk::before{display:none}
+.desk main,.desk .wrap{max-width:1280px;margin:0 auto;padding:26px clamp(16px,1.6vw,24px) 72px}
+.desk :where(button,input,select,textarea,code,pre){font-family:var(--face)}
+.desk h1,.desk h2,.desk h3{font-family:var(--face);color:var(--light);letter-spacing:-.012em;text-transform:none;text-wrap:balance}
+.desk h1{margin:0 0 6px;font-size:clamp(28px,2.7vw,40px);font-weight:720;font-stretch:112%;line-height:1.08}
+.desk h1 em,.desk h3 .em{color:inherit;font-style:normal;font-weight:inherit}
+.desk p{max-width:74ch} .desk a:not([class]){color:var(--light);text-decoration-color:var(--edge);text-underline-offset:3px} .desk a:not([class]):hover{text-decoration-color:var(--now)}
+.desk :focus-visible{outline:2px solid var(--now);outline-offset:2px}
+.desk .sub,.desk .lede{max-width:74ch;margin:0 0 22px;padding:0;border:0;color:var(--mid);font-size:16px} .desk .lede b{color:var(--light);font-weight:640}
+
+/* Fields and buttons */
+.desk label{display:block;margin:18px 0 6px;font-size:16px;font-weight:600} .desk label .muted{color:var(--soft);font-weight:400}
+.desk :is(select,textarea,input:not([type=checkbox],[type=radio],[type=file])){width:100%;min-height:46px;padding:10px 12px;border:1px solid var(--edge);border-radius:var(--r);background:var(--well);color:var(--light);font-size:16px} .desk textarea{min-height:120px;resize:vertical} .desk ::placeholder{color:var(--soft);opacity:1}
+.desk input[type=checkbox]{width:20px;height:20px;accent-color:var(--now)}
+.desk .go,.desk #run{display:inline-flex;align-items:center;justify-content:center;width:auto;min-height:48px;margin-top:20px;padding:0 22px;border:0;border-radius:var(--r);background:var(--light);color:var(--gutter);font-size:16px;font-weight:640;cursor:pointer} .desk button:disabled{opacity:.55;cursor:wait}
+.desk .lab{margin:18px 0 6px;font-size:16px;font-weight:600;letter-spacing:0}
+.desk .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:0 20px}
+
+/* The roles an agent desk can run */
+.desk .roles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:2px;margin:8px 0 8px}
+.role-card{position:relative;padding:14px 16px 14px 44px;background:var(--well);cursor:pointer} .role-card::before{content:'';position:absolute;left:16px;top:18px;width:16px;height:16px;border:2px solid var(--edge);border-radius:50%} .role-card:hover{background:var(--lift)}
+.role-card.selected{background:var(--lift)} .role-card.selected::before{border-color:var(--now);background:radial-gradient(circle,var(--now) 0 4px,transparent 4.5px)}
+.role-card h3{margin:0 0 2px;font-size:16px;font-weight:640;letter-spacing:0} .role-card p{margin:0;color:var(--mid);font-size:15px}
+.chip{margin-right:12px;color:var(--soft);font-size:14px}
+.steps-line{display:flex;flex-wrap:wrap;gap:2px;margin:0 0 24px;padding:0;list-style:none} .steps-line li{flex:1 1 190px;padding:12px 14px;border-top:3px solid var(--edge);background:var(--well);color:var(--mid);font-size:15px} .steps-line b{display:block;color:var(--light);font-weight:640} .steps-line span{color:var(--soft)}
+#output{display:none;margin-top:26px;padding:20px;border-radius:var(--r);background:var(--well);color:var(--light);font-size:16px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere} #output.show{display:block}
+.trace{margin-top:18px;padding-top:14px;border-top:1px solid var(--rule);color:var(--soft);font-size:14.5px;white-space:normal}
+.desk .err{color:var(--fix-ink)} .desk .authwarn{display:none;margin:0 0 20px;padding:12px 16px;border:0;border-radius:0;background:var(--lift);box-shadow:inset 3px 0 0 var(--now)}
+.more-info{margin-top:30px;border-top:1px solid var(--rule);color:var(--mid);font-size:15px} .more-info summary{padding:14px 0;color:var(--light);font-weight:600;cursor:pointer} .more-info code,.desk .note code{padding:1px 5px;background:var(--well);font-size:14.5px}
+
+/* Studio kits */
+.kits h2{margin:34px 0 12px;color:var(--light);font-family:var(--face);font-size:20px;font-weight:680;line-height:1.25;letter-spacing:-.01em;text-transform:none}
+.kits .panel{padding:18px 20px;border:0;border-radius:var(--r);background:var(--well)} .kits .wrap button{min-height:44px;border-radius:var(--r);background:var(--light);color:var(--gutter);font-size:15.5px;font-weight:620} .kits .wrap button.ghost,.kits a.btnlink{border:0;border-radius:var(--r);background:var(--lift);color:var(--light)} .kits :is(button.ghost,a.btnlink):hover{color:var(--light);filter:brightness(1.18)} .kits .wrap button.danger{border:1px solid var(--fix);background:none;color:var(--fix-ink)}
+.kits .badge,.kits .ref .tag{padding:0;border:0;background:none;font:600 15px/1.3 var(--face);letter-spacing:0;text-transform:none} .kits .badge.approved{color:var(--yes)} .kits .badge.draft{color:var(--now)}
+.kits :is(.review,.mode,#status,.ref,.drop){border-color:var(--rule);border-radius:var(--r);background:var(--panel)} .kits .mode{border-color:transparent} .kits .mode[aria-pressed="true"]{border-color:var(--now);background:var(--lift)} .kits .mode:hover{filter:none;background:var(--lift)}
+.kits :is(.meta .line,.mode p,.note,.ref .meta2,#status,.presets button){font-size:15px} .kits :is(.mono,.review pre,.bw-result textarea,.ref .thumb){font-family:var(--face)} .kits .review pre,.kits .bw-result textarea{font-size:15px} .kits .review h4{font-size:15px;color:var(--light)} .kits .presets button{font-weight:560} .kits .muted{color:var(--soft)} .kits .drop{text-align:left} .kits .drop button{min-height:36px}
+
+/* Command Center */
+.hub header.top{margin-bottom:4px} .hub :is(.brand .mk,#logout){display:none} .hub .top-actions{gap:16px} .hub :is(.who,.pill){padding:0;border:0;font-family:var(--face);font-size:15px;letter-spacing:0;text-transform:none;color:var(--soft)} .hub .pill{display:none} .hub .btn-ghost{min-height:40px;padding:8px 14px;border:0;border-radius:var(--r);background:var(--lift);color:var(--light);font-size:15px;font-weight:560}
+.hub .aq{padding:20px;border:0;border-radius:var(--r);background:var(--well)} .hub .aq-head h2{font-family:var(--face);font-size:20px;font-weight:680;letter-spacing:-.01em} .hub .aq-head h2 span{color:inherit!important} .hub .aq-head p{font-size:16px}
+.hub .aq-open{align-items:center;padding:12px 18px;border-radius:var(--r);background:var(--light);color:var(--gutter);font-weight:640} .hub .aq-open:hover{background:#fff} .hub .aq-open small{display:none}
+.hub .aq-counts{gap:2px} .hub .aq-n{padding:12px 14px;border:0;border-radius:0;background:var(--panel)} .hub .aq-n:hover{background:var(--lift)} .hub .aq-n b{font-family:var(--face);font-size:32px;font-weight:620;font-stretch:78%;font-variant-numeric:tabular-nums} .hub .aq-n span{font-family:var(--face);font-size:15px;letter-spacing:0;text-transform:none;color:var(--soft)} .hub .fire b,.hub .aq-list .fire{color:var(--fix-ink)}
+.hub .aq-list :is(.k,.m){font-family:var(--face);font-size:15px;font-stretch:80%;font-variant-numeric:tabular-nums;color:var(--soft)} .hub .aq-list .k{color:var(--now)} .hub .aq-list a{min-height:46px;align-items:center} .hub .aq-list a:hover .t{color:var(--light);text-decoration:underline;text-underline-offset:3px} .hub .aq-muted{font-size:16px}
+.hub .section-kicker{margin:34px 0 10px;color:var(--light);font-family:var(--face);font-size:20px;font-weight:680;letter-spacing:-.01em;text-transform:none} .hub .section-kicker::before{display:none} .hub .section-kicker .count{color:var(--soft);font-size:16px;font-weight:400;letter-spacing:0}
+.hub .grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:2px} .hub .card,.hub .card.star{padding:16px 18px;border:0;border-radius:0;background:var(--well);gap:6px;transition:none} .hub .card::before{display:none} .hub .card:hover{background:var(--lift);transform:none}
+.hub .card h3{font-family:var(--face);font-size:17px;font-weight:650;letter-spacing:0;line-height:1.25} .hub .card p{color:var(--mid);font-size:15.5px;line-height:1.45}
+.hub .tag{padding:0;border:0!important;background:none!important;font-family:var(--face);font-size:14.5px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--soft)!important} .hub .tag::before{content:'';display:inline-block;width:8px;height:8px;margin-right:7px;border-radius:50%;background:var(--edge)} .hub .tag.one::before{background:var(--yes)} .hub .tag.own::before{background:var(--now)} .hub .tag.pub::before{background:var(--run)}
+.hub :is(.card .path,.open,.stat-inline){font-family:var(--face);font-size:15px;letter-spacing:0;text-transform:none} .hub .open,.hub .card:hover .open{color:var(--light);font-weight:600} .hub .stat-inline{color:var(--now);font-weight:600}
+.hub .legend{gap:8px 20px;margin:0 0 4px;font-family:var(--face);font-size:15px;letter-spacing:0;text-transform:none;color:var(--soft)} .hub .legend i{border-radius:50%}
+.hub .launch{margin:20px 0 0;padding:16px 18px;border:0;border-radius:var(--r);background:var(--lift)} .hub .launch:hover{transform:none;filter:brightness(1.12)} .hub .launch .new{display:none} .hub .launch h2{font-family:var(--face);font-size:18px;font-weight:680;letter-spacing:-.01em;text-transform:none} .hub .launch h2 span{color:inherit!important} .hub .launch p{margin-top:2px;color:var(--mid);font-size:15.5px} .hub .launch .go{all:unset;color:var(--light);font-weight:600} .hub .launch .go small{display:none}
+.hub footer{font-family:var(--face);font-size:15px;letter-spacing:0;text-transform:none;text-align:left}
+.hub .gate-box,.crm #gate{border:0;border-radius:var(--r);background:var(--well);box-shadow:none} .hub .gate-box .mark{display:none} .hub .gate-box h1,.crm #gate h1{font-family:var(--face);font-size:28px;font-weight:720;text-transform:none} .hub .gate-box p{font-size:16px} .hub .gate-box .btn-signin{border-radius:var(--r);background:var(--light);color:var(--gutter);font-size:16px;font-weight:640;letter-spacing:0} .hub .gate-box .btn-signin:hover{background:#fff}
+
+/* Intake CRM */
+.crm>.top{display:none} .crm main{max-width:1480px}
+.crm .safety{border:0;border-radius:0;background:var(--lift);box-shadow:inset 3px 0 0 var(--fix);color:var(--mid);font-size:15.5px}
+.crm .stat-row{gap:2px} .crm .stat{border:0;border-radius:0} .crm .stat::before{display:none} .crm .stat .num{font-family:var(--face);font-size:36px;font-weight:620;font-stretch:78%;font-variant-numeric:tabular-nums} .crm .stat .lbl{font-family:var(--face);font-size:15px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--light)} .crm .stat .sub{margin:2px 0 0;font-size:14.5px;color:var(--soft)}
+.crm :is(.filter-btn,.btn){min-height:40px;padding:0 14px;border:0;border-radius:var(--r);background:var(--lift);color:var(--mid);font-family:var(--face);font-size:15px;font-weight:560;letter-spacing:0;text-transform:none} .crm .filter-btn.active{background:var(--light);color:var(--gutter)} .crm .btn.primary{display:inline-flex;align-items:center;justify-content:center;background:var(--light);color:var(--gutter);font-weight:640} .crm .btn.small{min-height:36px;font-size:14.5px} .crm :is(.btn,.filter-btn):hover{filter:brightness(1.15)}
+.crm :is(.glabel,.refresh-note,.backend-tag,.modal-kicker){font-family:var(--face);font-size:15px;letter-spacing:0;text-transform:none;color:var(--soft)} .crm .glabel{min-width:72px} .crm .toolbar{gap:8px 24px}
+.crm table{border:0;border-radius:0} .crm th{background:var(--panel);font-family:var(--face);font-size:15px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--soft)} .crm :is(td,td.mono){font-family:var(--face);font-size:15px} .crm td.mono{font-stretch:82%;font-variant-numeric:tabular-nums} .crm :is(td .sub2,.agent-link){font-family:var(--face);font-size:14.5px;letter-spacing:0} .crm .agent-link{color:var(--light);text-decoration:underline;text-decoration-color:var(--edge);text-underline-offset:3px} .crm button.consent-copy{min-height:32px}
+.crm .chip{margin:0;padding:0;border-radius:0;background:none;color:var(--mid);font-size:15px;font-weight:560;letter-spacing:0;text-transform:none} .crm .chip.c-pending{color:var(--fix-ink)} .crm .chip.c-granted{color:var(--yes)} .crm :is(.chip.c-revoked,.chip.c-not_required){color:var(--soft)} .crm .chip.minor{color:var(--now)}
+.crm select.inline{font-family:var(--face);min-height:38px;padding:0 8px;font-size:15px} .crm .empty{border:0;border-radius:0;font-style:normal;font-size:16px}
+.crm :is(.modal,.modal-head){border-radius:var(--r);background:var(--panel)} .crm .modal{border:0} .crm .am-step h3{font-family:var(--face);font-size:16px;letter-spacing:0;text-transform:none;color:var(--light)} .crm :is(.am-q .qt,.am-note,.modal-sub){font-size:15px} .crm .am-q .qt b{font-family:var(--face);font-stretch:80%} .crm .am-q .qa{font-size:16px} .crm .am-fallback{font-family:var(--face);font-size:15px}
+#rows-body{overflow-x:auto}
+@media (max-width:760px){.crm .stat-row{grid-template-columns:repeat(2,1fr)} .crm th,.crm td{white-space:nowrap}}

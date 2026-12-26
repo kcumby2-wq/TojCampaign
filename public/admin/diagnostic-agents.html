@@ -1,93 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Diagnostic Agents · The $999 Model · Admin</title>
+<title>Diagnostic agents | TOJ Studio</title>
 <script src="/admin/rooms.js" defer></script>
-<style>
-  :root { --ink:#1A1613; --cream:#F5F1EA; --gold:#B8843B; --pine:#2F5D4E; --clay:#A85F26; --muted:#6b6156; }
-  * { box-sizing:border-box; }
-  body { font-family: system-ui,-apple-system,sans-serif; background:var(--cream); color:var(--ink); margin:0; padding:32px; max-width:960px; margin-inline:auto; line-height:1.5; }
-  h1 { font-family: Georgia,serif; margin:0 0 4px; }
-  p.sub { color:var(--muted); margin:0 0 20px; }
-  label { display:block; font-weight:600; margin:16px 0 6px; font-size:14px; }
-  select, input, textarea, button { font: inherit; padding:10px 12px; border:1px solid #d4ccc0; border-radius:8px; background:#fff; width:100%; }
-  textarea { min-height:140px; resize:vertical; }
-  button { background:var(--ink); color:#fff; font-weight:600; cursor:pointer; margin-top:20px; border:0; }
-  button:disabled { opacity:.5; cursor:wait; }
-  .row { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
-  .roles { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:12px; margin:8px 0 20px; }
-  .role-card { border:1px solid #d4ccc0; border-radius:10px; padding:14px; background:#fff; cursor:pointer; transition:border-color .1s; }
-  .role-card:hover { border-color:var(--gold); }
-  .role-card.selected { border-color:var(--ink); background:#fef8ee; }
-  .role-card h3 { margin:0 0 4px; font-size:15px; }
-  .role-card p { margin:0 0 8px; font-size:13px; color:var(--muted); }
-  .chip { display:inline-block; padding:2px 8px; background:#f0e8d8; border-radius:99px; font-size:11px; color:var(--clay); margin-right:4px; }
-  #output { margin-top:32px; padding:24px; background:#fff; border-radius:12px; border:1px solid #e8e0d0; white-space:pre-wrap; font-family: ui-monospace,monospace; font-size:13px; display:none; }
-  #output.show { display:block; }
-  .trace { margin-top:20px; padding:16px; background:#f7f2e8; border-radius:8px; font-size:12px; color:var(--muted); white-space:normal; font-family:system-ui,sans-serif; }
-  .err { color:#b0343c; }
-  .authwarn { display:none; margin:8px 0 20px; padding:12px; background:#fef3e2; border:1px solid #f0c674; border-radius:8px; font-size:13px; }
-  .flow { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 24px; padding:16px; background:#fff; border:1px solid #e8e0d0; border-radius:12px; font-size:13px; }
-  .flow .step { flex:1; min-width:150px; }
-  .flow .step b { display:block; color:var(--pine); font-size:12px; text-transform:uppercase; letter-spacing:.03em; }
-  .flow .arrow { align-self:center; color:var(--gold); font-weight:700; }
-  .note { margin-top:28px; padding:16px; background:#fef8ee; border:1px solid #f0c674; border-radius:8px; font-size:13px; }
-  .note code { background:#f0e8d8; padding:1px 5px; border-radius:4px; font-size:12px; }
-  /* ── Navy/gold theme · matches Command Center + Intake CRM (appended override) ── */
-  :root{ --ink:#F5F1E8; --cream:#0A1420; --gold:#C89848; --muted:rgba(245,241,232,.60); --clay:#E09A66; --pine:#5CB894; }
-  body{ background:#0A1420 !important; color:#F5F1E8 !important; }
-  h1,h2,h3{ color:#F5F1E8; }
-  p.sub,.sub{ color:rgba(245,241,232,.60); }
-  label{ color:#F5F1E8; }
-  select,input,textarea{ background:#0B1524 !important; color:#F5F1E8 !important; border-color:rgba(245,241,232,.18) !important; }
-  button{ background:#C89848 !important; color:#0A1420 !important; border:0 !important; }
-  .role-card,#output,.card{ background:#1E2B3D !important; border-color:rgba(245,241,232,.14) !important; color:#F5F1E8; }
-  .role-card:hover{ border-color:#C89848 !important; }
-  .role-card.selected{ background:rgba(200,152,72,.10) !important; border-color:#C89848 !important; }
-  .role-card p{ color:rgba(245,241,232,.60); }
-  .chip{ background:rgba(200,152,72,.16) !important; color:#e0b452 !important; }
-  .trace{ background:#141F30 !important; color:rgba(245,241,232,.70) !important; }
-  .authwarn{ background:rgba(200,152,72,.10) !important; border-color:rgba(200,152,72,.35) !important; color:#F5F1E8 !important; }
-  .err{ color:#E67052 !important; }
-</style>
+<link rel="preload" href="/admin/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="stylesheet" href="/admin/studio.css" />
+<link rel="stylesheet" href="/admin/desk.css" />
 
-<div style="display:flex;gap:14px;align-items:center;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:11px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:18px;padding-bottom:12px;border-bottom:1px solid rgba(128,128,128,.22)"><a href="/admin/command-center.html" style="color:#B8843B;text-decoration:none;font-weight:700">⌂ Command Center</a><a href="/admin/intake-crm.html" style="color:inherit;opacity:.65;text-decoration:none">Intake CRM</a></div>
-<h1>Diagnostic Agents</h1>
-<p class="sub">The $999 Model, productized. A 45-min discovery call → a paid-grade AI-tools report → the implementation offer. Same tools + client memory; one role per phase.</p>
+</head>
+<body class="desk">
+<header id="bar" data-on="agents"></header>
+<script src="/admin/studio-bar.js"></script>
+<script src="/admin/desk.js"></script>
+<main>
+<h1>Diagnostic agents</h1>
+<p class="sub">The Diagnostic, one agent for each phase: the discovery call becomes a report, and the report becomes an offer. They share the same tools and the client’s stored answers.</p>
 
-<div id="authwarn" class="authwarn">⚠️ You're not signed in. <a href="/login.html">Log in</a> first — the run endpoint requires auth (or an <code>X-Diagnostic-API-Key</code> header for automation).</div>
+<div id="authwarn" class="authwarn">You’re not signed in. <a href="/admin/agents.html">Sign in to the Studio</a> first.</div>
 
-<div class="flow">
-  <div class="step"><b>Phase 1</b>Discovery Analyst<br><span style="color:#6b6156">transcript → pain inventory</span></div>
-  <div class="arrow">→</div>
-  <div class="step"><b>Phase 2</b>Opportunity Mapper<br><span style="color:#6b6156">pains → 5-7 opps + tools</span></div>
-  <div class="arrow">→</div>
-  <div class="step"><b>Phase 3</b>Report Architect<br><span style="color:#6b6156">opps → client report</span></div>
-  <div class="arrow">→</div>
-  <div class="step"><b>Close</b>Offer Strategist<br><span style="color:#6b6156">+ 3 answers → tier + email</span></div>
-</div>
+<ol class="steps-line">
+  <li><b>Phase 1: Discovery Analyst</b><span>Call transcript in, pain points out</span></li>
+  <li><b>Phase 2: Opportunity Mapper</b><span>Pain points in, 5 to 7 fixes and tools out</span></li>
+  <li><b>Phase 3: Report Architect</b><span>Fixes in, client report out</span></li>
+  <li><b>Close: Offer Strategist</b><span>Plus 3 answers: the tier and the email</span></li>
+</ol>
 
-<label>Role</label>
-<div id="roles" class="roles">Loading roles…</div>
+<h2 class="lab" id="role-lab">Which agent?</h2>
+<div id="roles" class="roles" role="radiogroup" aria-labelledby="role-lab">Loading roles…</div>
 
 <div class="row">
   <div>
-    <label>Client scope (optional)</label>
+    <label for="client_id">Client ID <span class="muted">(optional: keeps the run to one person)</span></label>
     <input id="client_id" placeholder="client UUID — grounds output in stored memory (blank for a pasted transcript)">
   </div>
 </div>
 
-<label>Task</label>
+<label for="task">What should it do?</label>
 <textarea id="task" placeholder="Discovery Analyst: paste the full call transcript.  ·  Opportunity Mapper: paste the Discovery Inventory.  ·  Report Architect: paste the Opportunity Map.  ·  Offer Strategist: paste the report + the client's 3 closing answers.  ·  Pipeline Hunter: name the method(s), vertical, target, and any proof point."></textarea>
 
-<button id="run">Run agent</button>
+<button id="run" type="button">Run it</button>
 <div id="output"></div>
 
-<div class="note">
+<details class="more-info"><summary>Run them in order, or from another system</summary>
   <b>Chain the phases:</b> each phase's output is the next phase's task. Feed Discovery → Opportunity → Report → Offer to run the whole motion.
   <br><br>
   <b>Automate it:</b> the same endpoints power this UI and any headless caller. A notetaker webhook, a Render cron, or an autonomous agent holding <code>DIAGNOSTIC_API_KEY</code> can POST to <code>/api/diagnostic-agents/run</code> and poll <code>/runs/:id</code>. The eval loop gates every output — a weak report lands in <code>waiting</code>, never auto-ships. Full reference: <code>agents/diagnostic/API.md</code>.
-</div>
+</details>
 
+</main>
 <script>
 let selectedRole = null;
 
@@ -107,16 +69,17 @@ function renderRoles(roles) {
   const c = document.getElementById("roles");
   if (!roles || !roles.length) { c.innerHTML = "<div class='err'>No roles found on server.</div>"; return; }
   c.innerHTML = roles.map(r => `
-    <div class="role-card" data-id="${r.id}">
+    <div class="role-card" role="radio" aria-checked="false" tabindex="0" data-id="${r.id}">
       <h3>${r.label}</h3>
       <p>${r.tagline || ""}</p>
       ${(r.skills||[]).map(s=>`<span class="chip">${s}</span>`).join("")}
     </div>
   `).join("");
   c.querySelectorAll(".role-card").forEach(card => {
+    card.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); card.click(); } });
     card.addEventListener("click", () => {
-      c.querySelectorAll(".role-card").forEach(x => x.classList.remove("selected"));
-      card.classList.add("selected");
+      c.querySelectorAll(".role-card").forEach(x => { x.classList.remove("selected"); x.setAttribute("aria-checked", "false"); });
+      card.classList.add("selected"); card.setAttribute("aria-checked", "true");
       selectedRole = card.dataset.id;
     });
   });
@@ -188,7 +151,9 @@ document.getElementById("run").addEventListener("click", async () => {
   } catch (e) {
     out.innerHTML = "<span class=\"err\">Error: " + e.message + "</span>";
   } finally {
-    btn.disabled = false; btn.textContent = "Run agent";
+    btn.disabled = false; btn.textContent = "Run it";
   }
 });
 </script>
+</body>
+</html>

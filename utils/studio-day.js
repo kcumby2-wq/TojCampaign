@@ -9,7 +9,7 @@
 //   failed    ran, and the list says it failed
 //   running   going now, as far as the list knows
 //   waiting   its time has passed; its report isn't in yet (the list is
-//             refreshed once a night, so this is normal during the day)
+//             refreshed three times a day, so this is normal in between)
 //   missed    the list was refreshed after its time, and it hadn't run
 
 "use strict";

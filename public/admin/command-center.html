@@ -6,9 +6,8 @@
 <meta name="robots" content="noindex, nofollow" />
 <title>Command Center — TOJ / Subject Operator Hub</title>
 <script src="/admin/rooms.js" defer></script>
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+<link rel="preload" href="/admin/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="stylesheet" href="/admin/studio.css" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect fill='%230A1420' width='100' height='100' rx='20'/%3E%3Ctext x='50' y='68' font-family='Anton,sans-serif' font-size='44' fill='%23C89848' text-anchor='middle'%3ETOJ%3C/text%3E%3C/svg%3E" />
 <style>
   :root{
@@ -119,8 +118,12 @@
   footer b{color:var(--gold)}
   @media(max-width:640px){.wrap{padding:18px 14px 60px}.brand h1{font-size:22px}}
 </style>
+<link rel="stylesheet" href="/admin/desk.css" />
 </head>
-<body>
+<body class="desk hub">
+<header id="bar"></header>
+<script src="/admin/studio-bar.js"></script>
+<script src="/admin/desk.js"></script>
 
 <!-- GATE -->
 <div id="gate">
@@ -140,7 +143,7 @@
         <div class="mk">TOJ</div>
         <div>
           <h1>Command Center</h1>
-          <div class="sub">Operator Hub · Trail of Joy / Subject</div>
+          
         </div>
       </div>
       <div class="top-actions">
@@ -151,15 +154,10 @@
       </div>
     </header>
 
-    <p class="lede">
-      Every operating surface in the business, one page, one login. The cards tagged
-      <b>one login</b> ride your current TOJ session — click straight through, no re-auth.
-      A few external tools keep their <b>own login</b> (marked), and public storefronts are
-      one click away. Bookmark this — it's how you run the shop.
-    </p>
+    <p class="lede">Every dashboard and site in the business. Green opens with this sign-in; gold needs its own.</p>
     <div class="legend">
-      <span><i style="background:var(--ok)"></i> one login (this session)</span>
-      <span><i style="background:var(--warn)"></i> own login</span>
+      <span><i style="background:var(--ok)"></i> opens with this sign-in</span>
+      <span><i style="background:var(--warn)"></i> its own sign-in</span>
       <span><i style="background:var(--blue)"></i> public site</span>
       <span><i style="background:var(--line)"></i> not live yet</span>
     </div>
@@ -178,7 +176,7 @@
     <section class="aq" aria-labelledby="aqTitle">
       <div class="aq-head">
         <div>
-          <h2 id="aqTitle">What needs <span style="color:var(--gold)">you</span></h2>
+          <h2 id="aqTitle">What needs you</h2>
           <p id="aqLede">From every agent: fires, your top decisions, the keys hour and the Friday batch. The same queue and answers as Today → Action Queue on your phone.</p>
         </div>
         <a class="aq-open" href="/admin/action-queue.html">Open the queue →<small>/admin/action-queue</small></a>
@@ -191,17 +189,17 @@
     <div class="section-kicker">CRMs &amp; Ops Dashboards <span class="count" id="crmCount"></span></div>
     <div class="grid">
       <a class="card star" href="/admin/intake-crm.html">
-        <div class="card-top"><h3>Intake <span class="em">CRM</span></h3><span class="tag one">one login</span></div>
+        <div class="card-top"><h3>Intake <span class="em">CRM</span></h3><span class="tag one">this sign-in</span></div>
         <p>The unified board. Every athlete, coach, and business intake lands here from all sites — consent-gated, filterable, exportable, with agent hand-off.</p>
         <div class="foot"><span class="stat-inline" id="crmStat">loading…</span><span class="open">Open →</span></div>
       </a>
       <a class="card" href="https://subject-media-ops-xow7.vercel.app/" target="_blank" rel="noopener">
-        <div class="card-top"><h3>Subject Media <span class="em">Ops</span></h3><span class="tag own">own login</span></div>
+        <div class="card-top"><h3>Subject Media <span class="em">Ops</span></h3><span class="tag own">its own sign-in</span></div>
         <p>Stripe-backed money dashboard — payments, subscriptions, MRR, creator payouts. Auto-refresh + CSV export. Uses its own admin password.</p>
         <div class="foot"><span class="path">subject-media-ops · Stripe</span><span class="open">Open ↗</span></div>
       </a>
       <a class="card" href="/admin/waitlist.html">
-        <div class="card-top"><h3>Waitlist &amp; <span class="em">Pilots</span></h3><span class="tag one">one login</span></div>
+        <div class="card-top"><h3>Waitlist &amp; <span class="em">Pilots</span></h3><span class="tag one">this sign-in</span></div>
         <p>Founder rollup — waitlist signups by vertical + the concierge pilot pipeline (prospect → signed → onboarded).</p>
         <div class="foot"><span class="path">/admin/waitlist</span><span class="open">Open →</span></div>
       </a>
@@ -216,32 +214,32 @@
     <div class="section-kicker">Agent Consoles</div>
     <div class="grid">
       <a class="card" href="/admin/agents.html">
-        <div class="card-top"><h3>TOJ <span class="em">Agents</span></h3><span class="tag one">one login</span></div>
+        <div class="card-top"><h3>TOJ <span class="em">Agents</span></h3><span class="tag one">this sign-in</span></div>
         <p>Your personal agent platform — pick a role + client scope, run an agent over the retrieved intake/client memory.</p>
         <div class="foot"><span class="path">/admin/agents</span><span class="open">Open →</span></div>
       </a>
       <a class="card" href="/admin/hooks-agents.html">
-        <div class="card-top"><h3>Hooks <span class="em">Agents</span></h3><span class="tag one">one login</span></div>
+        <div class="card-top"><h3>Hooks <span class="em">Agents</span></h3><span class="tag one">this sign-in</span></div>
         <p>The Coached-by-Hooks operating brain — 6 roles for lead capture, recaps, renewals, account health, rev-share.</p>
         <div class="foot"><span class="path">/admin/hooks-agents</span><span class="open">Open →</span></div>
       </a>
       <a class="card" href="/admin/diagnostic-agents.html">
-        <div class="card-top"><h3>Diagnostic <span class="em">Agents</span></h3><span class="tag one">one login</span></div>
+        <div class="card-top"><h3>Diagnostic <span class="em">Agents</span></h3><span class="tag one">this sign-in</span></div>
         <p>The $999 AI-Tools Assessment engine — discovery → opportunity map → report → offer, as a productized console.</p>
         <div class="foot"><span class="path">/admin/diagnostic-agents</span><span class="open">Open →</span></div>
       </a>
       <a class="card" href="/admin/performance-agents.html">
-        <div class="card-top"><h3>Performance <span class="em">Agents</span></h3><span class="tag one">one login</span></div>
+        <div class="card-top"><h3>Performance <span class="em">Agents</span></h3><span class="tag one">this sign-in</span></div>
         <p>performance-os runtime — session reports, coach one-pagers, progress tracking, the 5-pillar diagnostic.</p>
         <div class="foot"><span class="path">/admin/performance-agents</span><span class="open">Open →</span></div>
       </a>
       <a class="card" href="/admin/campaign.html">
-        <div class="card-top"><h3>Campaign <span class="em">Deal Graph</span></h3><span class="tag one">one login</span></div>
+        <div class="card-top"><h3>Campaign <span class="em">Deal Graph</span></h3><span class="tag one">this sign-in</span></div>
         <p>Every deal term in one versioned record. Documents are checked against it; you approve every change.</p>
         <div class="foot"><span class="path">/admin/campaign</span><span class="open">Open →</span></div>
       </a>
       <a class="card star" href="/admin/studio-agents.html">
-        <div class="card-top"><h3>Studio <span class="em">Kits</span></h3><span class="tag one">one login</span></div>
+        <div class="card-top"><h3>Studio <span class="em">Kits</span></h3><span class="tag one">this sign-in</span></div>
         <p>Production playbooks as Milanote kits — build a new kit from a playbook, or refresh Same Work's gear and sources. Agents draft; you approve.</p>
         <div class="foot"><span class="path">/admin/studio-agents</span><span class="open">Open →</span></div>
       </a>
@@ -251,12 +249,12 @@
     <div class="section-kicker">Pylon Ops</div>
     <div class="grid">
       <a class="card" href="/app/#pylon">
-        <div class="card-top"><h3>Pylon <span class="em">Requests</span></h3><span class="tag one">one login</span></div>
+        <div class="card-top"><h3>Pylon <span class="em">Requests</span></h3><span class="tag one">this sign-in</span></div>
         <p>What comes in from the Pylon pages: team and player coverage, transcripts, the Recruiting Concierge, ambassador applications, payments.</p>
         <div class="foot"><span class="path">/app/#pylon</span><span class="open">Open →</span></div>
       </a>
       <a class="card" href="/app/#pylon-newsletter">
-        <div class="card-top"><h3>Pylon <span class="em">Newsletter</span></h3><span class="tag one">one login</span></div>
+        <div class="card-top"><h3>Pylon <span class="em">Newsletter</span></h3><span class="tag one">this sign-in</span></div>
         <p>The Off-Season Signal's list: confirmed subscribers only.</p>
         <div class="foot"><span class="path">/app/#pylon-newsletter</span><span class="open">Open →</span></div>
       </a>
@@ -326,17 +324,17 @@
     <div class="section-kicker">Builder &amp; Dev</div>
     <div class="grid">
       <a class="card" href="/app.html">
-        <div class="card-top"><h3>Campaign <span class="em">Builder</span></h3><span class="tag one">one login</span></div>
+        <div class="card-top"><h3>Campaign <span class="em">Builder</span></h3><span class="tag one">this sign-in</span></div>
         <p>UTM + QR builder, contacts CSV, column templates.</p>
         <div class="foot"><span class="path">/app.html</span><span class="open">Open →</span></div>
       </a>
       <a class="card" href="https://github.com/kcumby2-wq" target="_blank" rel="noopener">
-        <div class="card-top"><h3>GitHub</h3><span class="tag own">own login</span></div>
+        <div class="card-top"><h3>GitHub</h3><span class="tag own">its own sign-in</span></div>
         <p>All 28 repos — the whole codebase behind every site, agent, and dashboard.</p>
         <div class="foot"><span class="path">github.com/kcumby2-wq</span><span class="open">Open ↗</span></div>
       </a>
       <a class="card" href="https://vercel.com/kcumby2-9563s-projects" target="_blank" rel="noopener">
-        <div class="card-top"><h3>Vercel</h3><span class="tag own">own login</span></div>
+        <div class="card-top"><h3>Vercel</h3><span class="tag own">its own sign-in</span></div>
         <p>Every deployment — build status, rollbacks, domains.</p>
         <div class="foot"><span class="path">vercel · kcumby2-9563s</span><span class="open">Open ↗</span></div>
       </a>

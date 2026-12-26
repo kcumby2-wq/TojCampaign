@@ -6,9 +6,8 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Studio Kits · Admin</title>
 <script src="/admin/rooms.js" defer></script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="preload" href="/admin/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="stylesheet" href="/admin/studio.css" />
 <style>
   :root{
     --bg:#0A1420; --bg-2:#141F30; --bg-3:#1E2B3D; --bg-4:#28374B;
@@ -107,11 +106,14 @@
   .bw-result li{margin-bottom:5px}
   @media (max-width:640px){ .ver{grid-template-columns:1fr} .acts{justify-content:flex-start} .row2{grid-template-columns:1fr} }
 </style>
+<link rel="stylesheet" href="/admin/desk.css" />
 </head>
-<body>
+<body class="desk kits">
+<header id="bar" data-on="agents"></header>
+<script src="/admin/studio-bar.js"></script>
+<script src="/admin/desk.js"></script>
 <div class="wrap">
-  <nav class="crumbs" aria-label="Breadcrumb"><a href="/admin/command-center.html">⌂ Command Center</a><span class="muted">Studio</span></nav>
-  <h1>Studio Kits</h1>
+  <h1>Studio kits</h1>
   <p class="lede">Production playbooks as <b>Milanote kits</b>: columns of cards you copy onto a board. An agent drafts a new version; you open it, compare it with the approved one and approve it. <b>The approved kit never changes until you approve a new version.</b></p>
   <div id="authwarn" class="authwarn">You're not signed in as staff. <a href="/login.html?next=/admin/studio-agents.html">Log in</a> and you'll come straight back here.</div>
 
