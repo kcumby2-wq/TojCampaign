@@ -4,7 +4,7 @@
 // A scheduled agent is one of:
 //   failed      its last run failed
 //   late        on, but when the list was last checked its next run was more than
-//               2 hours overdue. The list is checked once a night, so a run
+//               2 hours overdue. The list is checked three times a day, so a run
 //               that came due since then isn't late: nobody has looked yet.
 //   not_yet     on, and it hasn't run yet
 //   ok          on, last run fine (or running now)

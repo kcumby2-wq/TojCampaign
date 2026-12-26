@@ -1,75 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Hooks Agents · Admin</title>
+<title>Hooks agents | TOJ Studio</title>
 <script src="/admin/rooms.js" defer></script>
-<style>
-  :root { --ink:#0E1A24; --field:#F0EFEA; --gold:#C6A052; --navy:#1A2C3D; --cyan:#00A0B0; --muted:#5c6673; }
-  * { box-sizing:border-box; }
-  body { font-family: system-ui,-apple-system,sans-serif; background:var(--field); color:var(--ink); margin:0; padding:32px; max-width:960px; margin-inline:auto; line-height:1.5; }
-  h1 { font-family: Georgia,serif; margin:0 0 4px; }
-  .subhead { color:var(--muted); margin:0 0 4px; font-size:15px; }
-  .tag { display:inline-block; background:var(--navy); color:#fff; padding:2px 10px; border-radius:99px; font-size:11px; margin-bottom:20px; }
-  label { display:block; font-weight:600; margin:16px 0 6px; font-size:14px; }
-  select, input, textarea, button { font: inherit; padding:10px 12px; border:1px solid #c9c4b8; border-radius:8px; background:#fff; width:100%; }
-  textarea { min-height:120px; resize:vertical; }
-  button { background:var(--navy); color:#fff; font-weight:600; cursor:pointer; margin-top:20px; border:0; }
-  button:disabled { opacity:.5; cursor:wait; }
-  .roles { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:12px; margin:8px 0 20px; }
-  .role-card { border:1px solid #c9c4b8; border-radius:10px; padding:14px; background:#fff; cursor:pointer; transition:border-color .1s; }
-  .role-card:hover { border-color:var(--cyan); }
-  .role-card.selected { border-color:var(--navy); background:#ecf3f7; }
-  .role-card h3 { margin:0 0 4px; font-size:15px; color:var(--navy); }
-  .role-card p { margin:0 0 8px; font-size:13px; color:var(--muted); }
-  .chip { display:inline-block; padding:2px 8px; background:#dfe6ea; border-radius:99px; font-size:11px; color:var(--navy); margin-right:4px; margin-bottom:4px; }
-  #output { margin-top:32px; padding:24px; background:#fff; border-radius:12px; border:1px solid #dcd7c9; white-space:pre-wrap; font-family: ui-monospace,monospace; font-size:13px; display:none; }
-  #output.show { display:block; }
-  .trace { margin-top:20px; padding:16px; background:#ecf3f7; border-radius:8px; font-size:12px; color:var(--muted); white-space:normal; font-family:system-ui,sans-serif; }
-  .err { color:#b0343c; }
-  .authwarn { display:none; margin:8px 0 20px; padding:12px; background:#fff8e2; border:1px solid #e0c674; border-radius:8px; font-size:13px; }
-  .api-hint { margin-top:24px; padding:14px; background:#f7f5ec; border:1px solid #dcd7c9; border-radius:8px; font-size:12px; color:var(--muted); }
-  .api-hint code { background:#fff; padding:2px 6px; border-radius:4px; font-size:11px; }
-  /* ── Navy/gold theme · matches Command Center + Intake CRM (appended override) ── */
-  :root{ --ink:#F5F1E8; --field:#0A1420; --gold:#C89848; --navy:#141F30; --cyan:#e0b452; --muted:rgba(245,241,232,.60); }
-  body{ background:#0A1420 !important; color:#F5F1E8 !important; }
-  h1,h2,h3{ color:#F5F1E8; }
-  p.sub,.sub{ color:rgba(245,241,232,.60); }
-  label{ color:#F5F1E8; }
-  select,input,textarea{ background:#0B1524 !important; color:#F5F1E8 !important; border-color:rgba(245,241,232,.18) !important; }
-  button{ background:#C89848 !important; color:#0A1420 !important; border:0 !important; }
-  .role-card,#output,.card{ background:#1E2B3D !important; border-color:rgba(245,241,232,.14) !important; color:#F5F1E8; }
-  .role-card:hover{ border-color:#C89848 !important; }
-  .role-card.selected{ background:rgba(200,152,72,.10) !important; border-color:#C89848 !important; }
-  .role-card p{ color:rgba(245,241,232,.60); }
-  .chip{ background:rgba(200,152,72,.16) !important; color:#e0b452 !important; }
-  .trace{ background:#141F30 !important; color:rgba(245,241,232,.70) !important; }
-  .authwarn{ background:rgba(200,152,72,.10) !important; border-color:rgba(200,152,72,.35) !important; color:#F5F1E8 !important; }
-  .err{ color:#E67052 !important; }
-</style>
+<link rel="preload" href="/admin/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="stylesheet" href="/admin/studio.css" />
+<link rel="stylesheet" href="/admin/desk.css" />
 
-<div style="display:flex;gap:14px;align-items:center;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:11px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:18px;padding-bottom:12px;border-bottom:1px solid rgba(128,128,128,.22)"><a href="/admin/command-center.html" style="color:#C6A052;text-decoration:none;font-weight:700">⌂ Command Center</a><a href="/admin/intake-crm.html" style="color:inherit;opacity:.65;text-decoration:none">Intake CRM</a></div>
-<h1>Hooks Agents</h1>
-<p class="subhead">Operator agents for Coached by Hooks · Sky's The Limit WR · TOJ Management NIL roster.</p>
-<span class="tag">CERTIFIED OPERATOR · MARGIN HOOKS</span>
+</head>
+<body class="desk">
+<header id="bar" data-on="agents"></header>
+<script src="/admin/studio-bar.js"></script>
+<script src="/admin/desk.js"></script>
+<main>
+<h1>Hooks agents</h1>
+<p class="sub">Agents for Coached by Hooks, Sky’s the Limit WR and the TOJ Management NIL roster. You run each one, and you read what it writes before anyone else does.</p>
 
-<div id="authwarn" class="authwarn">⚠️ Not signed in. <a href="/login.html">Log in</a> first.</div>
+<div id="authwarn" class="authwarn">You’re not signed in. <a href="/admin/agents.html">Sign in to the Studio</a> first.</div>
 
-<label>Role</label>
-<div id="roles" class="roles">Loading…</div>
+<h2 class="lab" id="role-lab">Which agent?</h2>
+<div id="roles" class="roles" role="radiogroup" aria-labelledby="role-lab">Loading…</div>
 
-<label>Athlete / Trainer scope (optional)</label>
+<label for="athlete_id">Athlete / Trainer ID <span class="muted">(optional: keeps the run to one person)</span></label>
 <input id="athlete_id" placeholder="athlete or trainer UUID — the run reads only this person (blank = roster list only)">
 
-<label>Task</label>
-<textarea id="task" placeholder="Concrete task. E.g. 'Grade this athlete based on the film uploaded this week' or 'Draft outreach to the Boise State WR coach about Marcus Jones.'"></textarea>
+<label for="task">What should it do?</label>
+<textarea id="task" placeholder="Concrete task. E.g. 'Grade this athlete based on the film uploaded this week' or 'Draft outreach to the Boise State WR coach about this athlete.'"></textarea>
 
-<button id="run">Run agent</button>
+<button id="run" type="button">Run it</button>
 <div id="output"></div>
 
-<div class="api-hint">
+<details class="more-info"><summary>Run them from another system</summary>
   <b>API Integration</b> — Same endpoints as this UI, callable from Optimum, CRM, or any external system.<br>
   Auth via <code>X-Hooks-API-Key</code> header (set <code>HOOKS_API_KEY</code> in Render env). Full reference: <code>agents/hooks/API.md</code> in the repo.
-</div>
+</details>
 
+</main>
 <script>
 let selectedRole = null;
 
@@ -89,16 +57,17 @@ function renderRoles(roles) {
   const c = document.getElementById("roles");
   if (!roles || !roles.length) { c.innerHTML = "<div class='err'>No roles found.</div>"; return; }
   c.innerHTML = roles.map(r => `
-    <div class="role-card" data-id="${r.id}">
+    <div class="role-card" role="radio" aria-checked="false" tabindex="0" data-id="${r.id}">
       <h3>${r.label}</h3>
       <p>${r.tagline || ""}</p>
       ${(r.skills||[]).map(s=>`<span class="chip">${s}</span>`).join("")}
     </div>
   `).join("");
   c.querySelectorAll(".role-card").forEach(card => {
+    card.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); card.click(); } });
     card.addEventListener("click", () => {
-      c.querySelectorAll(".role-card").forEach(x => x.classList.remove("selected"));
-      card.classList.add("selected");
+      c.querySelectorAll(".role-card").forEach(x => { x.classList.remove("selected"); x.setAttribute("aria-checked", "false"); });
+      card.classList.add("selected"); card.setAttribute("aria-checked", "true");
       selectedRole = card.dataset.id;
     });
   });
@@ -169,7 +138,9 @@ document.getElementById("run").addEventListener("click", async () => {
   } catch (e) {
     out.innerHTML = "<span class=\"err\">Error: " + e.message + "</span>";
   } finally {
-    btn.disabled = false; btn.textContent = "Run agent";
+    btn.disabled = false; btn.textContent = "Run it";
   }
 });
 </script>
+</body>
+</html>

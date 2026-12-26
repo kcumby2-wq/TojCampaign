@@ -11,7 +11,7 @@ Code: `routes/studio-slate.js` (the API), `utils/studio-slate.js` (the rules), `
 | To rate | One piece at a time, newest day first: Yes, Change it, No. The page says where a yes leads before he gives it. A piece with a fix note takes a second yes. Every answer can be undone. |
 | Posting | What he posts himself, what's scheduled (with Pull it), what didn't post, what he sent back, and the last 30 days of posts. |
 | Held back | Pieces that can't be made yet, grouped by why. |
-| Consent | The footage index. Only Kyron marks a clip, and agents cut only clips marked Consent on file or No athletes. |
+| Consent | The footage index, one folder at a time: the folder with the most unmarked clips comes first, and a mark for a whole folder takes a second press. Only Kyron marks a clip, and agents cut only clips marked Consent on file or No athletes. |
 | Settings | How many a day for each lane, which account posts for which lane, and the posting times. |
 
 ## What a yes does

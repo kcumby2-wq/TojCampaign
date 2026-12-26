@@ -12,7 +12,7 @@
 (function () {
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
-  var root = null, only = false, changed = function () {}, moved = function () {}, D = null, V = "rate", lane = "", open = null, words = {}, clips = null, picked = {}, cf = "unknown", cq = "", toastT = 0, busy = false;
+  var root = null, only = false, changed = function () {}, moved = function () {}, D = null, V = "rate", lane = "", open = null, words = {}, clips = null, picked = {}, passed = {}, cf = "unknown", cq = "", toastT = 0, busy = false;
   var MSG = {
     not_authenticated: "Sign in first.", owner_only: "The slate is Kyron’s.", slate_not_set_up: "The slate needs the database update (061) first.", too_late: "That one has moved on. Reload to see where it is.",
     say_what_to_change: "Say what to change first.", has_fix_note: "This one has a fix note. Read it first.", changed_meanwhile: "That one just changed. Reload and look again.", yes_first: "Say yes to it first.",
@@ -37,8 +37,12 @@
   function full(p) { return (p.caption || "") + (p.hashtags.length ? "\n\n" + p.hashtags.join(" ") : ""); }
   function copy(p) { var done = function () { toast("Caption copied."); }; try { navigator.clipboard.writeText(full(p)).then(done, function () { toast("Couldn’t copy. Select it and copy by hand.", null, true); }); } catch (e) { toast("Couldn’t copy. Select it and copy by hand.", null, true); } }
   function of(list) { return D.pieces.filter(function (p) { return list.indexOf(p.status) >= 0; }); }
-  // Newest day first; inside a day, what passed its check before what needs a fix.
-  function queue() { return of(["review"]).filter(function (p) { return !lane || p.lane === lane; }).sort(function (a, b) { return a.day < b.day ? 1 : a.day > b.day ? -1 : (a.check !== "pass") - (b.check !== "pass") || (a.n || 0) - (b.n || 0); }); }
+  // Newest day first; inside a day, what passed its check before what needs a
+  // fix, and real footage before slides.
+  // A clip keeps its file's own id: Google Drive's are long and start with 1.
+  function onDrive(id) { return /^(drive-|1[\w-]{24,}$)/.test(id); }
+  function filmed(p) { return !!(p.media[0] && p.media[0].t === "video"); }
+  function queue() { return of(["review"]).filter(function (p) { return !lane || p.lane === lane; }).sort(function (a, b) { return a.day < b.day ? 1 : a.day > b.day ? -1 : (a.check !== "pass") - (b.check !== "pass") || filmed(b) - filmed(a) || (a.n || 0) - (b.n || 0); }); }
   function put(p) { D.pieces = D.pieces.map(function (x) { return x.id === p.id ? p : x; }); }
   // Where a yes leads, in words.
   function leads(p) {
@@ -234,7 +238,30 @@
       api("POST", "/clips/consent", { ids: ids, consent: v }).then(function (r) { if (r.status !== 200) return toast(why(r), null, true); clips.clips.forEach(function (c) { if (picked[c.id]) c.consent = v; }); D.clips.unknown = clips.clips.filter(function (c) { return c.consent === "unknown"; }).length; picked = {}; draw(); toast(many(r.data.marked, "clip", "clips") + " marked: " + clips.words[v] + "."); }, function () { toast("That didn’t go through. Try again.", null, true); });
     }; }
     bar.appendChild(sel); bar.appendChild(find); bar.appendChild(num); num.setAttribute("role", "status"); bar.appendChild(btn("Consent on file", "rd-small yes", mark("cleared"))); bar.appendChild(btn("No athletes", "rd-small", mark("no_athletes"))); bar.appendChild(btn("Not cleared", "rd-small no", mark("not_cleared"))); if (cf !== "unknown") bar.appendChild(btn("Unmark", "rd-small no", mark("unknown")));
+    if (cf === "unknown" && !cq) nextFolder();
     root.appendChild(bar); var host = el("div"); root.appendChild(host); tally(); body();
+    // One folder at a time: the one with the most clips waiting. A mark covers
+    // young athletes, so it takes a second press that says what it means.
+    function nextFolder() {
+      var by = {}; clips.clips.forEach(function (c) { if (c.consent !== "unknown") return; var f = c.folder || "No folder"; (by[f] = by[f] || []).push(c); });
+      var names = Object.keys(by).filter(function (f) { return !passed[f]; }).sort(function (a, b) { return by[b].length - by[a].length || a.localeCompare(b); }), far = clips.clips.filter(function (c) { return onDrive(c.id) && (c.consent === "cleared" || c.consent === "no_athletes"); }).length;
+      if (far) root.appendChild(el("p", "st-rule", many(far, "clip you cleared is", "clips you cleared are") + " only in Google Drive, where the morning runs can’t open them. Copy them into Dropbox, TOJ Engine, Footage Drop, and your marks carry over."));
+      if (!names.length) return;
+      var f = names[0], list = by[f], box = el("section", "st-nextf"), left = el("div"), days = list.map(function (c) { return c.shot_on; }).filter(Boolean).sort(), secs = list.reduce(function (t, c) { return t + (c.seconds || 0); }, 0), armed = "", say = el("p", "say"), keys = el("div", "keys");
+      left.appendChild(el("p", "of", "Next folder, " + names.length + " to go")); left.appendChild(el("h2", null, f));
+      left.appendChild(el("p", null, [many(list.length, "clip", "clips"), list[0].lane, days.length ? (days[0] === days[days.length - 1] ? dayName(days[0]) : dayName(days[0]) + " to " + dayName(days[days.length - 1])) : "", list.every(function (c) { return c.seconds; }) ? Math.max(1, Math.round(secs / 60)) + " min in all" : ""].filter(Boolean).join(", ")));
+      left.appendChild(el("small", null, list.slice(0, 4).map(function (c) { return c.name; }).join(", ") + (list.length > 4 ? " and " + (list.length - 4) + " more" : "")));
+      say.setAttribute("role", "status"); say.textContent = "Only mark a folder when the same answer is true for every clip in it. Otherwise pick clips below.";
+      var MEANS = { cleared: "Press again to confirm: every athlete in all " + list.length + " has a signed release on file.", no_athletes: "Press again to confirm: no athlete appears in any of the " + list.length + ".", not_cleared: "Press again to confirm: none of these " + list.length + " can be used." };
+      [["cleared", "Consent on file", "yes"], ["no_athletes", "No athletes", ""], ["not_cleared", "Not cleared", "no"]].forEach(function (o) {
+        var b = btn(o[1], "rd-small " + o[2], function () {
+          if (armed !== o[0]) { armed = o[0]; say.textContent = MEANS[o[0]]; [].forEach.call(keys.children, function (k) { k.classList.toggle("armed", k === b); }); return; }
+          picked = {}; list.forEach(function (c) { picked[c.id] = 1; }); mark(o[0])();
+        }); keys.appendChild(b);
+      });
+      keys.appendChild(btn("Skip for now", "rd-small", function () { passed[f] = 1; draw(); }));
+      left.appendChild(keys); left.appendChild(say); box.appendChild(left); root.appendChild(box);
+    }
     function body() {
       host.textContent = ""; var q = cq.trim().toLowerCase(), by = {};
       clips.clips.forEach(function (c) { if ((cf && c.consent !== cf) || (q && (c.name + " " + (c.folder || "")).toLowerCase().indexOf(q) < 0)) return; var f = c.folder || "No folder"; (by[f] = by[f] || []).push(c); });

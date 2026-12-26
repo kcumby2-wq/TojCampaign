@@ -85,16 +85,16 @@
     var b = el("section", "pn"), bad = H.agents.filter(function (x) { return x.health === "failed" || x.health === "late"; }), u = el("div", "pn-top"); u.appendChild(el("h2", null, bad.length ? many(bad.length, "agent needs a look", "agents need a look") : "Agents")); u.appendChild(link("All agents", "#agents")); b.appendChild(u);
     if (!bad.length) b.appendChild(el("p", "quiet", "Every agent’s last run went fine."));
     // The Studio's own agents come first: they hold up the work on this page.
-    bad.sort(function (x, y) { return (y.track ? 1 : 0) - (x.track ? 1 : 0); }).slice(0, 4).forEach(function (x) { var w = el("a", "wt"), h = el("div", "h"); w.href = "#agents/" + x.id; h.appendChild(el("span", null, short(x.name))); w.appendChild(h); w.appendChild(el("p", null, x.label + (x.last_run_at ? ", " + when(x.last_run_at) : ""))); b.appendChild(w); });
+    bad.sort(function (x, y) { return (y.track ? 1 : 0) - (x.track ? 1 : 0); }).slice(0, 4).forEach(function (x) { var w = el("a", "wt"), h = el("div", "h"); w.href = "#agents/" + x.id; h.appendChild(el("span", null, short(x.name))); w.appendChild(h); w.appendChild(el("p", null, x.label + (x.last_run_at ? ", " + when(x.last_run_at) : "") + (x.next_run_at && Date.parse(x.next_run_at) > Date.now() ? ". Runs again " + when(x.next_run_at) : ""))); b.appendChild(w); });
     sideBox.appendChild(b);
   }
 
   // The day: every run on one clock, gold where it is now.
-  var SAYS = { next: "Still to come today.", ok: "Ran today and went fine.", failed: "Ran today and failed.", running: "Running now.", waiting: "Its time has passed. Its report comes in with tonight’s list.", missed: "It was due and hadn’t run when the list was last checked." };
+  var SAYS = { next: "Still to come today.", ok: "Ran today and went fine.", failed: "Ran today and failed.", running: "Running now.", waiting: "Its time has passed. Its report comes in at the next check: 2:47 AM, 10:47 AM or 4:47 PM.", missed: "It was due and hadn’t run when the list was last checked." };
   function line() {
     var keep = lineBox.querySelector(".tl") ? lineBox.querySelector(".tl").scrollLeft : null; lineBox.textContent = "";
     var top = el("div", "pn-top"), left = el("div", "tl-key"), sg = el("div", "sg"); left.appendChild(el("h2", null, "Today, Eastern time")); left.firstChild.style.cssText = "color:var(--light);margin-right:6px";
-    [["Ran", ""], ["Report due tonight", "k-wait"], ["To come", "k-next"], ["Needs a look", "k-fix"]].forEach(function (k) { left.appendChild(el("span", k[1], k[0])); });
+    [["Ran", ""], ["Report due", "k-wait"], ["To come", "k-next"], ["Needs a look", "k-fix"]].forEach(function (k) { left.appendChild(el("span", k[1], k[0])); });
     [["studio", "The Studio"], ["all", "Every agent"]].forEach(function (k) { var b = btn(k[1], null, function () { track = k[0]; picked = ""; line(); }); b.setAttribute("aria-pressed", track === k[0]); sg.appendChild(b); }); sg.setAttribute("role", "group"); sg.setAttribute("aria-label", "Show");
     top.appendChild(left); top.appendChild(sg); lineBox.appendChild(top);
     var box = el("div", "tl"), g = el("div", "tl-in"), nm = el("div", "nm hd"), hr = el("div", "hr"); box.tabIndex = 0; box.setAttribute("role", "group"); box.setAttribute("aria-label", "Today’s runs");

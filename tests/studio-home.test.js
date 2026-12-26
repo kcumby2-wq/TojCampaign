@@ -118,6 +118,23 @@ test("the page: words are never read as code, and nothing loads from another sit
   assert.ok(fs.existsSync(path.join(__dirname, "..", "public/admin/fonts/OFL.txt")), "the typeface's licence ships with it");
 });
 
+test("the rest of the admin wears the same look and the same bar", () => {
+  for (const f of ["studio-agents", "hooks-agents", "diagnostic-agents", "performance-agents", "command-center", "intake-crm"]) {
+    const html = read(`public/admin/${f}.html`), at = (x) => html.indexOf(x);
+    assert.ok(at("/admin/studio.css") > 0 && at("/admin/desk.css") > at("/admin/studio.css"), f + " loads studio.css, then desk.css");
+    assert.ok(at("</style>") < at("/admin/desk.css"), f + ": the shared look comes after the page's own styles");
+    assert.match(html, /<body class="desk/); assert.match(html, /<header id="bar"/); assert.match(html, /\/admin\/desk\.js/);
+    assert.match(html, /^<!DOCTYPE html>/i, f + " isn't read in quirks mode");
+    assert.doesNotMatch(html, /fonts\.(googleapis|gstatic)\.com/, f + " uses the Studio's own type");
+  }
+});
+
+test("marking a whole folder takes a second press that says what it means", () => {
+  const js = read("public/admin/slate.js");
+  assert.match(js, /if \(armed !== o\[0\]\) \{ armed = o\[0\]; say\.textContent = MEANS\[o\[0\]\];/);
+  assert.match(js, /Press again to confirm: every athlete in all /);
+});
+
 test("a partner's room never draws Kyron's bar: only the server's word for owner does", () => {
   const room = read("public/admin/workspace.html");
   assert.equal(room.match(/studioBar\(\)/g).length, 2, "defined once, called once");

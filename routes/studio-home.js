@@ -50,7 +50,7 @@ async function home(req, res) {
     read("waiting", unread, () => sb.from("slate_pieces").select("id").eq("status", "review").limit(1000)),
   ]);
   const set = Object.fromEntries(slate.map((r) => [r.key, r.value || {}]));
-  // What the Studio saw for itself today, ahead of the nightly list.
+  // What the Studio saw for itself today, ahead of the next check of the list.
   const seen = [];
   if (set.sync && set.sync.at) seen.push({ fits: /studio desk/i, at: [Date.parse(set.sync.at)] });
   if (made.length) seen.push({ fits: /slate run a/i, at: made.map((p) => Date.parse(p.made_at)).filter(Number.isFinite) });

@@ -49,7 +49,7 @@
     sum.push((c.ok || 0) + " running fine");
     if (c.paused) sum.push(c.paused + " paused");
     var lede = '<p class="lede">' + h(sum.join(" · ")) + "</p>";
-    var stale = d.stale ? '<p class="body" style="color:var(--warn)">' + h(d.synced_at ? "This list was last updated " + when(d.synced_at) + ". The nightly sync may have missed a run." : "The nightly sync hasn't filled this list yet. Only the admin site's consoles show until it runs.") + "</p>" : "";
+    var stale = d.stale ? '<p class="body" style="color:var(--warn)">' + h(d.synced_at ? "This list was last updated " + when(d.synced_at) + ". The sync may have missed a run." : "The sync hasn't filled this list yet. Only the admin site's consoles show until it runs.") + "</p>" : "";
     var rows = (d.agents || []).map(function (a) {
       var sub = [a.area, a.schedule].filter(Boolean).join(" · ");
       var next = a.kind === "scheduled" && a.next_run_at && a.health !== "paused" && a.health !== "gone" ? " · next " + when(a.next_run_at) : "";
