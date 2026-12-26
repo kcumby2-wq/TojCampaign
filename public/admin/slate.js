@@ -244,7 +244,10 @@
     // young athletes, so it takes a second press that says what it means.
     function nextFolder() {
       var by = {}; clips.clips.forEach(function (c) { if (c.consent !== "unknown") return; var f = c.folder || "No folder"; (by[f] = by[f] || []).push(c); });
-      var names = Object.keys(by).filter(function (f) { return !passed[f]; }).sort(function (a, b) { return by[b].length - by[a].length || a.localeCompare(b); }), far = clips.clips.filter(function (c) { return onDrive(c.id) && (c.consent === "cleared" || c.consent === "no_athletes"); }).length;
+      var names = Object.keys(by).filter(function (f) { return !passed[f]; }).sort(function (a, b) { return by[b].length - by[a].length || a.localeCompare(b); }), here = {}, far = 0;
+      // Cleared clips still only in Google Drive: a copy in Dropbox carries the same name and mark.
+      clips.clips.forEach(function (c) { if (c.consent === "cleared" || c.consent === "no_athletes") { if (onDrive(c.id)) far++; else here[c.name] = 1; } });
+      clips.clips.forEach(function (c) { if (onDrive(c.id) && here[c.name] && (c.consent === "cleared" || c.consent === "no_athletes")) far--; });
       if (far) root.appendChild(el("p", "st-rule", many(far, "clip you cleared is", "clips you cleared are") + " only in Google Drive, where the morning runs can’t open them. Copy them into Dropbox, TOJ Engine, Footage Drop, and your marks carry over."));
       if (!names.length) return;
       var f = names[0], list = by[f], box = el("section", "st-nextf"), left = el("div"), days = list.map(function (c) { return c.shot_on; }).filter(Boolean).sort(), secs = list.reduce(function (t, c) { return t + (c.seconds || 0); }, 0), armed = "", say = el("p", "say"), keys = el("div", "keys");
