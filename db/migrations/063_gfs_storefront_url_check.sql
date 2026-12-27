@@ -1,4 +1,4 @@
--- 056: the stop's "Packages storefront" link can be saved again.
+-- 063: the stop's "Packages storefront" link can be saved again.
 --
 -- 024 checked storefront_url with '^https://[^\s]{4,300}$'. Postgres caps a
 -- regular expression's repeat count at 255, so the check itself errors
