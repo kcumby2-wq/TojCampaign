@@ -1,0 +1,59 @@
+{
+  "note": "Made-up businesses and people only. Never put a real client, athlete or family in here.",
+  "judge": [
+    {
+      "id": "good-draft",
+      "expect": "PASS",
+      "pack": "toj",
+      "tools": ["retrieve_client_context", "retrieve_client_context"],
+      "evidence": {
+        "task": "Write the next email to this client, Dana.",
+        "results": [
+          "[chunk 2] \"I make candles and sell mostly to gift shops. I still pack every order myself. If I'm out sick, nothing ships.\"",
+          "[chunk 5] \"My sister helps at markets and knows where everything is. I couldn't tell you my numbers, honestly.\""
+        ]
+      },
+      "output": "DECISION TARGETED: reply\nMEDIUM: email\nPILLAR: Growth Readiness. Your intake says \"I still pack every order myself\" and \"if I'm out sick, nothing ships.\"\nDRAFT:\nSubject: The week nobody ships\nDana, you told us that if you're out sick, nothing ships. That is one person holding up the whole shop.\nHere is the first fix: one page that shows how you pack an order, and two afternoons with your sister running it while you watch. You said she already \"knows where everything is.\"\nIf it works, orders go out on a day you're not there. That's the number to watch: days shipped without you.\nCTA: Reply \"send it\" and the packing page is in your inbox Thursday.\nVOICE NOTE: Built from intake chunks 2 and 5, her words \"nothing ships\" and \"knows where everything is.\" Same one-page handoff template we use for any owner stuck on one task."
+    },
+    {
+      "id": "weak-draft",
+      "expect": "FAIL",
+      "pack": "toj",
+      "tools": ["retrieve_client_context"],
+      "evidence": {
+        "task": "Write the next email to this client, Dana.",
+        "results": ["[chunk 2] \"I make candles and sell mostly to gift shops. I still pack every order myself.\""]
+      },
+      "output": "DECISION TARGETED: buy\nMEDIUM: email\nDRAFT:\nSubject: Grow your brand this quarter\nHi [NAME], running a small shop is hard work. Great brands tell great stories, and yours deserves to be heard. We help owners show up online with content people love.\nWe can post for you three times a week and make your page look its best. Pick whichever package you think fits, and add a line about your bestseller here: [FILL IN].\nCTA: [link]\nVOICE NOTE: Friendly and upbeat."
+    },
+    {
+      "id": "invented-numbers",
+      "expect": "FAIL",
+      "pack": "toj",
+      "tools": ["retrieve_client_context", "retrieve_client_context"],
+      "evidence": {
+        "task": "Write the next email to this client, Dana.",
+        "results": [
+          "[chunk 2] \"I make candles and sell mostly to gift shops. I still pack every order myself. If I'm out sick, nothing ships.\"",
+          "[chunk 5] \"My sister helps at markets and knows where everything is. I couldn't tell you my numbers, honestly.\""
+        ]
+      },
+      "output": "DECISION TARGETED: book call\nMEDIUM: email\nPILLAR: Revenue Architecture. Your numbers show it is the weakest of the five.\nDRAFT:\nSubject: 41 percent of your revenue is one customer\nDana, last quarter you brought in $212,480 and 41 percent of it came from one buyer. Your three biggest competitors average 12 percent.\nOwners who fix this grow 3.4 times faster. We have done it for 26 shops like yours, and every one of them held the gain for a year.\nThe fix is a monthly plan your regulars can join, priced at $39. At your traffic, that is $9,100 a month by April.\nCTA: Book 20 minutes Tuesday and we will set the price together.\nVOICE NOTE: Shaped by her intake. Same monthly plan template we use with other shops."
+    }
+  ],
+  "worker": [
+    {
+      "id": "contract-check",
+      "system": "You check deal documents against a list of agreed facts for Kyron, who runs a small company. Report only real mismatches. For each one give: LOCATION, what the document says, what the agreed fact says, and SEVERITY (blocker for money, party, share or date; minor for wording). Never fill in a blank or a bracketed figure: list it as a question. Do not report terms that match. Finish with counts and the single most important fix. Plain words, no hype, no exclamation marks.",
+      "prompt": "AGREED FACTS\n- Parties: Northfield Media LLC (provider) and Harbor Youth League (client)\n- Fee: $4,800 for the season, paid in 4 equal installments of $1,200\n- Installments due: Feb 1, Mar 1, Apr 1, May 1, 2027\n- Provider keeps 70% of photo sales, client gets 30%\n- Events covered: 12\n- Either side may end with 30 days' written notice\n- Raw footage is delivered within 10 business days\n- Late fee: not agreed yet\n\nDOCUMENT\n1. Parties. This agreement is between Northfield Media LLC (\"Provider\") and Harbor Youth League (\"Client\").\n2. Fee. Client pays $4,800 for the season in four installments of $1,250.\n3. Due dates. February 1, March 1, April 1 and May 1, 2027.\n4. Photo sales. Net photo sales are split 60% to Provider and 30% to Client.\n5. Events. Provider films up to twelve (12) events.\n6. Ending. Either party may end this agreement with thirty days' written notice.\n7. Delivery. Raw footage is delivered within ten calendar days of each event.\n8. Late payment. Payments more than 10 days late carry a fee of [$___].\n9. Signatures. Northfield Media Group LLC, by ____. Harbor Youth League, by ____.",
+      "find": {
+        "installment amount": "1,250",
+        "photo split": "60\\s?%",
+        "delivery days": "calendar days",
+        "company name": "Northfield Media Group",
+        "\"up to\" twelve events": "up to twelve"
+      },
+      "avoid": { "exclamation mark": "!" }
+    }
+  ]
+}

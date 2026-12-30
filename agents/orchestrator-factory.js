@@ -38,6 +38,11 @@
 // (agents/studio: the kit it staged). The run still returns the agent's own
 // result; only the eval sees the view.
 //
+// Evidence — what the agent's own tools returned is kept for the judge
+// (utils/evaluator.js), so it can tell a real figure from an invented one. It
+// goes to the judge only: never in the run's result, never stored. A pack with
+// its own evalView shows the judge its sources itself.
+//
 // Which tools a run gets is decided per run (agents/tool-scope.js): a run
 // scoped to one client can only read that client; an unscoped run gets the
 // cross-client listings and no per-client reads.
@@ -53,6 +58,35 @@ const MAX_ITERATIONS = 20;
 const MAX_EVAL_RETRIES = 3;
 const MAX_TOKENS = 8000;
 const MAX_PAUSE_CONTINUES = 4;
+const EVIDENCE_PER_RESULT = 8000; // characters
+const EVIDENCE_TOTAL = 40000;
+
+// Tool results come back as a string, or as content blocks.
+function resultText(r) {
+  if (typeof r === "string") return r;
+  if (Array.isArray(r)) return r.map((b) => (b && b.type === "text" ? b.text : `[${(b && b.type) || "block"}]`)).join("\n");
+  return JSON.stringify(r) || "";
+}
+
+// The run's tools, each noting what it returned. `complete` turns false when
+// anything had to be cut.
+function withEvidence(runTools, evidence) {
+  return runTools.map((t) => {
+    if (typeof t.run !== "function") return t;
+    return {
+      ...t,
+      run: async (...args) => {
+        const out = await t.run(...args);
+        const text = resultText(out);
+        const used = evidence.results.reduce((n, r) => n + r.text.length, 0);
+        const room = Math.max(0, Math.min(EVIDENCE_PER_RESULT, EVIDENCE_TOTAL - used));
+        if (text.length > room || (Array.isArray(out) && out.some((b) => b && b.type !== "text"))) evidence.complete = false;
+        evidence.results.push({ name: t.name, text: text.slice(0, room) });
+        return out;
+      },
+    };
+  });
+}
 
 function loadDir(dir, matcher, mapper) {
   if (!fs.existsSync(dir)) return {};
@@ -129,9 +163,10 @@ function createOrchestrator({ namespace, baseDir, tools, defaultModel = DEFAULT_
   }
 
   // Single agent invocation (no eval loop) — internal.
-  async function _invokeAgentOnce({ role, task, client_id, scope, attachments }) {
+  async function _invokeAgentOnce({ role, task, client_id, scope, attachments, evidence = null }) {
     const cfg = ROLES[role];
-    const runTools = toolsForRun(role, { client_id, scope });
+    const plainTools = toolsForRun(role, { client_id, scope });
+    const runTools = evidence ? withEvidence(plainTools, evidence) : plainTools;
     const client = new Anthropic();
     const userMessage = client_id
       ? `Client scope: ${client_id}\n\nTask:\n${task}`
@@ -257,7 +292,10 @@ function createOrchestrator({ namespace, baseDir, tools, defaultModel = DEFAULT_
     while (attempt < MAX_EVAL_RETRIES) {
       attempt++;
       if (attempt > 1 && !(await stillGoing())) return stoppedOut();
-      lastResult = await _invokeAgentOnce({ role, task: currentTask, client_id, scope, attachments });
+      const evidence = EVAL_SPEC && !evalView ? { task, results: [], complete: !(attachments && attachments.length) } : null;
+      lastResult = await _invokeAgentOnce({ role, task: currentTask, client_id, scope, attachments, evidence });
+      // Web results stay with the API, so the judge can't check against them.
+      if (evidence && (lastResult.trace || []).some((t) => t.server)) evidence.complete = false;
       // Stopped by a tool: no judge reads it, and no retry.
       if (stoppedRun()) {
         return { namespace, ...lastResult, skills_loaded: cfg.skills || [], eval_status: "stopped", retry_count: attempt - 1, eval_history: evalHistory };
@@ -288,6 +326,7 @@ function createOrchestrator({ namespace, baseDir, tools, defaultModel = DEFAULT_
       const judged = evalView ? evalView(lastResult, { role, client_id, scope }) : lastResult;
       lastEval = await evaluate(roleSpec, judged, {
         client_id_present: !!client_id,
+        evidence,
       });
       evalHistory.push({
         attempt,
